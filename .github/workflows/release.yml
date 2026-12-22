@@ -1,0 +1,32 @@
+# Ein Tag wie 0.4.1 baut das Plugin aus dem Quelltext, stellt den Herkunftsnachweis aus und legt das Release als Entwurf an.
+# Danach Blendwerk.zip anhängen (python tools/plm_paket.py) und den Entwurf veröffentlichen.
+name: Release
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: test "$(node -p 'require("./manifest.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            styles.css
+            manifest.json
+      - run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --verify-tag --draft --title "Blendwerk $GITHUB_REF_NAME" --notes-file .github/release.md
+        env:
+          GH_TOKEN: ${{ github.token }}

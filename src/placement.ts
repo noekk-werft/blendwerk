@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { Mass, P3 } from "./snap";
-import { huelle } from "./meshes";
 
 /** PLM-31: Einbaulage eines Teils. Aufbau: aussen (verschiebt nur die Explosion) > lage (Einbaustelle aus dem LO) > Modell.
  *  matrix: 16 Zahlen zeilenweise in Metern aus baugruppe.json, fehlt bei Teilen am Ort ihres Modells. */

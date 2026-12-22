@@ -3,19 +3,18 @@ import { execFile } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import { tr } from "./i18n";
-import { text, json, skriptfehler, electron } from "./util";
+import { starte } from "./python";
+import { fm, tags, text, json, skriptfehler, electron } from "./util";
 
 export interface BomSettings { python: string; tools: string }
 
 /** PLM-21: Stückliste aus Obsidian heraus erzeugen, dann öffnen, im Ordner zeigen oder als Mail-Entwurf. */
 export function createBom(app: App, s: BomSettings, ci: TFile) {
-  const fm = app.metadataCache.getFileCache(ci)?.frontmatter ?? {};
-  const tags = ([] as any[]).concat(fm.tags ?? []).map(String);
-  if (!tags.includes("plm-ci")) { new Notice(tr("{0} ist keine Baugruppe (Tag plm-ci).", ci.basename)); return; }
+  if (!tags(app, ci).includes("plm-ci")) { new Notice(tr("{0} ist keine Baugruppe (Tag plm-ci).", ci.basename)); return; }
   const script = path.join(s.tools, "plm_stueckliste.py");
   if (!fs.existsSync(script)) { new Notice(tr("plm_stueckliste.py nicht gefunden: ") + script); return; }
   const busy = new Notice(tr("Stückliste {0} wird erstellt …", ci.basename), 0);
-  execFile(s.python, [script, String(fm.teilenummer ?? ci.basename)], { cwd: s.tools, timeout: 120000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+  starte(s, "plm_stueckliste.py", [(text(fm(app, ci).teilenummer) || ci.basename)], 120,
     (err, stdout, stderr) => {
       busy.hide();
       const pdf = /^PDF:\s*(.+)$/m.exec(stdout)?.[1]?.trim(), csv = /^CSV:\s*(.+)$/m.exec(stdout)?.[1]?.trim();

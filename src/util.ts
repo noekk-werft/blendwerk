@@ -1,4 +1,4 @@
-import type { App, FileSystemAdapter } from "obsidian";
+import type { App, FileSystemAdapter, TFile } from "obsidian";
 
 /** Wert aus einer Notiz als Text. Listen mit Komma, alles andere (leer, Objekt) wird leer. */
 export function text(v: unknown): string {
@@ -6,6 +6,10 @@ export function text(v: unknown): string {
   if (typeof v === "number" || typeof v === "boolean") return String(v);
   return Array.isArray(v) ? v.map(text).join(",") : "";
 }
+
+/** Eigenschaften und Schlagwörter einer Notiz */
+export const fm = (app: App, f: TFile): Record<string, unknown> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
+export const tags = (app: App, f: TFile): string[] => { const t = fm(app, f).tags; return (Array.isArray(t) ? (t as unknown[]) : [t]).filter(Boolean).map(String); };
 
 export const json = <T>(s: string) => JSON.parse(s) as T;
 

@@ -2,14 +2,12 @@ import { App, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
 import * as THREE from "three";
 import { tr, KOMMA, LOKAL, inAllen } from "./i18n";
 import { freigeben } from "./meshes";
-import { text } from "./util";
+import { fm, tags, text } from "./util";
 
 /** PLM-17: Textmarken an Punkten und die aktuelle Ansicht als Bild in eine Notiz übernehmen.
  *  Marken stehen danach als Text in der Notiz, nicht in einer Datenbank. */
 export interface Marke { nr: number; punkt: THREE.Vector3; text: string }
 
-const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
-const tags = (app: App, f: TFile) => ([] as any[]).concat(fm(app, f).tags ?? []).map(String);
 
 function etikett(nr: number) {
   const c = createEl("canvas"); c.width = c.height = 64;
@@ -73,7 +71,7 @@ export class AnsichtSpeichern extends Modal {
       && !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)).sort((a, b) => a.basename.localeCompare(b.basename));
     new Setting(c).setName(tr("Notiz")).setDesc(tr("Teil oder Baugruppe, in die das Bild kommt")).addDropdown((d) => {
       d.addOption("", tr("(wählen)"));
-      for (const f of notizen) d.addOption(f.path, `${fm(this.app, f).teilenummer ?? ""} ${f.basename}`);
+      for (const f of notizen) d.addOption(f.path, `${text(fm(this.app, f).teilenummer)} ${f.basename}`);
       d.setValue(this.ziel?.path ?? ""); d.onChange((v) => { const f = this.app.vault.getAbstractFileByPath(v); this.ziel = f instanceof TFile ? f : null; });
     });
     new Setting(c).setName(tr("Titel")).addText((t) => { t.setValue(this.titel).onChange((v) => (this.titel = v)); window.setTimeout(() => t.inputEl.select(), 0); });
@@ -92,7 +90,7 @@ export class AnsichtSpeichern extends Modal {
     const m = fm(this.app, this.ziel);
     const ordner = normalizePath("Projekte/PLM/Vorschau/Ansichten");
     if (!(await this.app.vault.adapter.exists(ordner))) await this.app.vault.createFolder(ordner);
-    const name = `${m.teilenummer ?? this.ziel.basename}_${m.revision ?? ""}_${stempel}.png`.replace(/[\\/:*?"<>|]/g, "-");
+    const name = `${text(m.teilenummer) || this.ziel.basename}_${text(m.revision)}_${stempel}.png`.replace(/[\\/:*?"<>|]/g, "-");
     await this.app.vault.createBinary(`${ordner}/${name}`, bytes.buffer);
     const datum = jetzt.toLocaleString(LOKAL, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     const teile = [`### ${this.titel.trim() || tr("Ansicht")} (${datum})`, "", `![[${name}|640]]`];

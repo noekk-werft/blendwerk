@@ -336,5 +336,6 @@
 "aus": "off",
 "z. B. 20": "e.g. 20",
 "Bitte nur eine Zahl eintragen.": "Please enter a number only.",
-"Erweitert": "Advanced"
+"Erweitert": "Advanced",
+"{0} {1} angelegt.": "{0} {1} created."
 }

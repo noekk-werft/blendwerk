@@ -3,7 +3,7 @@ import { lagetext } from "./lo";
 import { PartPicker } from "./link";
 import { openAssembly } from "./assembly";
 import { tr, KOMMA, wert } from "./i18n";
-import { text } from "./util";
+import { fm, tags, text } from "./util";
 
 export const TREE_VIEW = "plm-navigator-tree";
 
@@ -23,8 +23,8 @@ export class TreeView extends ItemView {
   getDisplayText() { return tr("Strukturbaum"); }
   getIcon() { return "list-tree"; }
 
-  fm(f: TFile): Record<string, any> { return this.app.metadataCache.getFileCache(f)?.frontmatter ?? {}; }
-  tags(f: TFile): string[] { const t = this.fm(f).tags as unknown; return (Array.isArray(t) ? t : [t]).filter(Boolean).map(String); }
+  fm(f: TFile) { return fm(this.app, f); }
+  tags(f: TFile) { return tags(this.app, f); }
   resolve(name: string | null, from: TFile) { return name ? this.app.metadataCache.getFirstLinkpathDest(name, from.path) : null; }
 
   async onOpen() {
@@ -66,9 +66,9 @@ export class TreeView extends ItemView {
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (!this.tags(f).includes("plm-lo")) continue;
       const m = this.fm(f), dsName = linkName(m.ds);
-      if (String(m.status ?? "").trim().toLowerCase() === "entfallen") continue;  // Kopie in Blender gelöscht
+      if (text(m.status).trim().toLowerCase() === "entfallen") continue;  // Kopie in Blender gelöscht
       this.los.push({ file: f, ci: this.resolve(linkName(m.ci), f), ds: this.resolve(dsName, f), dsName: dsName ?? "?",
-        menge: zahl(m.menge), einheit: String(m.einheit ?? "Stück"), revision: String(m.revision ?? ""), status: String(m.status ?? ""), hinweis: String(m.hinweis ?? ""), nummer: String(m.lo_nummer ?? ""), lage: lagetext(m) });
+        menge: zahl(m.menge), einheit: (text(m.einheit) || "Stück"), revision: text(m.revision), status: text(m.status), hinweis: text(m.hinweis), nummer: text(m.lo_nummer), lage: lagetext(m) });
     }
     this.los.sort((a, b) => a.nummer.localeCompare(b.nummer));
   }
@@ -92,7 +92,7 @@ export class TreeView extends ItemView {
     n.kinder.sort((a, b) => String(this.num(a)).localeCompare(String(this.num(b))) || a.name.localeCompare(b.name));
     return n;
   }
-  num(n: Node) { return n.file ? String(this.fm(n.file).teilenummer ?? "~") : "~"; }
+  num(n: Node) { return n.file ? (text(this.fm(n.file).teilenummer) || "~") : "~"; }
 
   statusCls(s: string) {
     s = s.toLowerCase();
@@ -107,7 +107,7 @@ export class TreeView extends ItemView {
     this.load();
     const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci") && !/(^|\/)templates\//.test(f.path)).sort((a, b) => a.basename.localeCompare(b.basename));
     this.sel.empty();
-    for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${this.fm(f).teilenummer ?? "–"})` });
+    for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${text(this.fm(f).teilenummer) || "–"})` });
     if (!this.ci && cis.length) this.ci = cis[0];
     if (this.ci) this.sel.value = this.ci.path;
     this.body.empty();
@@ -128,11 +128,11 @@ export class TreeView extends ItemView {
     if (pos) row.createSpan({ cls: "plm-tree-pos", text: pos });
     if (ebene > 0) row.createSpan({ cls: "plm-tree-qty", text: `${fmt(n.menge)} ${wert(n.einheit)}` });
     const fm = n.file ? this.fm(n.file) : {};
-    row.createSpan({ cls: "plm-tree-num", text: String(fm.teilenummer ?? "") });
+    row.createSpan({ cls: "plm-tree-num", text: text(fm.teilenummer) });
     const a = row.createEl("a", { cls: "plm-tree-name", text: n.name });
     if (n.file) a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(n.file!);
     else a.addClass("is-unresolved");
-    const status = n.lo?.status || String(fm.status ?? "");
+    const status = n.lo?.status || text(fm.status);
     if (status) row.createSpan({ cls: "plm-tree-status " + this.statusCls(status), text: wert(status) });
     if (n.lo?.revision || fm.revision) row.createSpan({ cls: "plm-tree-rev", text: n.lo?.revision || String(fm.revision) });
     const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { zeichne, ZeichenTeil } from "./drawing";
-import { Mass, P3 } from "./snap";
+import { Mass } from "./snap";
 import { aufsBlatt, BlattMass, platz, platzRechts, Sicht, staffeln, verteile } from "./dimension";
 import { tr } from "./i18n";
 

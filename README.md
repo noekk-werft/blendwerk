@@ -59,6 +59,7 @@ Folders, field names and status values in the vault are German in every language
 ## What Blendwerk accesses
 
 - **Files outside the vault.** The plugin reads and writes `%USERPROFILE%\Blendwerk` (scripts, settings, Python environment), reads STL and GLB files in your project folders for the comparison, and uses the temporary folder for PDFs. The scripts read your Blender files. They never save them, only Blender itself does.
+- **Notes in the vault.** The plugin goes through the list of notes to find parts, assemblies and links by their tags.
 - **Other programs.** The plugin starts Python, Blender (without a window) and Microsoft Edge (for PDFs), and Outlook if you ask for an e-mail draft. Nothing is sent by itself. After saving in Blender, the extension starts the sync and, if set up, Git.
 - **Network.** The plugin itself makes no network requests. The installation downloads Python packages and missing programs. If you turn on the GitHub copy for a project, Git sends its files to your own private repository.
 - **No** account, payment, advertising or telemetry.

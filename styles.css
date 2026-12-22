@@ -31,7 +31,8 @@
 .plm-tree-foot { margin-top: 8px; color: var(--text-faint); font-size: 0.85em; }
 
 /* PLM-07 Baugruppe 3D */
-.plm-assy { display: flex; flex-direction: column; padding: 0 !important; }
+.plm-assy { display: flex; flex-direction: column; }
+.workspace-leaf-content[data-type="plm-navigator-assembly"] .view-content.plm-assy { padding: 0; }
 .plm-assy-body { flex: 1; display: flex; min-height: 0; }
 .plm-assy-liste { width: 300px; overflow: auto; border-right: 1px solid var(--background-modifier-border); font-size: var(--font-ui-small); }
 .plm-assy-bild { flex: 1; position: relative; min-width: 0; }

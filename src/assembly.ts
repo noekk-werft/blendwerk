@@ -5,8 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Kompass, ANSICHTEN, bodenraster } from "./compass";
 import { pruefe, markierung, Paar } from "./collision";
 import { Marken, MarkenText, AnsichtSpeichern } from "./snapshot";
-import { execFile } from "child_process";
-import * as path from "path";
+import { starte } from "./python";
 import { BomSettings } from "./bom";
 import { explosionslage } from "./explosion";
 import { ZeichnungModal } from "./drawing-modal";
@@ -14,8 +13,8 @@ import { Masse } from "./measure";
 import { einbauen } from "./placement";
 import { masstext } from "./snap";
 import { tr, KOMMA } from "./i18n";
-import { netze, freigeben, huelle } from "./meshes";
-import { text, json, skriptfehler } from "./util";
+import { netze, freigeben } from "./meshes";
+import { fm, text, skriptfehler } from "./util";
 
 /** PLM-07: Baugruppe in 3D (DMU-Navigator-Stil). Liest Projekte/PLM/Export/<Nummer>/baugruppe.json + GLB je Teil,
  *  erzeugt mit tools/plm_glb.py. Teile ein-/ausblenden, auswählen (Liste oder Klick ins Bild), isolieren. */
@@ -27,7 +26,6 @@ interface Knoten { pos: string; ebene: number; name: string; nummer: string; rev
 interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; knoten: Knoten[] }
 
 const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb, 0x80cbc4, 0xc5b358, 0xf48fb1, 0x90a4ae, 0xa1887f];
-const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
 
 export class AssemblyView extends ItemView {
   ci: TFile | null = null; daten: Daten | null = null;
@@ -102,7 +100,6 @@ export class AssemblyView extends ItemView {
     const loop = () => {
       this.frame = window.requestAnimationFrame(loop);
       this.controls.update();
-      const w = this.bild.clientWidth, h = this.bild.clientHeight;
       this.zeichnen();
     };
     loop();
@@ -200,7 +197,7 @@ export class AssemblyView extends ItemView {
     this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
-  ordner(ci: TFile) { return normalizePath(`Projekte/PLM/Export/${fm(this.app, ci).teilenummer ?? ci.basename}`); }
+  ordner(ci: TFile) { return normalizePath(`Projekte/PLM/Export/${text(fm(this.app, ci).teilenummer) || ci.basename}`); }
 
   lauf = 0;
   async zeige(ci: TFile) {
@@ -359,10 +356,10 @@ export class AssemblyView extends ItemView {
 
   async erzeugen() {
     if (!this.ci || !settings) return;
-    const s = settings, nr = String(fm(this.app, this.ci).teilenummer ?? this.ci.basename);
+    const s = settings, nr = (text(fm(this.app, this.ci).teilenummer) || this.ci.basename);
     const busy = new Notice(tr("3D-Modelle für {0} werden aus Blender exportiert …", this.ci.basename), 0);
     this.liste.setText(tr("Export läuft …"));
-    await new Promise<void>((ok) => execFile(s.python, [path.join(s.tools, "plm_glb.py"), nr], { cwd: s.tools, timeout: 900000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+    await new Promise<void>((ok) => starte(s, "plm_glb.py", [nr], 900,
       (err, stdout, stderr) => {
         busy.hide();
         if (err) new Notice(tr("Export fehlgeschlagen: ") + skriptfehler(err, stdout, stderr), 10000);

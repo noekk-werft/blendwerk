@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { MeshBVH, HitPointInfo } from "three-mesh-bvh";
+import { MeshBVH } from "three-mesh-bvh";
 import { netze } from "./meshes";
 
 /** Alle Dreiecke eines Objekts in Weltkoordinaten, Punkte verschweißt (nur Positionen). */

@@ -1,10 +1,10 @@
 import { App, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
-import { execFile } from "child_process";
 import * as path from "path";
 import { BomSettings } from "./bom";
 import { LinkModal } from "./link";
 import { tr } from "./i18n";
-import { text, json, skriptfehler, vaultOrdner } from "./util";
+import { starte } from "./python";
+import { json, skriptfehler, vaultOrdner } from "./util";
 
 /** PLM-28: Teil ohne Blender-Modell anlegen (Pumpe, Schlauch, Schrauben). Nummer und Notiz kommen aus tools/plm_neu.py. */
 export class NewPartModal extends Modal {
@@ -12,8 +12,7 @@ export class NewPartModal extends Modal {
   constructor(app: App, private s: BomSettings, private ci: TFile | null) { super(app); }
 
   ruf<T>(args: string[]): Promise<T & { fehler?: string }> {
-    return new Promise((ok) => execFile(this.s.python, [path.join(this.s.tools, "plm_neu.py"), ...args],
-      { cwd: this.s.tools, timeout: 60000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+    return new Promise((ok) => starte(this.s, "plm_neu.py", args, 60,
       (err, stdout, stderr) => { try { ok(json<T & { fehler?: string }>(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) } as T & { fehler?: string }); } }));
   }
 
@@ -56,7 +55,7 @@ export class NewPartModal extends Modal {
     const r = await this.ruf<{ teilenummer: string; benennung: string; notiz: string }>(["--projekt", this.projekt, "--art", "DS", "--name", this.name.trim(), "--revision", this.revision.trim() || "v1", "--felder", JSON.stringify({ art: this.art, ...werte })]);
     this.laeuft = false;
     if (r.fehler) { new Notice(tr("Nicht angelegt: ") + r.fehler, 10000); return; }
-    new Notice(`${r.teilenummer} ${r.benennung} angelegt.`);
+    new Notice(tr("{0} {1} angelegt.", r.teilenummer, r.benennung));
     this.close();
     // Obsidian bemerkt die neue Datei erst nach einem Augenblick
     const basis = vaultOrdner(this.app), rel = normalizePath(path.relative(basis, r.notiz).replace(/\\/g, "/"));

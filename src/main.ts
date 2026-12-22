@@ -1,6 +1,6 @@
-import { ItemView, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, App, Notice } from "obsidian";
+import { ItemView, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, WorkspaceLeaf, App, Notice } from "obsidian";
 import * as THREE from "three";
-import { materialpreise } from "./material";
+import { materialpreise, Zeile } from "./material";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -19,7 +19,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { tr, KOMMA, SPRACHEN, sprache, spracheSetzen } from "./i18n";
 import { netze, freigeben, treffbar } from "./meshes";
-import { text } from "./util";
+import { tags } from "./util";
 
 const VIEW = "plm-navigator-compare";
 interface Settings { folders: string[]; python: string; tools: string }
@@ -276,7 +276,7 @@ class CompareView extends ItemView {
     const name = norm(path.basename(datei).replace(/_v\d+.*$/i, "").replace(/\.[^.]+$/, ""));
     if (!name) return null;
     const kandidaten = this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)
-      && ([] as any[]).concat(this.app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? []).map(String).includes("plm-ds"));
+      && tags(this.app, f).includes("plm-ds"));
     return kandidaten.find((f) => norm(f.basename) === name) ?? kandidaten.find((f) => name.startsWith(norm(f.basename))) ?? null;
   }
 
@@ -326,7 +326,6 @@ class CompareView extends ItemView {
       this.devMesh = this.devGhost = undefined; this.devValues = undefined;
       const ga = worldGeometry(this.objA), gb = worldGeometry(this.objB);
       if (!ga || !gb) { this.info.setText(tr("Abweichung: Geometrie noch nicht geladen, bitte Modus erneut wählen.")); return; }
-      const t0 = performance.now();
       this.devValues = signedDeviation(ga, gb);
       gb.computeVertexNormals();
       gb.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(gb.attributes.position.count * 3), 3));
@@ -444,8 +443,7 @@ export default class PlmNavigator extends Plugin {
     const ciCmd = (id: string, name: string, run: (f: TFile) => void) => this.addCommand({
       id, name, checkCallback: (checking) => {
         const f = this.app.workspace.getActiveFile();
-        const tags = f ? ([] as any[]).concat(this.app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? []).map(String) : [];
-        if (!f || !tags.includes("plm-ci")) return false;
+        if (!f || !tags(this.app, f).includes("plm-ci")) return false;
         if (!checking) run(f);
         return true;
       },
@@ -457,8 +455,7 @@ export default class PlmNavigator extends Plugin {
       id: "create-bom", name: tr("Stückliste der Baugruppe erstellen (PDF, CSV)"),
       checkCallback: (checking) => {
         const f = this.app.workspace.getActiveFile();
-        const tags = f ? ([] as any[]).concat(this.app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? []).map(String) : [];
-        if (!f || !tags.includes("plm-ci")) return false;
+        if (!f || !tags(this.app, f).includes("plm-ci")) return false;
         if (!checking) createBom(this.app, this.settings, f);
         return true;
       },
@@ -495,24 +492,31 @@ export default class PlmNavigator extends Plugin {
 
 class Tab extends PluginSettingTab {
   constructor(app: App, private p: PlmNavigator) { super(app, p); }
+  /** Eine Liste für beide Wege: ab Obsidian 1.13 findet die Suche der Einstellungen jede Zeile, ältere Fassungen zeichnen sie über display(). */
+  zeilen(): Zeile[] {
+    const p = this.p, s = p.settings;
+    return [
+      { name: "Sprache / Language", desc: tr("Gilt für Obsidian, Blender und die Ausgaben (Stückliste, Zeichnung). Obsidian wird dafür neu geladen, Blender bitte neu starten."),
+        bau: (z) => z.addDropdown((d) => d.addOptions(SPRACHEN).setValue(sprache).onChange((v) => { spracheSetzen(v); window.location.reload(); })) },
+      { name: tr("Handbuch"), bau: (z) => z.addButton((b) => b.setButtonText(tr("Öffnen")).onClick(() => handbuchOeffnen(this.app)))
+        .addButton((b) => b.setButtonText(tr("Als PDF")).onClick(() => handbuchDrucken(this.app, s))) },
+      { name: tr("Einrichtung"), desc: tr("Zeigt, ob Blender, Python und die Sicherung bereit sind."),
+        bau: (z) => z.addButton((b) => b.setButtonText(tr("Prüfen")).onClick(() => new PruefModal(this.app, s).open())) },
+      ...materialpreise(this.app, s),
+      { name: tr("Erweitert"), bau: (z) => z.setHeading() },
+      { name: tr("Weitere Suchordner"), desc: tr("Für den Vergleich zweier Revisionen. Die Projektordner sind immer dabei. Ein Pfad pro Zeile, es werden STL- und GLB-Dateien bis vier Ebenen tief gesucht."),
+        bau: (z) => z.addTextArea((t) => t.setValue(s.folders.join("\n")).onChange(async (v) => { s.folders = v.split("\n").map((x) => x.trim()).filter(Boolean); await p.sichere(); })) },
+      { name: tr("Ordner der Skripte"), desc: tr("Ordner mit den Blendwerk-Skripten, von der Installation eingetragen. Leeren stellt das wieder her."),
+        bau: (z) => z.addText((t) => t.setValue(s.tools).onChange(async (v) => { s.tools = v.trim() || eingerichtet().tools; await p.sichere(); })) },
+      { name: "Python", desc: tr("Befehl oder Pfad, mit dem die Blendwerk-Skripte laufen."),
+        bau: (z) => z.addText((t) => t.setValue(s.python).onChange(async (v) => { s.python = v.trim() || eingerichtet().python; await p.sichere(); })) },
+    ];
+  }
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return this.zeilen().map((z) => ({ name: z.name, desc: z.desc, render: (s: Setting) => { z.bau(s); } }));
+  }
   display() {
     this.containerEl.empty();
-    new Setting(this.containerEl).setName("Sprache / Language").setDesc(tr("Gilt für Obsidian, Blender und die Ausgaben (Stückliste, Zeichnung). Obsidian wird dafür neu geladen, Blender bitte neu starten."))
-      .addDropdown((d) => d.addOptions(SPRACHEN).setValue(sprache).onChange((v) => { spracheSetzen(v); window.location.reload(); }));
-    new Setting(this.containerEl).setName(tr("Handbuch"))
-      .addButton((b) => b.setButtonText(tr("Öffnen")).onClick(() => handbuchOeffnen(this.app)))
-      .addButton((b) => b.setButtonText(tr("Als PDF")).onClick(() => handbuchDrucken(this.app, this.p.settings)));
-    new Setting(this.containerEl).setName(tr("Einrichtung")).setDesc(tr("Zeigt, ob Blender, Python und die Sicherung bereit sind."))
-      .addButton((b) => b.setButtonText(tr("Prüfen")).onClick(() => new PruefModal(this.app, this.p.settings).open()));
-    materialpreise(this.app, this.containerEl, this.p.settings);
-    new Setting(this.containerEl).setName(tr("Erweitert")).setHeading();
-    new Setting(this.containerEl).setName(tr("Weitere Suchordner")).setDesc(tr("Für den Vergleich zweier Revisionen. Die Projektordner sind immer dabei. Ein Pfad pro Zeile, es werden STL- und GLB-Dateien bis vier Ebenen tief gesucht."))
-      .addTextArea((t) => t.setValue(this.p.settings.folders.join("\n")).onChange(async (v) => {
-        this.p.settings.folders = v.split("\n").map((s) => s.trim()).filter(Boolean); await this.p.sichere();
-      }));
-    new Setting(this.containerEl).setName(tr("Ordner der Skripte")).setDesc(tr("Ordner mit den Blendwerk-Skripten, von der Installation eingetragen. Leeren stellt das wieder her."))
-      .addText((t) => t.setValue(this.p.settings.tools).onChange(async (v) => { this.p.settings.tools = v.trim() || eingerichtet().tools; await this.p.sichere(); }));
-    new Setting(this.containerEl).setName("Python").setDesc(tr("Befehl oder Pfad, mit dem die Blendwerk-Skripte laufen."))
-      .addText((t) => t.setValue(this.p.settings.python).onChange(async (v) => { this.p.settings.python = v.trim() || eingerichtet().python; await this.p.sichere(); }));
+    for (const z of this.zeilen()) z.bau(new Setting(this.containerEl).setName(z.name).setDesc(z.desc ?? ""));
   }
 }

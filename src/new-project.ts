@@ -1,10 +1,10 @@
 import { App, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
-import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, KOMMA } from "./i18n";
-import { text, json, skriptfehler, electron, vaultOrdner } from "./util";
+import { starte } from "./python";
+import { json, skriptfehler, electron, vaultOrdner } from "./util";
 
 /** Projektordner aus plm_config.json, damit neue Projekte ohne Plugin-Einstellung gefunden werden. */
 export function projektOrdner(tools: string): string[] {
@@ -27,8 +27,7 @@ export class NewProjectModal extends Modal {
   constructor(app: App, private s: BomSettings) { super(app); }
 
   ruf<T>(args: string[]): Promise<T & { fehler?: string }> {
-    return new Promise((ok) => execFile(this.s.python, [path.join(this.s.tools, "plm_projekt.py"), ...args],
-      { cwd: this.s.tools, windowsHide: true, maxBuffer: 1 << 24, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+    return new Promise((ok) => starte(this.s, "plm_projekt.py", args, 0,
       (err, stdout, stderr) => { try { ok(json<T & { fehler?: string }>(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) } as T & { fehler?: string }); } }));
   }
 

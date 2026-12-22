@@ -4,7 +4,7 @@ import { anEinbau, aufsTeil, inLage, lageVon, nurVerschoben } from "./placement"
 import { Fang, Mass, Merkmale, P3, fange, gueltig, masstext, merkmale, wert, zahl } from "./snap";
 import { tr } from "./i18n";
 import { freigeben } from "./meshes";
-import { text, json } from "./util";
+import { json } from "./util";
 
 /** PLM-26: Maße in der 3D-Ansicht setzen und je Teil (oder Baugruppe, wenn zwei Teile beteiligt sind) ablegen. */
 const ORDNER = "Projekte/PLM/Zeichnungen/Masse";

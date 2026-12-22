@@ -15,10 +15,10 @@ const alle = daten.knoten.filter((k) => k.glb && (!nurTeil || k.nummer === nurTe
 const teile = (nurTeil ? alle.slice(0, 1) : alle).map((k) => ({ matrix: k.matrix, pos: k.pos, name: k.name, nummer: k.nummer, b64: fs.readFileSync(path.join(dir, k.glb)).toString("base64") }));
 // i18n.ts liest die Sprache aus einer Datei, im Browser kommt sie aus BLENDWERK_SPRACHE
 const ersatz = { name: "ersatz", setup(b) {
-  b.onResolve({ filter: /^(fs|path)$/ }, (x) => ({ path: x.path, namespace: "ersatz" }));
-  b.onLoad({ filter: /.*/, namespace: "ersatz" }, (x) => ({ contents: x.path === "path" ? "export const join = (...a) => a.join('/'); export const dirname = (p) => p;" : `export const readFileSync = () => '${JSON.stringify({ sprache: process.env.BLENDWERK_SPRACHE ?? "de" })}'; export const writeFileSync = () => {}; export const existsSync = () => false; export const mkdirSync = () => {};` }));
+  b.onResolve({ filter: /^(fs|path|os)$/ }, (x) => ({ path: x.path, namespace: "ersatz" }));
+  b.onLoad({ filter: /.*/, namespace: "ersatz" }, (x) => ({ contents: x.path === "os" ? "export const homedir = () => '';" : x.path === "path" ? "export const join = (...a) => a.join('/'); export const dirname = (p) => p;" : `export const readFileSync = () => '${JSON.stringify({ sprache: process.env.BLENDWERK_SPRACHE ?? "de" })}'; export const writeFileSync = () => {}; export const existsSync = () => false; export const mkdirSync = () => {};` }));
 } };
-const js = (await esbuild.build({ entryPoints: ["test/drawing-page.ts"], bundle: true, format: "iife", write: false, logLevel: "warning", define: { "process.env.USERPROFILE": '""' }, plugins: [ersatz] })).outputFiles[0].text;
+const js = (await esbuild.build({ entryPoints: ["test/drawing-page.ts"], bundle: true, format: "iife", write: false, logLevel: "warning", alias: { obsidian: "./test/obsidian.ts" }, plugins: [ersatz] })).outputFiles[0].text;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "plm_zng_")), seite = path.join(tmp, "s.html");
 const plm = JSON.stringify({ teile, art: opt("--art", "montage"), explosion, farbig: a.includes("--farbig"), px: format === "A3" ? 3400 : 2600,
   tafel: tafel ? { front: opt("--front", "vorne"), format, eigen: !!nurTeil, verdeckt: a.includes("--verdeckt"), masse: a.includes("--masse") ? JSON.parse(fs.readFileSync(opt("--masse"), "utf-8")).masse : [],

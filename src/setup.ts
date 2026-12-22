@@ -1,10 +1,10 @@
 import { App, Modal, Notice, TFile } from "obsidian";
-import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { BomModal, BomSettings } from "./bom";
 import { ORT, sprache, tr } from "./i18n";
-import { text, json, skriptfehler } from "./util";
+import { starte } from "./python";
+import { json, skriptfehler } from "./util";
 
 const NOTIZEN = ["Blendwerk-Handbuch", "Blendwerk-Handbook"];
 
@@ -19,7 +19,7 @@ export function eingerichtet(): BomSettings {
 export const werkzeugeDa = (s: BomSettings) => !!s.tools && fs.existsSync(path.join(s.tools, "plm_config.json"));
 
 const skript = (s: BomSettings, name: string, args: string[]) => new Promise<string>((ok) =>
-  execFile(s.python, [path.join(s.tools, name), ...args], { cwd: s.tools, timeout: 180000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+  starte(s, name, args, 180,
     (err, stdout, stderr) => ok(stdout.trim() || "FEHLER|" + skriptfehler(err, "", stderr, tr("keine Antwort")))));
 
 export function handbuchOeffnen(app: App) {

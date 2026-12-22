@@ -59,6 +59,7 @@ Im Paket liegt ein Handbuch mit allen Funktionen, als PDF und als Notiz im Vault
 ## Worauf Blendwerk zugreift
 
 - **Dateien außerhalb des Vaults.** Das Plugin liest und schreibt `%USERPROFILE%\Blendwerk` (Skripte, Einstellungen, Python-Umgebung), liest für den Vergleich STL- und GLB-Dateien in Deinen Projektordnern und nutzt für PDFs den temporären Ordner. Die Skripte lesen Deine Blender-Dateien. Sie speichern sie nie, das macht nur Blender selbst.
+- **Notizen im Vault.** Das Plugin geht die Liste der Notizen durch und findet Teile, Baugruppen und Verknüpfungen an ihren Schlagwörtern.
 - **Andere Programme.** Das Plugin startet Python, Blender (ohne Fenster) und Microsoft Edge (für PDFs), außerdem Outlook, wenn Du einen Mail-Entwurf möchtest. Verschickt wird nichts von selbst. Nach dem Speichern in Blender startet die Erweiterung den Abgleich und, falls eingerichtet, Git.
 - **Internet.** Das Plugin selbst stellt keine Verbindungen her. Die Installation lädt Python-Pakete und fehlende Programme. Schaltest Du für ein Projekt die Kopie bei GitHub ein, überträgt Git dessen Dateien in Dein eigenes privates Repository.
 - **Kein** Konto, keine Kosten, keine Werbung, keine Nutzungsdaten.

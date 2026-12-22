@@ -1,6 +1,5 @@
 import { App, Modal, Notice, Setting } from "obsidian";
 import * as THREE from "three";
-import { execFile } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -11,7 +10,8 @@ import { Mass, masstext } from "./snap";
 import { inLage } from "./placement";
 import { offeneRaender } from "./hidden";
 import { tr } from "./i18n";
-import { text, json, skriptfehler } from "./util";
+import { starte } from "./python";
+import { skriptfehler } from "./util";
 
 export interface ZeichnungAuftrag { name: string; nummer: string; teile: ZeichenTeil[]; explosion: boolean; richtung: THREE.Vector3; auswahl: string | null;
   /** Angaben fürs Schriftfeld aus der Notiz des Teils (pos) oder der Baugruppe (null) */ objekt: (pos: string | null) => Record<string, unknown>;
@@ -84,7 +84,7 @@ export class ZeichnungModal extends Modal {
   }
 
   python(skript: string, job: string, art: string, weg: () => void) {
-    execFile(this.s.python, [path.join(this.s.tools, skript), job], { cwd: this.s.tools, timeout: 180000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+    starte(this.s, skript, [job], 180,
       (err, stdout, stderr) => {
         weg();
         const pdf = /^PDF:\s*(.+)$/m.exec(stdout)?.[1]?.trim();
