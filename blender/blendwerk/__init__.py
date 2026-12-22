@@ -2,6 +2,7 @@
 startet plm_sync.py für genau diese Datei im Hintergrund. Blender wartet nicht darauf.
 Ein Sperrvermerk verhindert, dass mehrere Läufe gleichzeitig in die Notizen schreiben."""
 import bpy, json, os, shutil, subprocess, tempfile, time
+from . import verbindung
 from .sprache import tr
 
 LOCK = os.path.join(tempfile.gettempdir(), "plm_sync.lock")
@@ -180,6 +181,7 @@ class PLM_PT_panel(bpy.types.Panel):
     bl_category = "Blendwerk"
 
     def draw(self, context):
+        verbindung.zeichne(self.layout)
         col = self.layout.column()
         o = context.active_object
         if o is None:
@@ -205,9 +207,11 @@ def register():
     for c in CLASSES:
         bpy.utils.register_class(c)
     bpy.app.handlers.save_post.append(on_save)
+    verbindung.an(werkzeuge)
 
 
 def unregister():
+    verbindung.aus()
     if on_save in bpy.app.handlers.save_post:
         bpy.app.handlers.save_post.remove(on_save)
     for c in reversed(CLASSES):

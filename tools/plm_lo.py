@@ -9,6 +9,7 @@ from plm_sprache import tr, KOMMA
 import yaml
 
 LAGE, DREH = ("lage_x", "lage_y", "lage_z"), ("dreh_x", "dreh_y", "dreh_z")
+WUNSCH = ("wunsch_x", "wunsch_y", "wunsch_z", "wunsch_dreh_x", "wunsch_dreh_y", "wunsch_dreh_z")  # PLM-34: wartet in Blender auf „Übernehmen“
 
 
 def zahl(v):
@@ -57,6 +58,19 @@ def matrix(lo):
     return [[cb * cc, sa * sb * cc - ca * sc, ca * sb * cc + sa * sc, x],
             [cb * sc, sa * sb * sc + ca * cc, ca * sb * sc - sa * cc, y],
             [-sb, sa * cb, ca * cb, z], [0.0, 0.0, 0.0, 1.0]]
+
+
+def wunsch(lo):
+    """In Obsidian geänderte Lage, die in Blender noch nicht übernommen ist, als Felder LAGE und DREH. Sonst None."""
+    if all(zahl(lo.get(k)) is None for k in WUNSCH):
+        return None
+    return {k: zahl(lo.get(w)) or 0.0 for k, w in zip(LAGE + DREH, WUNSCH)}
+
+
+def gleiche_lage(a, b):
+    """Gleich auf 0,01 mm und 0,01 Grad. Verglichen wird die Matrix, denn dieselbe Drehung hat mehrere Schreibweisen."""
+    a, b = matrix(a), matrix(b)
+    return all(abs(a[i][3] - b[i][3]) < 1.5e-5 and all(abs(a[i][j] - b[i][j]) < 2e-4 for j in range(3)) for i in range(3))
 
 
 def fast_eins(m):
@@ -123,6 +137,22 @@ def setze(lo, werte):
     return neu != t
 
 
+def loesche(lo, felder):
+    """Felder aus der Notiz und dem Datensatz entfernen."""
+    t = open(lo["_pfad"], encoding="utf-8", newline="").read()
+    m = re.match(r"---\r?\n(.*?\r?\n)---", t, re.S)
+    if not m:
+        return False
+    fm = re.sub(r"^(?:%s):[^\r\n]*\r?\n" % "|".join(felder), "", m.group(1), flags=re.M)
+    for k in felder:
+        lo.pop(k, None)
+    if fm == m.group(1):
+        return False
+    with open(lo["_pfad"], "w", encoding="utf-8", newline="") as fh:
+        fh.write(t[:m.start(1)] + fm + t[m.end(1):])
+    return True
+
+
 def nummerieren(los, praefix):
     """LOs ohne Nummer nachtragen. praefix(ci-Name) liefert das Projektkürzel oder None."""
     n = 0
@@ -180,6 +210,10 @@ def abgleichen(los, ds, stellen, praefix):
             w.update(status=l["status_vorher"], status_vorher="")
             bericht.append(tr("%s ist wieder in Blender, Status zurückgesetzt.") % (l.get("lo_nummer") or ""))
         setze(l, w)
+        gewuenscht = wunsch(kopf(l["_pfad"]))  # frisch lesen, in Obsidian kann inzwischen eine neue Lage dazugekommen sein
+        if gewuenscht and gleiche_lage(gewuenscht, s["lage"]):
+            loesche(l, WUNSCH)
+            bericht.append(tr("%s: neue Lage aus Obsidian ist in Blender übernommen.") % (l.get("lo_nummer") or ""))
     aktive = [l for l, _ in paare]
     viele = next((l for l in aktive if (zahl(l.get("menge")) or 1) > 1), None)
     if frei_s and viele:

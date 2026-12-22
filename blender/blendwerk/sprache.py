@@ -30,7 +30,23 @@ WOERTER = {"en": {
     "Teilenummer": "Part number",
     "Revision": "Revision",
     "%d Einbaustellen": "%d positions",
-    "%s hat keine Teilenummer": "%s has no part number"
+    "%s hat keine Teilenummer": "%s has no part number",
+    "%s ist in dieser Datei nicht zu finden": "%s was not found in this file",
+    "%s ist ausgeblendet": "%s is hidden",
+    "%s kommt aus einer anderen Blender-Datei": "%s comes from another Blender file",
+    "%s ist animiert, bitte von Hand verschieben": "%s is animated, please move it by hand",
+    "%s hängt an einer Bedingung (Constraint) oder einem verzerrten Elternobjekt, bitte von Hand verschieben": "%s depends on a constraint or a skewed parent object, please move it by hand",
+    "Übernehmen": "Apply",
+    "Objekt an die Lage aus Obsidian verschieben. Strg+Z macht es rückgängig, gespeichert wird von Hand": "Move the object to the location from Obsidian. Ctrl+Z undoes it, you save by hand",
+    "Objekt nicht gefunden": "Object not found",
+    "%s verschoben, bitte speichern": "%s moved, please save",
+    " (%d angehängte Objekte sind mitgewandert)": " (%d attached objects moved along)",
+    "Verwerfen": "Discard",
+    "Die neue Lage aus Obsidian vergessen, das Objekt bleibt, wo es ist": "Forget the new location from Obsidian, the object stays where it is",
+    "Neue Lage aus Obsidian": "New location from Obsidian",
+    "Verschoben, bitte speichern": "Moved, please save",
+    "Ort: %s mm": "Location: %s mm",
+    "Drehung: %s°": "Rotation: %s°"
 }}
 
 try:

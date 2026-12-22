@@ -116,6 +116,24 @@ sync(); ok("Menge 3 und drei Kopien: aufgeteilt, Summe bleibt", len(da("Platte")
 blender('k = O["Winkel_rechts"]; k.rotation_euler = (0.3, -0.7, 1.9); k.location = (12.5, -3, 40)\nbpy.context.view_layer.update()\nimport json; json.dump([list(r) for r in k.matrix_world], open(%r, "w"))' % os.path.join(D, "m.json"))
 sync(); m = json.load(open(os.path.join(D, "m.json"))); e = plm_lo.matrix(next(x for x in da("Winkel") if x["objekt"] == "Winkel_rechts"))
 ok("Drehung wie in Blender", all(abs(m[i][j] / (1000 if j == 3 else 1) - e[i][j]) < 1e-5 for i in range(3) for j in range(4)), (m, e))
+# PLM-34: neue Lage aus Obsidian, in Blender übernehmen
+ERW = "import sys, json; sys.path.insert(0, %r); from blendwerk import verbindung as V\n" % os.path.join(HERE, "..", "blender")
+rechts = lambda: next(x for x in da("Winkel") if x["objekt"] == "Winkel_rechts")
+wuensche = lambda: json.loads(tool("plm_blender.py", "--wuensche", BLEND))["wuensche"]
+vorher = {k: rechts()[k] for k in plm_lo.LAGE + plm_lo.DREH}
+plm_lo.setze(rechts(), dict(zip(plm_lo.WUNSCH, (-20.5, 7, 33, 10, 95, -120))))
+sync(); w = wuensche()
+ok("neue Lage wartet, der Abgleich ändert die gemessene nicht", len(w) == 1 and w[0]["objekt"] == "Winkel_rechts" and w[0]["lage"]["lage_x"] == -20.5 and all(rechts()[k] == vorher[k] for k in vorher), (w, rechts()))
+UEB = ERW + "o = O['Winkel_rechts']; g = V.verschieben(o, %r); open(%r, 'w', encoding='utf-8').write(str(g))\n"
+antwort = os.path.join(D, "a.txt"); lage = w[0]["lage"]
+blender(ERW + "o = O['Winkel_rechts']; c = o.constraints.new('COPY_LOCATION'); c.target = O['Platte']; bpy.context.view_layer.update(); b = o.matrix_basis.copy()\ng = V.verschieben(o, %r); assert o.matrix_basis == b; open(%r, 'w', encoding='utf-8').write(str(g)); o.constraints.remove(c)" % (lage, antwort))
+ok("Bedingung wird gemeldet, nichts verschoben", "Constraint" in open(antwort, encoding="utf-8").read())
+blender("p = O.new('Halter', None); bpy.context.collection.objects.link(p); p.location = (4, 5, 6); p.rotation_euler = (0.2, 0.4, 0.6); p.scale = (2, 2, 2)\nbpy.context.view_layer.update(); O['Winkel_rechts'].parent = p; O['Winkel_rechts'].matrix_parent_inverse = p.matrix_world.inverted()\n" + UEB % (lage, antwort))
+aus = sync(); l = rechts()
+ok("übernommen, auch an einem Elternobjekt", open(antwort).read() == "None" and plm_lo.gleiche_lage(l, lage) and not plm_lo.wunsch(l) and "wunsch" not in open(l["_pfad"], encoding="utf-8").read() and "übernommen" in aus and not wuensche(), (open(antwort).read(), l))
+plm_lo.setze(rechts(), dict(zip(plm_lo.WUNSCH, (1, 2, 3, 0, 0, 0)))); nr = rechts()["lo_nummer"]
+ok("verwerfen", json.loads(tool("plm_blender.py", "--verwerfen", nr))["verworfen"] == 1 and not wuensche() and plm_lo.gleiche_lage(rechts(), lage) and "# LO" in open(rechts()["_pfad"], encoding="utf-8").read(), rechts())
+ok("unbekannte Nummer: verständliche Meldung", "XX-DS-0099" in json.loads(tool("plm_blender.py", "--oeffnen", "XX-DS-0099"))["fehler"])
 tool("plm_glb.py", "Kiste")
 print("%d Fehler" % fehler)
 if "--behalten" not in sys.argv:

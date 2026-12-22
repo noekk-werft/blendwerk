@@ -434,7 +434,7 @@ export default class PlmNavigator extends Plugin {
     setAssySettings(this.settings);
     this.registerView(ASSY_VIEW, (leaf) => new AssemblyView(leaf));
     this.registerView(TREE_VIEW, (leaf) => new TreeView(leaf, (f) => createBom(this.app, this.settings, f),
-      (f) => new FreezeModal(this.app, this.settings, f).open(), (f) => new CompareModal(this.app, this.settings, f).open(), (f) => new NewPartModal(this.app, this.settings, f).open(), () => new NewProjectModal(this.app, this.settings).open(), () => handbuchOeffnen(this.app)));
+      (f) => new FreezeModal(this.app, this.settings, f).open(), (f) => new CompareModal(this.app, this.settings, f).open(), (f) => new NewPartModal(this.app, this.settings, f).open(), () => new NewProjectModal(this.app, this.settings).open(), () => handbuchOeffnen(this.app), this.settings));
     this.addCommand({ id: "handbook", name: tr("Handbuch öffnen"), callback: () => handbuchOeffnen(this.app) });
     this.addCommand({ id: "handbook-pdf", name: tr("Handbuch als PDF"), callback: () => handbuchDrucken(this.app, this.settings) });
     this.addCommand({ id: "check-setup", name: tr("Einrichtung prüfen"), callback: () => new PruefModal(this.app, this.settings).open() });

@@ -1,5 +1,7 @@
-import { ItemView, TFile, WorkspaceLeaf, App } from "obsidian";
-import { lagetext } from "./lo";
+import { ItemView, Menu, TFile, WorkspaceLeaf, App } from "obsidian";
+import { lagetext, WUNSCH, zahl as zahlOderNull } from "./lo";
+import { BomSettings } from "./bom";
+import { inBlenderOeffnen, PropertiesModal } from "./properties";
 import { PartPicker } from "./link";
 import { openAssembly } from "./assembly";
 import { tr, KOMMA, wert } from "./i18n";
@@ -7,7 +9,7 @@ import { fm, tags, text } from "./util";
 
 export const TREE_VIEW = "plm-navigator-tree";
 
-interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string }
+interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string; objekt: string; /** neue Lage wartet in Blender */ wartet: boolean }
 interface Node { file: TFile | null; name: string; lo?: Lo; menge: number | null; einheit: string; kinder: Node[]; /** Einbaustellen, wenn dasselbe Teil mehrfach vorkommt */ stellen: Lo[] }
 
 const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
@@ -18,7 +20,7 @@ const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).re
 export class TreeView extends ItemView {
   ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = [];
   body!: HTMLElement; sel!: HTMLSelectElement;
-  constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void) { super(leaf); }
+  constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void, private s?: BomSettings) { super(leaf); }
   getViewType() { return TREE_VIEW; }
   getDisplayText() { return tr("Strukturbaum"); }
   getIcon() { return "list-tree"; }
@@ -68,7 +70,7 @@ export class TreeView extends ItemView {
       const m = this.fm(f), dsName = linkName(m.ds);
       if (text(m.status).trim().toLowerCase() === "entfallen") continue;  // Kopie in Blender gelöscht
       this.los.push({ file: f, ci: this.resolve(linkName(m.ci), f), ds: this.resolve(dsName, f), dsName: dsName ?? "?",
-        menge: zahl(m.menge), einheit: (text(m.einheit) || "Stück"), revision: text(m.revision), status: text(m.status), hinweis: text(m.hinweis), nummer: text(m.lo_nummer), lage: lagetext(m) });
+        menge: zahl(m.menge), einheit: (text(m.einheit) || "Stück"), revision: text(m.revision), status: text(m.status), hinweis: text(m.hinweis), nummer: text(m.lo_nummer), lage: lagetext(m), objekt: text(m.objekt), wartet: WUNSCH.some((k) => zahlOderNull(m[k]) !== null) });
     }
     this.los.sort((a, b) => a.nummer.localeCompare(b.nummer));
   }
@@ -132,11 +134,13 @@ export class TreeView extends ItemView {
     const a = row.createEl("a", { cls: "plm-tree-name", text: n.name });
     if (n.file) a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(n.file!);
     else a.addClass("is-unresolved");
+    row.oncontextmenu = (e) => this.menue(e, n.file, n.name, n.stellen.length === 1 ? n.stellen[0] : undefined, n.stellen.length);
     const status = n.lo?.status || text(fm.status);
     if (status) row.createSpan({ cls: "plm-tree-status " + this.statusCls(status), text: wert(status) });
     if (n.lo?.revision || fm.revision) row.createSpan({ cls: "plm-tree-rev", text: n.lo?.revision || String(fm.revision) });
     const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");
     if (tip) row.setAttr("title", tip);
+    if (n.stellen.some((l) => l.wartet)) this.wartet(row);
     if (n.stellen.length > 1) this.stellen(li, row, n.stellen);
     if (n.lo?.status.trim().toLowerCase() === "offen") row.addClass("is-offen");
     if (!hatKinder) return;
@@ -149,6 +153,19 @@ export class TreeView extends ItemView {
     tog.onclick = () => { auf = !auf; if (auf) fuelle(); zeige(); };
   }
 
+  wartet(row: HTMLElement) { row.createSpan({ cls: "plm-tree-status st-offen", text: tr("neue Lage"), attr: { title: tr("Wartet in Blender auf „Übernehmen“ (Taste N, Reiter Blendwerk)") } }); }
+
+  /** PLM-33/34: Rechtsklick auf ein Teil oder eine Einbaustelle */
+  menue(e: MouseEvent, f: TFile | null, name: string, lo: Lo | undefined, anzahl: number) {
+    const s = this.s, m = f ? this.fm(f) : {}, nr = text(m.teilenummer), menu = new Menu(); if (!s) return;
+    e.preventDefault();
+    if (nr && text(m.blender)) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(s, name, nr, lo?.objekt ?? "")));
+    if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));
+    if (f) menu.addItem((i) => i.setTitle(tr("Notiz öffnen")).setIcon("file-text").onClick(() => void this.app.workspace.getLeaf("tab").openFile(f)));
+    if (lo) menu.addItem((i) => i.setTitle(tr("Notiz der Einbaustelle öffnen")).setIcon("link").onClick(() => void this.app.workspace.getLeaf("tab").openFile(lo.file)));
+    menu.showAtMouseEvent(e);
+  }
+
   /** PLM-31: Liste der Einbaustellen (LO mit Lage), zugeklappt hinter „4 Einbaustellen“ */
   stellen(li: HTMLElement, row: HTMLElement, los: Lo[]) {
     const knopf = row.createEl("a", { cls: "plm-tree-status st-sonst", text: tr("{0} Einbaustellen", los.length) + " ›" });
@@ -159,6 +176,8 @@ export class TreeView extends ItemView {
       const a = z.createEl("a", { cls: "plm-tree-name", text: l.lage ? tr("Lage {0}", l.lage) : tr("ohne Lage") });
       a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(l.file);
       if (l.hinweis) z.setAttr("title", l.hinweis);
+      if (l.wartet) this.wartet(z);
+      z.oncontextmenu = (e) => this.menue(e, l.ds, l.ds?.basename ?? l.dsName, l, 1);
     }
     let auf = false;
     knopf.onclick = () => { auf = !auf; ul.toggle(auf); knopf.setText(tr("{0} Einbaustellen", los.length) + (auf ? " ▾" : " ›")); };

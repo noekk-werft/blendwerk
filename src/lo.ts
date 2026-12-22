@@ -4,7 +4,9 @@ import { text } from "./util";
 
 /** PLM-31: Felder der Verknüpfung (LO), wie in tools/plm_lo.py. Lage in mm, Drehung in Grad (XYZ wie in Blender). */
 export const LAGE = ["lage_x", "lage_y", "lage_z"] as const, DREH = ["dreh_x", "dreh_y", "dreh_z"] as const;
-const zahl = (v: unknown) => { const n = v === null || v === undefined || v === "" ? NaN : Number(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
+/** Lage, die in Blender noch übernommen werden muss (PLM-34), gleiche Reihenfolge wie LAGE und DREH */
+export const WUNSCH = ["wunsch_x", "wunsch_y", "wunsch_z", "wunsch_dreh_x", "wunsch_dreh_y", "wunsch_dreh_z"] as const;
+export const zahl = (v: unknown) => { const n = v === null || v === undefined || v === "" ? NaN : Number(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
 
 export function lagetext(m: Record<string, unknown>): string {
   if (![...LAGE, ...DREH].some((k) => zahl(m[k]) !== null)) return "";

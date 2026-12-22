@@ -186,6 +186,25 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 
 A part with the status **undecided** is noted but not settled yet. It does not count in the parts list and is listed there separately.
 
+### Right-click on a part
+
+| Entry | Effect |
+|---|---|
+| **Open in Blender** | Opens the Blender file with the part selected. If the file is already open, the running Blender is used. |
+| **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: quantity, status, note, location and rotation. |
+| **Open note** | The note of the part or of the position |
+
+If a part is used several times, expand **positions** first, then right-click the single line.
+
+### Changing a location in Obsidian
+
+1. **Change properties**, enter location or rotation, **Save**. The tree now shows **new location**.
+2. In Blender press `N`, tab **Blendwerk**: the new location is waiting there.
+3. **Apply** moves the object, **Discard** forgets the new location. `Ctrl+Z` undoes the move.
+4. Save in Blender. Only then does the new location apply in Obsidian too.
+
+Parts without a Blender model get the location at once.
+
 <!-- teil: View, check, print -->
 
 ## 3D view
@@ -277,6 +296,7 @@ Open it with the cube icon in the ribbon on the left, then choose file A and B. 
 | The weight is missing | `material` is empty or its density is not in the configuration |
 | A message says the Blendwerk scripts are missing | Start the installation again |
 | The tab **Blendwerk** is missing in Blender | See [[#Connecting Blender]] |
+| **new location** does not disappear | Not applied in Blender yet, or not saved afterwards |
 | A new button is missing after an update | Reload Obsidian with `Ctrl+R` |
 
 ## Where things are

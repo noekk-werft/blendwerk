@@ -204,5 +204,9 @@
 "Teil %d": "Part %d",
 "Teileverwaltung für Blender-Projekte in Obsidian": "Parts, assemblies and drawings for Blender projects in Obsidian",
 "Stand %s": "As of %s",
-"Inhalt": "Contents"
+"Inhalt": "Contents",
+"%s ist in Blender offen, Blender antwortet aber gerade nicht. Rechnet es noch?": "%s is open in Blender, but Blender is not responding right now. Is it still busy?",
+"%s: neue Lage aus Obsidian ist in Blender übernommen.": "%s: new location from Obsidian has been applied in Blender.",
+"Zu %s ist keine Blender-Datei bekannt oder sie ist nicht erreichbar.": "No Blender file is known for %s, or it cannot be reached.",
+"%s ist schon offen, aber die Blender-Erweiterung meldet sich nicht. Bitte speichern und Blender einmal neu starten.": "%s is already open, but the Blender extension does not respond. Please save and restart Blender once."
 }

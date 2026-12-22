@@ -203,6 +203,13 @@ for job in jobs:
         report.append("- `%s` %s: %s%s" % (key, os.path.basename(note)[:-3], tr("aktualisiert") if changed else tr("unverändert"), flag))
     shutil.rmtree(tmp, ignore_errors=True)
 
+if only:  # offenes Blender zeigt danach nur noch die Lagen, die wirklich warten
+    try:
+        import plm_blender
+        plm_blender.melde(jobs[0]["blend"])
+    except Exception as ex:  # die Anzeige in Blender darf den Abgleich nie scheitern lassen
+        print("Blender:", ex)
+
 n_neu = plm_lo.nummerieren(los, praefix)
 if n_neu:
     report.append(tr("- %d Verknüpfungen haben eine LO-Nummer bekommen.") % n_neu)

@@ -183,6 +183,25 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 
 Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. Es zählt nicht in der Stückliste und steht dort getrennt.
 
+### Rechtsklick auf ein Teil
+
+| Eintrag | Wirkung |
+|---|---|
+| **In Blender öffnen** | Öffnet die Blender-Datei, das Teil ist ausgewählt. Ist die Datei schon offen, wird das laufende Blender benutzt. |
+| **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Menge, Status, Hinweis, Ort und Drehung. |
+| **Notiz öffnen** | Die Notiz des Teils oder der Einbaustelle |
+
+Kommt ein Teil mehrfach vor, erst **Einbaustellen** aufklappen und dann die einzelne Zeile rechts anklicken.
+
+### Lage in Obsidian ändern
+
+1. **Eigenschaften ändern**, Ort oder Drehung eintragen, **Speichern**. Im Baum steht jetzt **neue Lage**.
+2. In Blender Taste `N`, Reiter **Blendwerk**: Dort wartet die neue Lage.
+3. **Übernehmen** verschiebt das Objekt, **Verwerfen** vergisst die neue Lage. `Strg+Z` macht das Verschieben rückgängig.
+4. In Blender speichern. Erst dann gilt die neue Lage auch in Obsidian.
+
+Teile ohne Blender-Modell bekommen die Lage sofort.
+
 <!-- teil: Ansehen, prüfen, drucken -->
 
 ## 3D-Ansicht
@@ -274,6 +293,7 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 | Gewicht fehlt | `material` ist leer oder die Dichte steht nicht in der Konfiguration |
 | Meldung, dass die Blendwerk-Skripte fehlen | Die Installation noch einmal starten |
 | Reiter **Blendwerk** fehlt in Blender | Siehe [[#Blender anbinden]] |
+| **neue Lage** verschwindet nicht | In Blender noch nicht übernommen oder danach nicht gespeichert |
 | Neuer Knopf fehlt nach einer Änderung am Tool | Obsidian mit `Strg+R` neu laden |
 
 ## Wo was liegt
