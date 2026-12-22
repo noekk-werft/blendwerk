@@ -196,8 +196,8 @@ def absatz(titel, texte):
             y += 4.4; svg += pb.text(x0 + 7, y, z, 2.5)
 
 
-absatz(tr("Summen"), [tr("Gewicht gesamt %s g als Vollkörper (%d von %d Positionen bekannt)") % (fmt(round(sum(gm), 1)) or "0", len(gm), len(teile)),
-                  tr("Preis gesamt %s € (%d von %d Positionen bekannt)") % (geld(sum(pr)), len(pr), len(teile))])
+absatz(tr("Summen"), [tr("Gewicht gesamt %s g als Vollkörper (%d von %d Positionen bekannt)") % (fmt(round(sum(gm), 1)) if gm else "–", len(gm), len(teile)),
+                  tr("Preis gesamt %s € (%d von %d Positionen bekannt)") % (geld(sum(pr)) if pr else "–", len(pr), len(teile))])
 absatz(tr("Bemerkungen"), notizen)
 mehrfach = [k for k in summe if sum(1 for z in teile if z["name"] == k[1] and z["einheit"] == k[2]) > 1]  # nur Teile, die auf mehreren Positionen stehen
 absatz(tr("Summe je Teil"), ["%s %s: %s %s" % (k[0], k[1], fmt(summe[k]) or tr("Menge offen"), anzeige(k[2])) for k in sorted(mehrfach)])
