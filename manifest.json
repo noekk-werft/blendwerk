@@ -1,0 +1,9 @@
+{
+  "id": "blendwerk",
+  "name": "Blendwerk",
+  "version": "0.3.0",
+  "minAppVersion": "1.9.0",
+  "description": "Teileverwaltung für Blender-Projekte: Strukturbaum, 3D-Ansicht, Stücklisten, Zeichnungen und Revisionsvergleich.",
+  "author": "Armin",
+  "isDesktopOnly": true
+}

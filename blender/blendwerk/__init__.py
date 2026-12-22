@@ -1,0 +1,214 @@
+"""PLM-Abgleich (PLM-02): Nach jedem Speichern einer .blend, die Teile mit Teilenummer enthält,
+startet plm_sync.py für genau diese Datei im Hintergrund. Blender wartet nicht darauf.
+Ein Sperrvermerk verhindert, dass mehrere Läufe gleichzeitig in die Notizen schreiben."""
+import bpy, json, os, shutil, subprocess, tempfile, time
+from .sprache import tr
+
+LOCK = os.path.join(tempfile.gettempdir(), "plm_sync.lock")
+
+
+class PlmPrefs(bpy.types.AddonPreferences):
+    bl_idname = __package__
+    tools: bpy.props.StringProperty(name=tr("Ordner der Skripte"), subtype="DIR_PATH", description=tr("Leer lassen: Es gilt, was die Installation eingetragen hat"))
+    python: bpy.props.StringProperty(name="Python", description=tr("Leer lassen: Es gilt, was die Installation eingetragen hat"))
+    thumbs: bpy.props.BoolProperty(name=tr("Vorschaubilder neu rendern"), default=True)
+    active: bpy.props.BoolProperty(name=tr("Abgleich nach dem Speichern"), default=True)
+    commit: bpy.props.BoolProperty(name=tr("Nach dem Speichern in Git einchecken und pushen"), default=True)
+
+    def draw(self, context):
+        for p in ("active", "commit", "thumbs", "tools", "python"):
+            self.layout.prop(self, p)
+        self.layout.operator("plm.abgleich_jetzt")
+
+
+def prefs():
+    return bpy.context.preferences.addons[__package__].preferences
+
+
+def werkzeuge():
+    """(Ordner der Skripte, Python): eigene Einstellung, sonst der Eintrag der Installation (plm_einrichten.py)"""
+    p, ort = prefs(), {}
+    try:
+        with open(os.path.join(os.path.expanduser("~"), "Blendwerk", "ort.json"), encoding="utf-8") as fh:
+            ort = json.load(fh)
+    except (OSError, ValueError):
+        pass
+    py = p.python or ort.get("python") or "python"
+    return p.tools or ort.get("tools") or "", shutil.which(py) or py
+
+
+def has_parts():
+    return any(i.get("teilenummer") for i in list(bpy.data.objects) + list(bpy.data.collections))
+
+
+def start_sync(blend):
+    p = prefs()
+    tools, py = werkzeuge()
+    script = os.path.join(tools, "plm_sync.py")
+    if not os.path.exists(script):
+        print("PLM: plm_sync.py nicht gefunden:", script); return tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")
+    if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 600:
+        print("PLM: Abgleich läuft noch, übersprungen"); return tr("Abgleich läuft noch")
+    with open(LOCK, "w", encoding="utf-8") as fh:
+        fh.write(blend)
+    # plm_sync.py entfernt den Sperrvermerk selbst (--lock); kein Fenster, Blender wartet nicht
+    args = [py, script, "--blend", blend, "--lock", LOCK] + ([] if p.thumbs else ["--no-thumbs"]) + (["--commit"] if p.commit else [])
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) \
+        | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)
+    log = open(LOCK + ".log", "w", encoding="utf-8")
+    try:
+        subprocess.Popen(args, cwd=tools, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=flags, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    except OSError:  # Ausbrechen aus dem Job nicht erlaubt: ohne diese Option starten
+        subprocess.Popen(args, cwd=tools, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                         creationflags=flags & ~getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
+    finally:
+        log.close()
+    print("PLM: Abgleich gestartet für", blend)
+    return None
+
+
+@bpy.app.handlers.persistent
+def on_save(*args):
+    try:
+        if not prefs().active or not has_parts():
+            return
+        blend = args[0] if args and isinstance(args[0], str) and args[0] else bpy.data.filepath
+        if blend:
+            start_sync(blend)
+    except Exception as e:  # Speichern darf nie am Abgleich scheitern
+        print("PLM: Abgleich nicht gestartet:", e)
+
+
+class PLM_OT_abgleich_jetzt(bpy.types.Operator):
+    bl_idname = "plm.abgleich_jetzt"
+    bl_label = tr("Abgleich jetzt starten")
+
+    def execute(self, context):
+        if not bpy.data.filepath:
+            self.report({"WARNING"}, tr("Datei ist noch nicht gespeichert")); return {"CANCELLED"}
+        err = start_sync(bpy.data.filepath)
+        self.report({"WARNING"} if err else {"INFO"}, err or tr("Abgleich läuft im Hintergrund"))
+        return {"FINISHED"}
+
+
+def run_neu(*args):
+    """plm_neu.py aufrufen, Antwort ist eine JSON-Zeile."""
+    tools, py = werkzeuge()
+    if not os.path.exists(os.path.join(tools, "plm_neu.py")):
+        return {"fehler": tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")}
+    r = subprocess.run([py, os.path.join(tools, "plm_neu.py"), *args], cwd=tools,
+                       capture_output=True, text=True, encoding="utf-8", timeout=60,
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        return {"fehler": (r.stderr or r.stdout or tr("keine Antwort"))[-300:]}
+
+
+_PROJEKTE = []
+
+
+def projekt_items(self, context):
+    _PROJEKTE.clear()
+    res = run_neu("--projekte")
+    for k, v in (res.items() if "fehler" not in res else []):
+        _PROJEKTE.append((k, "%s (%s)" % (v.get("name", k), k), ""))
+    if not _PROJEKTE:
+        _PROJEKTE.append(("", tr("Noch kein Projekt, bitte in Obsidian anlegen"), ""))
+    return _PROJEKTE
+
+
+class PLM_OT_nummer_vergeben(bpy.types.Operator):
+    bl_idname = "plm.nummer_vergeben"
+    bl_description = tr("Nächste freie Teilenummer vergeben, Notiz in Obsidian anlegen und am aktiven Objekt eintragen")
+    bl_label = tr("Teilenummer vergeben")
+    bl_options = {"REGISTER", "UNDO"}
+    projekt: bpy.props.EnumProperty(name=tr("Projekt"), items=projekt_items)
+    art: bpy.props.EnumProperty(name=tr("Art"), items=[("DS", tr("Teil (DS)"), ""), ("CI", tr("Baugruppe (CI)"), "")])
+    benennung: bpy.props.StringProperty(name=tr("Benennung"))
+    revision: bpy.props.StringProperty(name="Revision", default="v1")
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        return o is not None and not o.get("teilenummer")
+
+    def invoke(self, context, event):
+        self.benennung = context.active_object.name.replace("_", " ")
+        return context.window_manager.invoke_props_dialog(self, width=360)
+
+    def execute(self, context):
+        if not bpy.data.filepath:
+            self.report({"ERROR"}, tr("Datei zuerst speichern")); return {"CANCELLED"}
+        o = context.active_object
+        res = run_neu("--projekt", self.projekt, "--art", self.art, "--name", self.benennung.strip(),
+                      "--revision", self.revision.strip() or "v1", "--blend", bpy.data.filepath, "--objekt", o.name)
+        if "fehler" in res:
+            self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
+        o["teilenummer"], o["revision"], o["benennung"] = res["teilenummer"], res["revision"], res["benennung"]
+        self.report({"INFO"}, tr("%s vergeben, Notiz angelegt. Beim Speichern folgt der Abgleich.") % res["teilenummer"])
+        return {"FINISHED"}
+
+
+class PLM_OT_nummer_loesen(bpy.types.Operator):
+    bl_idname = "plm.nummer_loesen"
+    bl_description = tr("Aus der Kopie wird ein eigenes Teil mit eigener Form: Änderungen wirken nicht mehr auf das Original. Danach „Teilenummer vergeben“")
+    bl_label = tr("Eigenes Teil daraus machen")
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        o = context.active_object
+        nr = o.get("teilenummer") if o else None
+        return bool(nr) and any(x is not o and x.get("teilenummer") == nr for x in bpy.data.objects)
+
+    def execute(self, context):
+        o = context.active_object
+        for k in ("teilenummer", "revision", "benennung"):
+            if k in o:
+                del o[k]
+        if o.data and o.data.users > 1:
+            o.data = o.data.copy()  # sonst ändert sich das Original beim Bearbeiten mit
+        self.report({"INFO"}, tr("Nummer gelöst, jetzt „Teilenummer vergeben“"))
+        return {"FINISHED"}
+
+
+class PLM_PT_panel(bpy.types.Panel):
+    bl_label = "Blendwerk"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Blendwerk"
+
+    def draw(self, context):
+        col = self.layout.column()
+        o = context.active_object
+        if o is None:
+            col.label(text=tr("Kein Objekt gewählt"))
+        elif o.get("teilenummer"):
+            for k in ("teilenummer", "revision", "benennung"):
+                col.label(text="%s: %s" % (tr(k.capitalize()), o.get(k, "–")))
+            n = sum(1 for x in bpy.data.objects if x.get("teilenummer") == o["teilenummer"])
+            if n > 1:
+                col.label(text=tr("%d Einbaustellen") % n)
+                col.operator("plm.nummer_loesen", icon="UNLINKED")
+        else:
+            col.label(text=tr("%s hat keine Teilenummer") % o.name)
+            col.operator("plm.nummer_vergeben", icon="ADD")
+        col.separator()
+        col.operator("plm.abgleich_jetzt", icon="FILE_REFRESH")
+
+
+CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, PLM_PT_panel)
+
+
+def register():
+    for c in CLASSES:
+        bpy.utils.register_class(c)
+    bpy.app.handlers.save_post.append(on_save)
+
+
+def unregister():
+    if on_save in bpy.app.handlers.save_post:
+        bpy.app.handlers.save_post.remove(on_save)
+    for c in reversed(CLASSES):
+        bpy.utils.unregister_class(c)

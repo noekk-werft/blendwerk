@@ -1,0 +1,377 @@
+import { App, ItemView, Notice, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { Kompass, ANSICHTEN, bodenraster } from "./compass";
+import { pruefe, markierung, Paar } from "./collision";
+import { Marken, MarkenText, AnsichtSpeichern } from "./snapshot";
+import { execFile } from "child_process";
+import * as path from "path";
+import { BomSettings } from "./bom";
+import { explosionslage } from "./explosion";
+import { ZeichnungModal } from "./drawing-modal";
+import { Masse } from "./measure";
+import { einbauen } from "./placement";
+import { masstext } from "./snap";
+import { tr, KOMMA } from "./i18n";
+
+/** PLM-07: Baugruppe in 3D (DMU-Navigator-Stil). Liest Projekte/PLM/Export/<Nummer>/baugruppe.json + GLB je Teil,
+ *  erzeugt mit tools/plm_glb.py. Teile ein-/ausblenden, auswählen (Liste oder Klick ins Bild), isolieren. */
+export const ASSY_VIEW = "plm-navigator-assembly";
+let settings: BomSettings | null = null;
+export const setAssySettings = (s: BomSettings) => (settings = s);
+
+interface Knoten { pos: string; ebene: number; name: string; nummer: string; revision: string; menge: unknown; einheit: string; offen: boolean; baugruppe: boolean; art: string; glb: string | null; lo?: string; mehrfach?: boolean; matrix?: number[] }
+interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; knoten: Knoten[] }
+
+const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb, 0x80cbc4, 0xc5b358, 0xf48fb1, 0x90a4ae, 0xa1887f];
+const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
+const tags = (app: App, f: TFile) => ([] as any[]).concat(fm(app, f).tags ?? []).map(String);
+
+export class AssemblyView extends ItemView {
+  ci: TFile | null = null; daten: Daten | null = null;
+  liste!: HTMLElement; bild!: HTMLElement; info!: HTMLElement;
+  renderer!: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, 0.0001, 1000);
+  controls!: OrbitControls; teile = new Map<string, THREE.Object3D>(); zeilen = new Map<string, HTMLElement>();
+  sichtbar = new Map<string, boolean>(); auswahl: string | null = null; frame = 0; ro?: ResizeObserver;
+  kompass = new Kompass(); raster: THREE.GridHelper | null = null;
+  koll!: HTMLElement; bisMm = 2; marke: THREE.Object3D | null = null;
+  marken = new Marken(0.001); markieren = false; markBtn!: HTMLButtonElement;
+  explosion = 0; explArt: "montage" | "radial" = "montage"; explRegler!: HTMLInputElement;
+  masse = new Masse(this.app); massBtn!: HTMLButtonElement; massFeld!: HTMLElement; massHinweis = "";
+
+  constructor(leaf: WorkspaceLeaf) { super(leaf); }
+  getViewType() { return ASSY_VIEW; }
+  getDisplayText() { return this.daten ? `3D: ${this.daten.baugruppe}` : tr("Baugruppe 3D"); }
+  getIcon() { return "box"; }
+
+  async onOpen() {
+    const root = this.contentEl; root.empty(); root.addClass("plm-assy");
+    const bar = root.createDiv("plm-nav-bar");
+    bar.createEl("button", { text: tr("Alles zeigen") }).onclick = () => this.alle(true);
+    bar.createEl("button", { text: tr("Nur Auswahl"), attr: { title: tr("Alle anderen Teile ausblenden") } }).onclick = () => this.isolieren();
+    for (const [n, d] of ANSICHTEN) bar.createEl("button", { text: n }).onclick = () => this.einpassen(new THREE.Vector3(...d));
+    bar.createEl("button", { text: tr("Einpassen"), attr: { title: tr("Sichtbare Teile ins Bild holen, Blickrichtung bleibt") } }).onclick = () => this.einpassen();
+    // PLM-16: Explosionsansicht
+    const ex = bar.createSpan("plm-nav-group"); ex.createSpan({ text: tr("Explosion") });
+    this.explRegler = ex.createEl("input", { type: "range", attr: { min: "0", max: "1", step: "0.01", value: "0", title: tr("Teile auseinanderziehen") } });
+    this.explRegler.oninput = () => { this.explosion = parseFloat(this.explRegler.value); if (this.explosion && this.masse.an) this.massModus(false); this.explodieren(); };
+    const art = ex.createEl("select");
+    art.createEl("option", { value: "montage", text: tr("Montage (nach oben)") }); art.createEl("option", { value: "radial", text: tr("Radial (von der Mitte)") });
+    art.onchange = () => { this.explArt = art.value as any; this.explodieren(); };
+    const kb = bar.createEl("button", { text: tr("Kollision prüfen"), attr: { title: tr("Sichtbare Teile paarweise prüfen: Überschneidung, Einschluss, kleinster Abstand") } });
+    kb.onclick = () => this.kollision();
+    const bis = bar.createEl("input", { type: "number", attr: { min: "0", step: "0.5", value: String(this.bisMm), title: tr("Abstände bis zu diesem Wert (mm) anzeigen") } });
+    bis.addClass("plm-nav-scale"); bis.onchange = () => (this.bisMm = Math.max(0, parseFloat(bis.value) || 0));
+    bar.createSpan({ text: "mm" });
+    this.markBtn = bar.createEl("button", { text: tr("Marke setzen"), attr: { title: tr("Auf das Modell klicken und einen Text eingeben (z. B. „hier Wand zu dünn“)") } });
+    this.markBtn.onclick = () => { if (this.masse.an) this.massModus(false); this.markieren = !this.markieren; this.markBtn.toggleClass("mod-cta", this.markieren); this.renderer.domElement.style.cursor = this.markieren ? "crosshair" : ""; };
+    bar.createEl("button", { text: tr("Marken löschen") }).onclick = () => this.marken.leeren();
+    bar.createEl("button", { text: tr("Ansicht speichern"), attr: { title: tr("Aktuelles Bild mit Marken in eine Teil- oder Baugruppen-Notiz übernehmen") } }).onclick = () => this.ansichtSpeichern();
+    this.massBtn = bar.createEl("button", { text: tr("Maß setzen"), attr: { title: tr("Ecken oder runde Kanten anklicken: Abstand, Durchmesser, Lochabstand. Die Maße erscheinen in der Dreitafelprojektion.") } });
+    this.massBtn.onclick = () => this.massModus(!this.masse.an);
+    bar.createEl("button", { text: tr("Zeichnung (DIN)"), attr: { title: tr("Explosionszeichnung mit Stückliste oder Dreitafelprojektion eines Teils als PDF, mit Rahmen und Schriftfeld") } }).onclick = () => this.zeichnung();
+    bar.createEl("button", { text: tr("Neu erzeugen"), attr: { title: tr("Teile neu aus den Blender-Dateien exportieren (dauert etwas)") } }).onclick = () => this.erzeugen();
+    this.info = bar.createSpan({ cls: "plm-assy-info" });
+    const body = root.createDiv("plm-assy-body");
+    this.liste = body.createDiv("plm-assy-liste");
+    this.bild = body.createDiv("plm-assy-bild");
+    this.koll = this.bild.createDiv("plm-assy-koll"); this.koll.hide();
+    this.massFeld = this.bild.createDiv("plm-assy-koll"); this.massFeld.hide();
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(window.devicePixelRatio); this.renderer.autoClear = false;
+    this.bild.appendChild(this.renderer.domElement);
+    this.scene.background = new THREE.Color(0xf2f3f5);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6)); this.scene.add(this.marken.gruppe); this.scene.add(this.masse.gruppe);
+    const sonne = new THREE.DirectionalLight(0xffffff, 1.4); sonne.position.set(1, 2, 1.5); this.camera.add(sonne); this.scene.add(this.camera);
+    this.camera.up.set(0, 0, 1);  // Z oben wie in Blender
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.ro = new ResizeObserver(() => this.groesse()); this.ro.observe(this.bild);
+    let down = { x: 0, y: 0 };
+    this.renderer.domElement.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
+    this.renderer.domElement.addEventListener("pointerup", (e) => {
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 4) return;
+      const r = this.renderer.domElement.getBoundingClientRect();
+      const d = this.kompass.treffer(e.clientX - r.left, e.clientY - r.top, r.height);
+      if (d) { if (d.lengthSq()) this.einpassen(d); return; }
+      if (this.masse.an) { this.massKlick(e); return; }
+      if (this.markieren) { this.markeSetzen(e); return; }
+      this.pick(e);
+    });
+    const loop = () => {
+      this.frame = requestAnimationFrame(loop);
+      this.controls.update();
+      const w = this.bild.clientWidth, h = this.bild.clientHeight;
+      this.zeichnen();
+    };
+    loop();
+    this.liste.setText(tr("Baugruppe im Strukturbaum wählen und dort „3D-Ansicht“ klicken."));
+  }
+
+  zeichnen() {
+    const w = this.bild.clientWidth, h = this.bild.clientHeight;
+    this.renderer.setViewport(0, 0, w, h); this.renderer.clear(); this.renderer.render(this.scene, this.camera);
+    this.kompass.beginne(); this.kompass.zeichne(this.renderer, this.camera, this.controls.target, 0, w);
+  }
+
+  treffer(e: PointerEvent) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+    return ray.intersectObjects([...this.teile.values()].filter((g) => g.visible), true)[0];
+  }
+
+  markeSetzen(e: PointerEvent) {
+    const hit = this.treffer(e); if (!hit) return;
+    const box = new THREE.Box3(); for (const g of this.teile.values()) if (g.visible) box.expandByObject(g);
+    const groesse = box.getSize(new THREE.Vector3()).length();
+    new MarkenText(this.app, this.marken.liste.length + 1, (t) => this.marken.add(hit.point, t, groesse)).open();
+  }
+
+  ansichtSpeichern() {
+    if (!this.ci) return;
+    const pos = this.auswahl, k = pos ? this.daten?.knoten.find((x) => x.pos === pos) : null;
+    const teil = k ? this.app.metadataCache.getFirstLinkpathDest(k.name, "") : null;
+    new AnsichtSpeichern(this.app, teil ?? this.ci, `3D ${k ? k.name : this.ci.basename}`, this.marken,
+      () => { this.zeichnen(); return this.renderer.domElement.toDataURL("image/png"); }).open();
+  }
+
+  massTeile() { return (this.daten?.knoten ?? []).filter((k) => this.teile.get(k.pos)?.visible).map((k) => ({ nummer: k.nummer, obj: this.teile.get(k.pos)! })); }
+  massCi() { return this.daten?.nummer || this.ci?.basename || ""; }
+
+  async massModus(an: boolean) {
+    if (an && !this.daten) { new Notice(tr("Erst eine Baugruppe laden.")); return; }
+    if (an && this.markieren) this.markBtn.click();
+    if (an && this.explosion) { this.explosion = 0; this.explRegler.value = "0"; this.explodieren(); new Notice(tr("Explosion zurückgesetzt, gemessen wird in Einbaulage.")); }
+    this.masse.an = an; this.masse.start = null; this.masse.gruppe.visible = an; this.massHinweis = tr("Ecke oder runde Kante anklicken.");
+    this.massBtn.toggleClass("mod-cta", an); this.renderer.domElement.style.cursor = an ? "crosshair" : ""; this.massFeld.toggle(an);
+    if (an) { this.koll.hide(); this.setzeMarke(null); this.waehle(null); await this.masse.laden([...this.massTeile().map((t) => t.nummer), this.massCi()]); this.massZeigen(); }
+  }
+
+  massKlick(e: PointerEvent) {
+    const r = this.renderer.domElement.getBoundingClientRect(), teile = this.massTeile();
+    this.massHinweis = this.masse.klick(this.masse.suche([e.clientX - r.left, e.clientY - r.top], r.width, r.height, this.camera, teile), this.massCi(),
+      () => { this.massHinweis = tr("Gesetzt. Nächstes Maß: Ecke oder runde Kante anklicken."); this.massZeigen(); });
+    this.massZeigen();
+  }
+
+  massZeigen() {
+    const teile = this.massTeile(), box = new THREE.Box3(); for (const t of teile) box.expandByObject(t.obj);
+    if (!box.isEmpty()) this.masse.groesse = box.getSize(new THREE.Vector3()).length();
+    this.masse.zeichne(teile, this.massCi());
+    this.massFeld.empty();
+    const kopf = this.massFeld.createDiv("plm-assy-koll-kopf"), liste = this.masse.liste(teile, this.massCi());
+    kopf.createSpan({ text: tr("Maße ({0})", liste.length) });
+    kopf.createEl("a", { text: tr("schließen"), cls: "plm-assy-koll-zu" }).onclick = () => this.massModus(false);
+    this.massFeld.createDiv({ text: this.massHinweis });
+    for (const { nr, m } of liste) {
+      const ok = this.masse.passt(m, teile), row = this.massFeld.createDiv("plm-assy-koll-row " + (ok ? "" : "is-kollision"));
+      row.createSpan({ text: `${masstext(m)} mm · ${nr}${m.richtung && m.richtung !== "direkt" ? " · " + m.richtung.toUpperCase() : ""}${ok ? "" : tr(" · passt nicht mehr zum Teil")} ` });
+      row.createEl("a", { text: tr("löschen") }).onclick = () => this.masse.weg(nr, m).then(() => this.massZeigen());
+    }
+  }
+
+  async zeichnung() {
+    if (!this.ci || !settings || !this.daten) { new Notice(tr("Erst eine Baugruppe laden.")); return; }
+    const teile = this.daten.knoten.filter((k) => this.teile.get(k.pos)?.visible)
+      .map((k) => ({ pos: k.pos, name: k.name, nummer: k.nummer, farbe: this.teile.get(k.pos)!.userData.farbe as number, obj: this.teile.get(k.pos)! }));
+    if (!teile.length) { new Notice(tr("Kein sichtbares Teil mit 3D-Modell.")); return; }
+    await this.masse.laden([...teile.map((t) => t.nummer), this.massCi()]);
+    new ZeichnungModal(this.app, settings, { name: this.ci.basename, nummer: this.daten.nummer || this.ci.basename, teile, explosion: this.explosion > 0,
+      richtung: this.camera.position.clone().sub(this.controls.target), auswahl: this.auswahl,
+      masse: (pos) => {
+        // Baugruppe: ihre eigenen Maße und die aller sichtbaren Teile
+        const l = pos === null ? this.masse.liste(teile, this.massCi()) : (this.masse.daten.get(teile.find((t) => t.pos === pos)!.nummer) ?? []).map((m) => ({ m, w: m }));
+        return { gut: l.filter((x) => this.masse.passt(x.m, teile)).map((x) => x.w), alt: l.filter((x) => !this.masse.passt(x.m, teile)).map((x) => x.m) };
+      },
+      objekt: (pos) => {
+        const k = pos === null ? null : this.daten!.knoten.find((x) => x.pos === pos)!;
+        const f = k ? this.app.metadataCache.getFirstLinkpathDest(k.name, "") : this.ci, m = f ? fm(this.app, f) : {};
+        return { teil: !!k, name: k?.name ?? this.ci!.basename, nummer: k?.nummer ?? this.daten!.nummer, revision: k?.revision ?? this.daten!.revision,
+          status: m.status ?? "", material: m.material ?? "", masse_g: m.masse_g ?? null };
+      } }).open();
+  }
+
+  async onClose() { cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.renderer?.dispose(); }
+
+  groesse() {
+    const w = this.bild.clientWidth, h = this.bild.clientHeight;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+  }
+
+  ordner(ci: TFile) { return normalizePath(`Projekte/PLM/Export/${fm(this.app, ci).teilenummer ?? ci.basename}`); }
+
+  lauf = 0;
+  async zeige(ci: TFile) {
+    this.ci = ci; const meinLauf = ++this.lauf;
+    const json = this.ordner(ci) + "/baugruppe.json";
+    if (!(await this.app.vault.adapter.exists(json))) { await this.erzeugen(); return; }
+    this.daten = JSON.parse(await this.app.vault.adapter.read(json));
+    (this.leaf as any).updateHeader?.();
+    for (const o of this.teile.values()) this.scene.remove(o);
+    if (this.masse.an) this.massModus(false);
+    this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null;
+    const loader = new GLTFLoader();
+    const farben = new Map<string, number>(), modelle = new Map<string, THREE.Group>();
+    for (const k of this.daten!.knoten) {
+      this.sichtbar.set(k.pos, !k.offen);
+      if (!k.glb) continue;
+      const farbe = farben.get(k.nummer) ?? FARBEN[farben.size % FARBEN.length]; farben.set(k.nummer, farbe);  // gleiches Teil, gleiche Farbe
+      try {
+        let modell = modelle.get(k.glb);
+        if (!modell) {
+          const ab = await this.app.vault.adapter.readBinary(this.ordner(ci) + "/" + k.glb);
+          modell = await new Promise<THREE.Group>((ok, err) => loader.parse(ab, "", (r) => ok(r.scene), err));
+          if (meinLauf !== this.lauf) return;
+          modelle.set(k.glb, modell);
+        }
+        const g = einbauen(modell.clone(), k.matrix);
+        g.traverse((o: any) => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide }); o.userData.pos = k.pos; } });
+        g.userData.farbe = farbe; g.userData.nummer = k.nummer;
+        this.teile.set(k.pos, g); this.scene.add(g);
+      } catch (e) { console.error("PLM 3D", k.glb, e); }
+    }
+    this.liste_bauen(); this.anwenden(); this.einpassen(new THREE.Vector3(1, -1.2, 0.9));
+    const ohne = this.daten!.knoten.filter((k) => !k.baugruppe && !k.glb).length;
+    this.info.setText(`${this.daten!.nummer} ${this.daten!.revision} · erzeugt ${this.daten!.erzeugt.replace("T", " ").slice(0, 16)}${ohne ? tr(" · {0} ohne 3D-Modell", ohne) : ""}`);
+  }
+
+  liste_bauen() {
+    this.liste.empty(); this.zeilen.clear();
+    for (const k of this.daten!.knoten) {
+      const row = this.liste.createDiv("plm-assy-row"); row.style.paddingLeft = `${(k.ebene - 1) * 14 + 4}px`;
+      const cb = row.createEl("input", { type: "checkbox" }); cb.checked = this.sichtbar.get(k.pos)!;
+      cb.onchange = () => { for (const kk of this.daten!.knoten) if (kk.pos === k.pos || kk.pos.startsWith(k.pos + ".")) this.sichtbar.set(kk.pos, cb.checked); this.anwenden(); };
+      const g = this.teile.get(k.pos);
+      const punkt = row.createSpan({ cls: "plm-assy-farbe" }); if (g) punkt.style.background = "#" + (g.userData.farbe as number).toString(16).padStart(6, "0");
+      row.createSpan({ cls: "plm-tree-num", text: k.nummer });
+      const n = row.createEl("a", { cls: "plm-tree-name", text: this.name(k.pos) + (k.baugruppe ? tr(" (Baugruppe)") : "") });
+      const mz = parseFloat(String(k.menge ?? "").replace(",", "."));
+      if (k.glb && k.einheit === "Stück" && mz > 1) row.createSpan({ cls: "plm-tree-foot", text: tr(" Menge {0}, einmal gezeigt", mz) }).setAttr("title", tr("Für jede Einbaustelle in Blender eine verknüpfte Kopie setzen (Alt+D) und speichern, dann erscheinen alle."));
+      n.onclick = () => this.waehle(k.pos);
+      n.ondblclick = () => { const f = this.app.metadataCache.getFirstLinkpathDest(k.name, ""); if (f) this.app.workspace.getLeaf("tab").openFile(f); };
+      if (k.offen) { row.addClass("is-offen"); row.setAttr("title", tr("Zuordnung offen, deshalb anfangs ausgeblendet")); }
+      if (!k.baugruppe && !k.glb) { row.addClass("is-ohne"); row.setAttr("title", tr("Kein 3D-Modell gefunden (Teilenummer nicht in einer Blender-Datei)")); }
+      this.zeilen.set(k.pos, row);
+    }
+    this.liste.createDiv({ cls: "plm-tree-foot", text: tr("Klick wählt aus, Doppelklick öffnet die Notiz. Klick ins Bild wählt das Teil dort. Achsenkreuz unten rechts: Klick auf eine Achse zeigt die Ansicht von dort (Z oben, -Y vorne). Raster 10 mm.") });
+  }
+
+  explodieren() {
+    for (const g of this.teile.values()) g.position.set(0, 0, 0);
+    explosionslage([...this.teile.values()].filter((g) => g.visible && g.userData.huelle), this.explArt, this.explosion);
+  }
+
+  anwenden() {
+    for (const [pos, g] of this.teile) g.visible = this.sichtbar.get(pos) ?? true;
+    for (const [pos, row] of this.zeilen) (row.querySelector("input") as HTMLInputElement).checked = this.sichtbar.get(pos) ?? true;
+    if (this.explosion) this.explodieren();
+    if (this.masse.an) this.masse.laden(this.massTeile().map((t) => t.nummer)).then(() => this.massZeigen());
+  }
+
+  waehle(pos: string | null) {
+    this.auswahl = pos; this.undurchsichtig();
+    for (const [p, g] of this.teile) g.traverse((o: any) => { if (o.isMesh) o.material.emissive.setHex(p === pos ? 0x664400 : 0x000000); });
+    for (const [p, row] of this.zeilen) row.toggleClass("is-selected", p === pos);
+    if (pos) this.zeilen.get(pos)?.scrollIntoView({ block: "nearest" });
+  }
+
+  pick(e: PointerEvent) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+    const hit = ray.intersectObjects([...this.teile.values()].filter((g) => g.visible), true)[0];
+    this.waehle(hit ? (hit.object.userData.pos as string) : null);
+  }
+
+  /** Bei mehreren Einbaustellen mit LO-Nummer, damit man sie auseinanderhält */
+  name(pos: string) { const k = this.daten?.knoten.find((x) => x.pos === pos); return k ? k.name + (k.mehrfach && k.lo ? ` (${k.lo.replace(/^[A-Z]+-/, "")})` : "") : pos; }
+
+  kollision() {
+    if (this.masse.an) this.massModus(false);
+    if (this.explosion) { this.explosion = 0; this.explRegler.value = "0"; this.explodieren(); new Notice(tr("Explosion zurückgesetzt, geprüft wird in Einbaulage.")); }
+    const teile = [...this.teile].filter(([, g]) => g.visible).map(([pos, obj]) => ({ pos, obj }));
+    if (teile.length < 2) { new Notice(tr("Mindestens zwei sichtbare Teile nötig.")); return; }
+    this.koll.show(); this.koll.empty(); this.koll.setText(tr("Prüfe {0} Teile …", teile.length));
+    setTimeout(() => {
+      const t0 = performance.now();
+      const res = pruefe(teile, this.bisMm);
+      const f = (v: number) => v.toFixed(2).replace(".", KOMMA);
+      this.koll.empty();
+      const kopf = this.koll.createDiv("plm-assy-koll-kopf");
+      kopf.createSpan({ text: tr("Raumanalyse: {0} Teile, {1} Befund(e), {2} s", teile.length, res.length, ((performance.now() - t0) / 1000).toFixed(1).replace(".", KOMMA)) });
+      kopf.createEl("a", { text: tr("schließen"), cls: "plm-assy-koll-zu" }).onclick = () => { this.koll.hide(); this.setzeMarke(null); this.waehle(null); };
+      if (!res.length) this.koll.createDiv({ text: tr("Keine Überschneidung, kein Abstand unter {0} mm.", f(this.bisMm)) });
+      for (const p of res) {
+        const row = this.koll.createDiv("plm-assy-koll-row " + (p.art === "Abstand" ? "is-abstand" : p.art === "Berührung" ? "is-kontakt" : "is-kollision"));
+        const was = p.art === "Überschneidung" ? tr("Überschneidung, bis {0} mm tief", f(p.tiefe ?? 0)) : p.art === "Einschluss" ? tr("liegt ganz im anderen Teil") : p.art === "Berührung" ? tr("Flächen liegen aufeinander (Spiel 0)") : tr("Abstand {0} mm", f(p.mm));
+        row.setText(`${this.name(p.a)} ↔ ${this.name(p.b)}: ${was}`);
+        row.onclick = () => { this.koll.querySelectorAll(".is-selected").forEach((e) => e.removeClass("is-selected")); row.addClass("is-selected"); this.zeigePaar(p); };
+      }
+      this.koll.createDiv({ cls: "plm-tree-foot", text: tr("Klick auf eine Zeile zeigt die Stelle: rot = Schnittlinien, orange = Flächen liegen aufeinander, gelb = kleinster Abstand.") });
+    }, 30);
+  }
+
+  setzeMarke(m: THREE.Object3D | null) {
+    if (this.marke) { this.scene.remove(this.marke); this.marke.traverse((o: any) => { o.geometry?.dispose(); o.material?.dispose(); }); }
+    this.marke = m; if (m) this.scene.add(m);
+  }
+
+  zeigePaar(p: Paar) {
+    const box = new THREE.Box3(); for (const pos of [p.a, p.b]) { const g = this.teile.get(pos); if (g) box.expandByObject(g); }
+    const groesse = box.getSize(new THREE.Vector3()).length();
+    this.setzeMarke(markierung(p, groesse));
+    for (const [pos, g] of this.teile) g.traverse((o: any) => { if (o.isMesh) { o.material.emissive.setHex(pos === p.a || pos === p.b ? 0x332200 : 0); o.material.transparent = true; o.material.opacity = pos === p.a || pos === p.b ? 0.45 : 0.12; o.material.depthWrite = false; } });
+    const ziel = new THREE.Box3();
+    if (p.linien.length) ziel.setFromPoints(p.linien); else if (p.p1 && p.p2) ziel.setFromPoints([p.p1, p.p2]); else ziel.copy(box);
+    const c = ziel.getCenter(new THREE.Vector3()), r = Math.max(ziel.getSize(new THREE.Vector3()).length() / 2, groesse * 0.08);
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    const d = r / Math.sin((this.camera.fov * Math.PI) / 360) * 1.3;
+    this.controls.target.copy(c); this.camera.position.copy(c).add(dir.multiplyScalar(d)); this.controls.update();
+  }
+
+  undurchsichtig() { for (const g of this.teile.values()) g.traverse((o: any) => { if (o.isMesh) { o.material.transparent = false; o.material.opacity = 1; o.material.depthWrite = true; } }); }
+
+  alle(an: boolean) { for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, an); this.anwenden(); }
+  isolieren() {
+    if (!this.auswahl) { new Notice(tr("Erst ein Teil auswählen.")); return; }
+    for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, k.pos === this.auswahl || k.pos.startsWith(this.auswahl + ".") || this.auswahl.startsWith(k.pos + "."));
+    this.anwenden(); this.einpassen();
+  }
+
+  einpassen(richtung?: THREE.Vector3) {
+    const box = new THREE.Box3();
+    for (const g of this.teile.values()) if (g.visible) box.expandByObject(g);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
+    if (this.raster) { this.scene.remove(this.raster); this.raster.dispose(); }
+    this.raster = bodenraster(box, 0.001, true); this.scene.add(this.raster);
+    const alt = this.camera.position.clone().sub(this.controls.target);
+    const dir = (richtung ?? (alt.lengthSq() > 1e-12 ? alt : new THREE.Vector3(1, -1.2, 0.9))).clone().normalize();
+    const d = r / Math.sin((this.camera.fov * Math.PI) / 360) * 1.1;
+    this.camera.near = d / 1000; this.camera.far = d * 100; this.camera.updateProjectionMatrix();
+    this.camera.position.copy(c).add(dir.multiplyScalar(d));
+    this.controls.target.copy(c); this.controls.update();
+  }
+
+  async erzeugen() {
+    if (!this.ci || !settings) return;
+    const s = settings, nr = String(fm(this.app, this.ci).teilenummer ?? this.ci.basename);
+    const busy = new Notice(tr("3D-Modelle für {0} werden aus Blender exportiert …", this.ci.basename), 0);
+    this.liste.setText(tr("Export läuft …"));
+    await new Promise<void>((ok) => execFile(s.python, [path.join(s.tools, "plm_glb.py"), nr], { cwd: s.tools, timeout: 900000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+      (err, stdout, stderr) => {
+        busy.hide();
+        if (err) new Notice(tr("Export fehlgeschlagen: ") + (stderr || stdout || String(err)).trim().slice(-300), 10000);
+        else new Notice(stdout.split("\n").filter((z) => z.trim() && !z.startsWith("JSON:")).join("\n"), 8000);
+        ok();
+      }));
+    if (await this.app.vault.adapter.exists(this.ordner(this.ci) + "/baugruppe.json")) await this.zeige(this.ci);
+  }
+}
+
+export async function openAssembly(app: App, ci: TFile) {
+  let leaf = app.workspace.getLeavesOfType(ASSY_VIEW)[0];
+  if (!leaf) { leaf = app.workspace.getLeaf("tab"); await leaf.setViewState({ type: ASSY_VIEW, active: true }); }
+  app.workspace.revealLeaf(leaf);
+  await (leaf.view as AssemblyView).zeige(ci);
+}

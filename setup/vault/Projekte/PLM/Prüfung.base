@@ -1,0 +1,60 @@
+filters:
+  and:
+    - '!file.inFolder("templates")'
+properties:
+  note.teilenummer:
+    displayName: Teilenummer
+  note.revision:
+    displayName: Revision
+  note.status:
+    displayName: Status
+  note.ci:
+    displayName: Baugruppe (CI)
+  note.ds:
+    displayName: Teil (DS)
+  note.menge:
+    displayName: Menge
+  note.hinweis:
+    displayName: Hinweis
+views:
+  - type: table
+    name: Teile ohne Nummer oder Revision
+    filters:
+      and:
+        - file.hasTag("plm-ds")
+        - or:
+            - teilenummer.isEmpty()
+            - revision.isEmpty()
+    order:
+      - file.name
+      - teilenummer
+      - revision
+      - status
+  - type: table
+    name: Verknüpfungen ohne Baugruppe, Teil oder Menge
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - or:
+            - ci.isEmpty()
+            - ds.isEmpty()
+            - menge.isEmpty()
+    order:
+      - file.name
+      - ci
+      - ds
+      - menge
+      - status
+      - hinweis
+  - type: table
+    name: Offene Verknüpfungen
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - status != "aktiv"
+    order:
+      - file.name
+      - ds
+      - revision
+      - status
+      - hinweis

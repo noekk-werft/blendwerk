@@ -1,0 +1,152 @@
+"""PLM-07: Baugruppe als 3D-Ansicht. Löst eine Baugruppe (CI) über ihre Verknüpfungen auf, exportiert jedes Teil
+aus seiner Blender-Datei als GLB und schreibt eine baugruppe.json, die der Blendwerk anzeigt.
+
+  python plm_glb.py Kiste          Name oder Teilenummer der Baugruppe
+  python plm_glb.py KI-CI-0001
+
+Ziel: Projekte/PLM/Export/<Teilenummer der Baugruppe>/ im Vault (wird bei jedem Lauf neu erzeugt, nicht im Git,
+weil es jederzeit aus den Blender-Dateien neu entsteht). Die Blender-Dateien werden nur gelesen.
+Woher ein Teil kommt: Eintrag in plm_config.json (jobs), sonst das Feld "blender:" der Teil-Notiz
+(Dateiname, gesucht in den Projektordnern), gefunden wird es in der Datei an seiner Eigenschaft "teilenummer".
+"""
+import datetime, glob, json, os, re, subprocess, sys, tempfile
+from plm_sprache import tr
+import yaml
+import plm_lo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
+root = os.path.join(cfg["vault"], cfg["note_dir"])
+
+
+def lese(path):
+    t = open(path, encoding="utf-8").read()
+    m = re.match(r"---\r?\n(.*?)\r?\n---", t, re.S)
+    try:
+        return (yaml.safe_load(m.group(1)) if m else {}) or {}
+    except yaml.YAMLError:
+        return {}
+
+
+def link(v):
+    m = re.search(r"\[\[([^\]|#]+)", str(v or ""))
+    return m.group(1).strip() if m else None
+
+
+notes, los = {}, []
+for dp, _, fs in os.walk(root):
+    if any(x in dp for x in ("Backlog", "Baselines", "Stücklisten", "Export", "templates")):
+        continue
+    for f in fs:
+        if f.endswith(".md"):
+            fm = lese(os.path.join(dp, f))
+            tags = fm.get("tags") or []
+            tags = [str(t) for t in (tags if isinstance(tags, list) else [tags])]
+            if "plm-lo" in tags:
+                if not plm_lo.entfallen(fm):
+                    los.append(fm)
+            elif fm.get("teilenummer") and {"plm-ds", "plm-ci"} & set(tags):
+                notes[f[:-3]] = dict(fm, _name=f[:-3], _pfad=os.path.join(dp, f))
+
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+frage = sys.argv[1]
+ci = notes.get(frage) or next((n for n in notes.values() if n.get("teilenummer") == frage), None)
+if not ci:
+    sys.exit(tr("Baugruppe nicht gefunden: %s") % frage)
+
+# Baum: jede Position mit Pfad, damit die Ansicht ein- und ausklappen kann
+knoten = []
+
+
+def aufloesen(name, prefix, ebene, pfad, offen_erbe, eltern=plm_lo.EINS):
+    kinder = [lo for lo in los if link(lo.get("ci")) == name]
+    kinder.sort(key=lambda lo: (notes.get(link(lo.get("ds")), {}).get("teilenummer", "~"), link(lo.get("ds")) or "", str(lo.get("lo_nummer") or "")))
+    mehrfach = [link(lo.get("ds")) for lo in kinder if (lo.get("einheit") or "Stück") == "Stück"]
+    for i, lo in enumerate(kinder, 1):
+        ds = link(lo.get("ds")); n = notes.get(ds, {"_name": ds or "?"})
+        offen = offen_erbe or str(lo.get("status", "")).strip().lower() == "offen"
+        p = "%s%d" % (prefix, i)
+        unter = ds not in pfad and any(link(x.get("ci")) == ds for x in los)
+        knoten.append({"pos": p, "ebene": ebene, "name": n["_name"], "nummer": n.get("teilenummer", ""),
+                       "revision": lo.get("revision") or n.get("revision", ""), "menge": lo.get("menge"), "einheit": lo.get("einheit") or "Stück",
+                       "offen": offen, "baugruppe": unter, "art": n.get("art", ""), "glb": None,
+                       "lo": lo.get("lo_nummer") or "", "mehrfach": mehrfach.count(ds) > 1, "_lo": lo, "_eltern": eltern})
+        if unter:
+            aufloesen(ds, p + ".", ebene + 1, pfad | {ds}, offen, plm_lo.mal(eltern, plm_lo.matrix(lo)))
+
+
+aufloesen(ci["_name"], "", 1, {ci["_name"]}, False)
+
+# Blender-Datei je Teil finden
+ordner = [p.get("ordner") for p in cfg.get("projekte", {}).values() if p.get("ordner")]
+quelle = {}
+for job in cfg.get("jobs", []):
+    for it in job["items"]:
+        quelle[it["key"]] = (job["blend"], it)
+cache = {}
+
+
+def suche(datei):
+    if datei not in cache:
+        treffer = []
+        for o in ordner:
+            treffer += glob.glob(os.path.join(o, "**", datei), recursive=True)
+        treffer.sort(key=lambda p: ("archiv" in p.lower(), len(p)))
+        cache[datei] = treffer[0] if treffer else None
+    return cache[datei]
+
+
+auftraege = {}
+for k in knoten:
+    if k["baugruppe"] or not k["nummer"]:
+        continue
+    if k["nummer"] in quelle:
+        blend, it = quelle[k["nummer"]]
+    else:
+        n = notes.get(k["name"], {})
+        m = re.match(r"\s*([^,]+?\.blend)", str(n.get("blender") or ""))
+        blend = suche(os.path.basename(m.group(1))) if m else None
+        it = {"key": k["nummer"]}
+    if blend and os.path.exists(blend):
+        auftraege.setdefault(blend, {})[k["nummer"]] = it
+
+ziel = os.path.join(root, "Export", ci.get("teilenummer", ci["_name"]))
+os.makedirs(ziel, exist_ok=True)
+for alt in glob.glob(os.path.join(ziel, "*.glb")):
+    os.remove(alt)
+gefunden, lagen, ungenau = {}, {}, []
+for blend, items in auftraege.items():
+    with tempfile.TemporaryDirectory() as td:
+        jp, out = os.path.join(td, "job.json"), os.path.join(td, "out.json")
+        json.dump({"out": out, "dir": ziel, "bekannt": plm_lo.bekannt(los, lambda n: notes.get(n, {}).get("teilenummer")), "items": list(items.values())}, open(jp, "w", encoding="utf-8"))
+        r = subprocess.run([cfg["blender"], "-b", blend, "--factory-startup", "-P", os.path.join(HERE, "blender_glb.py"), "--", jp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
+        if not os.path.exists(out):
+            print(tr("Blender-Fehler bei %s:\n%s") % (blend, (r.stdout + r.stderr)[-1500:]), file=sys.stderr); continue
+        for key, info in json.load(open(out, encoding="utf-8"))["items"].items():
+            if info.get("gefunden"):
+                gefunden[key] = (os.path.basename(info["glb"]), os.path.basename(blend))
+                lagen[key] = (info["bezug"], info["stellen"])
+for k in knoten:
+    if k["nummer"] in gefunden:
+        k["glb"], k["blend"] = gefunden[k["nummer"]]
+        # PLM-31: Einbaulage. Vorrang hat die aktuelle Lage in Blender, sonst die Felder im LO, sonst die Lage des Modells
+        lo, (bezug, stellen) = k["_lo"], lagen[k["nummer"]]
+        pose = stellen.get(str(lo.get("objekt") or "")) or (plm_lo.matrix(lo) if plm_lo.hat_lage(lo) else bezug)
+        if pose is bezug and k["mehrfach"] and not lo.get("objekt"):
+            ungenau.append(k["lo"] or k["name"])
+        m = plm_lo.mal(k["_eltern"], plm_lo.mal(pose, plm_lo.invers(bezug)))
+        if not plm_lo.fast_eins(m):
+            k["matrix"] = [round(x, 9) for zeile in m for x in zeile]
+for k in knoten:
+    del k["_lo"], k["_eltern"]
+
+json.dump({"baugruppe": ci["_name"], "nummer": ci.get("teilenummer", ""), "revision": ci.get("revision", ""),
+           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "knoten": knoten},
+          open(os.path.join(ziel, "baugruppe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+ohne = [k["name"] for k in knoten if not k["baugruppe"] and not k["glb"]]
+print(tr("Teile mit 3D-Modell: %d, ohne: %d%s") % (len(gefunden), len(ohne), (" (" + ", ".join(ohne) + ")") if ohne else ""))
+if ungenau:
+    print(tr("Ohne Einbaulage, liegen am Ort des Modells: ") + ", ".join(ungenau))
+print("JSON:", os.path.join(ziel, "baugruppe.json"))

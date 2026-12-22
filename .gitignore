@@ -1,0 +1,8 @@
+node_modules/
+out/
+main.js
+deploy-vaults.txt
+__pycache__/
+# Einstellungen und Messstände dieses Rechners
+tools/plm_config.json
+tools/plm_stand.json

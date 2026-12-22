@@ -1,0 +1,40 @@
+filters:
+  and:
+    - file.hasTag("plm-lo")
+    - file.hasLink(this.file)
+    - status != "entfallen"
+properties:
+  note.lo_nummer:
+    displayName: LO number
+  note.lage_x:
+    displayName: X in mm
+  note.lage_y:
+    displayName: Y in mm
+  note.lage_z:
+    displayName: Z in mm
+  note.ci:
+    displayName: Assembly (CI)
+  note.menge:
+    displayName: Quantity
+  note.einheit:
+    displayName: Unit
+  note.revision:
+    displayName: Revision
+  note.status:
+    displayName: Status
+  note.hinweis:
+    displayName: Note
+views:
+  - type: table
+    name: Used in
+    order:
+      - ci
+      - menge
+      - einheit
+      - revision
+      - status
+      - lo_nummer
+      - lage_x
+      - lage_y
+      - lage_z
+      - hinweis

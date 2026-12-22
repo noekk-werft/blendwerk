@@ -1,0 +1,61 @@
+"""PLM-30: Baut das Installationspaket Blendwerk.zip aus Skripten, gebautem Plugin, Blender-Erweiterung, Vorlagen und Handbuch.
+
+  python plm_paket.py [--ziel <Ordner>]      ohne --ziel nach out/
+
+Persönliches kommt nicht mit: keine plm_config.json, keine Notizen außer dem Handbuch. Findet sich im Paket doch der
+Benutzername oder ein eingetragener Projektordner, bricht der Lauf ab.
+"""
+import glob, json, os, re, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
+AUS = os.path.abspath(sys.argv[sys.argv.index("--ziel") + 1] if "--ziel" in sys.argv else os.path.join(HERE, "..", "out"))
+PLUGIN = os.path.join(HERE, "..")
+SKRIPTE = ["blender_einbau.py", "blender_glb.py", "blender_probe.py", "blender_stamp.py", "outlook_entwurf.ps1", "plm_baseline.py", "plm_blatt.py",
+           "plm_dreitafel.py", "plm_einrichten.py", "plm_glb.py", "plm_handbuch.py", "plm_handbuch_bilder.py", "plm_lo.py", "plm_neu.py", "plm_projekt.py", "plm_protokoll.py",
+           "plm_sprache.py", "plm_stempeln.py", "plm_stueckliste.py", "plm_sync.py", "plm_zeichnung.py"]
+
+ordner = os.path.join(AUS, "Blendwerk"); daten = os.path.join(ordner, "daten")
+shutil.rmtree(ordner, ignore_errors=True)
+for o in ("werkzeuge", "plugin", "blender"):
+    os.makedirs(os.path.join(daten, o))
+for s in SKRIPTE:
+    shutil.copy(os.path.join(HERE, s), os.path.join(daten, "werkzeuge"))
+shutil.copytree(os.path.join(HERE, "lang"), os.path.join(daten, "werkzeuge", "lang"))
+for f in ("main.js", "manifest.json", "styles.css"):
+    shutil.copy(os.path.join(PLUGIN, f), os.path.join(daten, "plugin"))
+r = subprocess.run([cfg["blender"], "--command", "extension", "build", "--source-dir", os.path.join(HERE, "..", "blender", "blendwerk"),
+                    "--output-dir", os.path.join(daten, "blender")], capture_output=True, text=True)
+if not glob.glob(os.path.join(daten, "blender", "*.zip")):
+    sys.exit("Blender-Erweiterung nicht gebaut: " + r.stdout + r.stderr)
+
+# Vault-Inhalt: Vorlagen und Ansichten aus setup/vault, Handbuch samt Bildern aus dem eigenen Vault
+notizen, ziel = os.path.join(cfg["vault"], cfg["note_dir"]), os.path.join(daten, "vault", "Projekte", "PLM")
+for v in ("vault", "vault_en"):
+    shutil.copytree(os.path.join(HERE, "..", "setup", v), os.path.join(daten, v))
+shutil.copy(os.path.join(notizen, "Blendwerk-Handbuch.md"), ziel)
+os.makedirs(os.path.join(ziel, "Vorschau"), exist_ok=True)
+for b in re.findall(r"!\[\[([^\]|]+\.(?:png|svg))", open(os.path.join(notizen, "Blendwerk-Handbuch.md"), encoding="utf-8").read()):
+    shutil.copy(os.path.join(notizen, "Vorschau", b), os.path.join(ziel, "Vorschau"))
+
+with open(os.path.join(HERE, "..", "setup", "Installieren.ps1"), encoding="utf-8-sig") as fh:
+    ps = fh.read()
+shutil.copytree(os.path.join(HERE, "..", "setup", "lang"), os.path.join(daten, "lang"))
+with open(os.path.join(daten, "Installieren.ps1"), "w", encoding="utf-8-sig", newline="\r\n") as fh:  # PowerShell 5.1 braucht die BOM für Umlaute
+    fh.write(ps)
+with open(os.path.join(ordner, "Installieren.cmd"), "w", encoding="ascii", newline="\r\n") as fh:
+    fh.write('@echo off\nstart "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0daten\\Installieren.ps1"\n')
+if subprocess.run([sys.executable, os.path.join(HERE, "plm_handbuch.py"), "--ziel", os.path.join(ordner, "Handbuch.pdf")]).returncode:
+    sys.exit("Handbuch nicht erzeugt")
+
+verboten = [os.path.basename(os.path.expanduser("~")) + "\\", cfg["vault"]] + [p["ordner"] for p in cfg.get("projekte", {}).values()]
+for dp, _, fs in os.walk(ordner):
+    for f in fs:
+        if f.lower().endswith((".zip", ".pdf", ".png")):
+            continue
+        t = open(os.path.join(dp, f), encoding="utf-8", errors="replace").read().lower().replace("\\\\", "\\").replace("/", "\\")
+        for v in verboten:
+            if v.lower().replace("/", "\\") in t:
+                sys.exit("Persönlicher Pfad im Paket: %s in %s" % (v, f))
+zip_ = shutil.make_archive(ordner, "zip", AUS, "Blendwerk")
+print("Paket: %s (%.1f MB)" % (zip_, os.path.getsize(zip_) / 1e6))

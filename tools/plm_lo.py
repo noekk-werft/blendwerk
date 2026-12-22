@@ -1,0 +1,206 @@
+"""PLM-31: Verknüpfungen (LO) mit Nummer und Einbaulage.
+
+Felder der LO-Notiz: lo_nummer (KI-LO-0001), lage_x/y/z in mm und dreh_x/y/z in Grad (wie im Blender-Reiter Element,
+Drehung XYZ), objekt = Name in Blender. Ohne Lage sitzt das Teil dort, wo sein Modell in Blender steht.
+LOs mit status "entfallen" zählen nirgends mehr mit: Der Abgleich setzt ihn, wenn die Kopie in Blender gelöscht wurde.
+"""
+import datetime, json, math, os, re
+from plm_sprache import tr, KOMMA
+import yaml
+
+LAGE, DREH = ("lage_x", "lage_y", "lage_z"), ("dreh_x", "dreh_y", "dreh_z")
+
+
+def zahl(v):
+    try:
+        z = float(str(v).replace(",", "."))
+        return z if math.isfinite(z) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def entfallen(lo):
+    return str(lo.get("status", "")).strip().lower() == "entfallen"
+
+
+def hat_lage(lo):
+    return any(zahl(lo.get(k)) is not None for k in LAGE + DREH)
+
+
+def lagetext(lo):
+    if not hat_lage(lo):
+        return ""
+    f = lambda k: ("%g" % (round(zahl(lo.get(k)) or 0.0, 2) + 0.0)).replace(".", KOMMA)
+    t = " / ".join(f(k) for k in LAGE)
+    return t + (" ∠ " + " / ".join(f(k) for k in DREH) if any(abs(zahl(lo.get(k)) or 0) >= 0.005 for k in DREH) else "")
+
+
+# --- Matrizen 4×4 als Listen, Lage in Metern ---
+EINS = [[1.0 if i == j else 0.0 for j in range(4)] for i in range(4)]
+
+
+def mal(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def invers(m):
+    """Umkehrung einer starren Bewegung."""
+    r = [[m[j][i] for j in range(3)] for i in range(3)]
+    return [r[i] + [-sum(r[i][k] * m[k][3] for k in range(3))] for i in range(3)] + [[0.0, 0.0, 0.0, 1.0]]
+
+
+def matrix(lo):
+    """Lage und Drehung eines LO als Matrix (Reihenfolge XYZ wie Blender)."""
+    a, b, c = (math.radians(zahl(lo.get(k)) or 0.0) for k in DREH)
+    x, y, z = ((zahl(lo.get(k)) or 0.0) / 1000.0 for k in LAGE)
+    ca, sa, cb, sb, cc, sc = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c)
+    return [[cb * cc, sa * sb * cc - ca * sc, ca * sb * cc + sa * sc, x],
+            [cb * sc, sa * sb * sc + ca * cc, ca * sb * sc - sa * cc, y],
+            [-sb, sa * cb, ca * cb, z], [0.0, 0.0, 0.0, 1.0]]
+
+
+def fast_eins(m):
+    return all(abs(m[i][j] - EINS[i][j]) < 1e-6 for i in range(4) for j in range(4))
+
+
+# --- Notizen ---
+def link(v):
+    m = re.search(r"\[\[([^\]|#]+)", str(v or ""))
+    return m.group(1).strip() if m else None
+
+
+def kopf(pfad):
+    m = re.match(r"---\r?\n(.*?)\r?\n---", open(pfad, encoding="utf-8").read(), re.S)
+    try:
+        return (yaml.safe_load(m.group(1)) if m else {}) or {}
+    except yaml.YAMLError:
+        return {}
+
+
+def alle_los(root):
+    """Alle LO-Notizen als [{... Felder, _pfad}], nach Dateiname."""
+    aus = []
+    for dp, ds, fs in os.walk(root):
+        ds[:] = [d for d in ds if d not in ("Backlog", "Baselines", "Stücklisten", "Export", "templates", "Zeichnungen", "Vorschau")]
+        for f in fs:
+            if f.endswith(".md"):
+                fm = kopf(os.path.join(dp, f)); tags = fm.get("tags") or []
+                if "plm-lo" in (tags if isinstance(tags, list) else [tags]):
+                    aus.append(dict(fm, _pfad=os.path.join(dp, f)))
+    return sorted(aus, key=lambda l: os.path.basename(l["_pfad"]).lower())
+
+
+def bekannt(los, nummern):
+    """{Teilenummer: Objektnamen aus den LOs}. nummern: Name der Teil-Notiz -> Teilenummer."""
+    aus = {}
+    for l in los:
+        nr = nummern(link(l.get("ds")))
+        if nr and l.get("objekt"):
+            aus.setdefault(str(nr), []).append(str(l["objekt"]))
+    return aus
+
+
+def naechste(los, projekt):
+    pat = re.compile(r"^%s-LO-(\d{4})$" % re.escape(projekt))
+    return "%s-LO-%04d" % (projekt, max([int(m.group(1)) for l in los for m in [pat.match(str(l.get("lo_nummer") or ""))] if m] or [0]) + 1)
+
+
+def setze(lo, werte):
+    """Felder in der Notiz und im Datensatz setzen, nichts anderes anfassen. Schreibt nur bei Änderung."""
+    t = open(lo["_pfad"], encoding="utf-8", newline="").read()
+    m = re.match(r"---\r?\n(.*?)\r?\n---", t, re.S)
+    if not m:
+        return False
+    fm = m.group(1); nl = "\r\n" if "\r\n" in m.group(0) else "\n"
+    for k, v in werte.items():
+        zeile = "%s: %s" % (k, json.dumps(v, ensure_ascii=False) if isinstance(v, str) and k not in ("status", "lo_nummer") else v)
+        fm = re.sub(r"^%s:[^\r\n]*" % k, lambda _: zeile, fm, count=1, flags=re.M) if re.search(r"^%s:" % k, fm, re.M) else fm + nl + zeile
+        lo[k] = v
+    neu = t[:m.start(1)] + fm + t[m.end(1):]
+    if neu != t:
+        with open(lo["_pfad"], "w", encoding="utf-8", newline="") as fh:
+            fh.write(neu)
+    return neu != t
+
+
+def nummerieren(los, praefix):
+    """LOs ohne Nummer nachtragen. praefix(ci-Name) liefert das Projektkürzel oder None."""
+    n = 0
+    for lo in los:
+        p = None if lo.get("lo_nummer") else praefix(link(lo.get("ci")))
+        if p:
+            setze(lo, {"lo_nummer": naechste(los, p)}); n += 1
+    return n
+
+
+def neues(los, vorbild, st, projekt):
+    """LO für eine weitere Einbaustelle desselben Teils anlegen."""
+    ci, ds = link(vorbild["ci"]), link(vorbild["ds"])
+    sauber = lambda s: re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]]', " ", s)).strip()
+    ordner = os.path.dirname(vorbild["_pfad"]); i = 2
+    while os.path.exists(os.path.join(ordner, "LO %s - %s %d.md" % (sauber(ci), sauber(ds), i))):
+        i += 1
+    name = tr("LO %s - %s %d") % (sauber(ci), sauber(ds), i)
+    lo = {"_pfad": os.path.join(ordner, name + ".md")}
+    with open(lo["_pfad"], "x", encoding="utf-8", newline="") as fh:
+        fh.write(tr("---\ntags: [plm-lo]\nci: \"[[%s]]\"\nds: \"[[%s]]\"\nmenge: 1\neinheit: Stück\nrevision: %s\nstatus: %s\nhinweis: \"\"\n---\n\n# %s\n\n[[%s]] enthält [[%s]] an einer weiteren Stelle. Angelegt am %s beim Speichern in Blender.\n")
+                 % (ci, ds, json.dumps(str(vorbild.get("revision") or ""), ensure_ascii=False), str(vorbild.get("status") or "aktiv") if not entfallen(vorbild) else "aktiv",
+                    name, ci, ds, datetime.date.today().strftime("%d.%m.%Y")))
+    lo.update(kopf(lo["_pfad"])); los.append(lo)
+    setze(lo, dict({"lo_nummer": naechste(los, projekt), "objekt": st["objekt"]}, **st["lage"]))
+    return lo
+
+
+def abgleichen(los, ds, stellen, praefix):
+    """Einbaustellen aus Blender (je {"objekt", "lage": {Felder}, "fehler"}) auf die LOs des Teils ds verteilen. Liefert Berichtszeilen."""
+    bericht = [tr("`%s` trägt die Teilenummer von [[%s]], %s. Kein LO angelegt. Ist es ein neues Teil, in Blender im Reiter Blendwerk die Nummer lösen und neu vergeben.")
+               % (s["objekt"], ds, s["fehler"]) for s in stellen if s["fehler"]]
+    gesperrt = {s["objekt"] for s in stellen if s["fehler"]}
+    stellen = [s for s in stellen if not s["fehler"]]
+    eigene = [l for l in los if link(l.get("ds")) == ds and (l.get("einheit") or "Stück") == "Stück" and (not entfallen(l) or l.get("status_vorher"))]
+    if not stellen or not eigene:
+        if len(stellen) > 1:
+            bericht.append(tr("[[%s]] steht %d-mal in Blender, hängt aber in keiner Baugruppe. Bitte einmal über „Teil hinzufügen“ einhängen, die übrigen folgen beim nächsten Speichern.") % (ds, len(stellen)))
+        return bericht
+    paare, frei_l, frei_s = [], list(eigene), list(stellen)
+
+    def paare_nach(bed):
+        for s in list(frei_s):
+            l = next((l for l in frei_l if bed(l, s)), None)
+            if l:
+                paare.append((l, s)); frei_l.remove(l); frei_s.remove(s)
+
+    gleich = lambda l, s: hat_lage(l) and all(abs((zahl(l.get(k)) or 0) - s["lage"][k]) < 0.01 for k in LAGE + DREH)
+    paare_nach(lambda l, s: l.get("objekt") == s["objekt"])
+    paare_nach(gleich)  # in Blender umbenannt oder in Obsidian von Hand angelegt
+    paare_nach(lambda l, s: not l.get("objekt") and not hat_lage(l) and not entfallen(l))
+    for l, s in paare:
+        w = dict({"objekt": s["objekt"]}, **s["lage"])
+        if entfallen(l):  # Kopie ist wieder da
+            w.update(status=l["status_vorher"], status_vorher="")
+            bericht.append(tr("%s ist wieder in Blender, Status zurückgesetzt.") % (l.get("lo_nummer") or ""))
+        setze(l, w)
+    aktive = [l for l, _ in paare]
+    viele = next((l for l in aktive if (zahl(l.get("menge")) or 1) > 1), None)
+    if frei_s and viele:
+        m = zahl(viele["menge"])
+        if m == len(stellen):  # Menge 4 und vier Kopien: aufteilen
+            setze(viele, {"menge": 1})
+        else:
+            bericht.append(tr("[[%s]]: Menge %g im LO, aber %d Einbaustellen in Blender. Nichts geändert, bitte die Menge anpassen.") % (ds, m, len(stellen)))
+            frei_s = []
+    if frei_s:
+        cis = {link(l.get("ci")) for l in eigene}
+        if len(cis) > 1:
+            bericht.append(tr("[[%s]] steckt in mehreren Baugruppen (%s). Neue Einbaustellen bitte über „Teil hinzufügen“ zuordnen: %s")
+                           % (ds, ", ".join(sorted(cis)), ", ".join("`%s`" % s["objekt"] for s in frei_s)))
+        else:
+            vorbild = (aktive or eigene)[0]
+            for s in frei_s:
+                n = neues(los, vorbild, s, praefix(link(vorbild["ci"])) or "NK")
+                bericht.append(tr("%s angelegt: [[%s]], weitere Einbaustelle `%s`.") % (n["lo_nummer"], ds, s["objekt"]))
+    for l in frei_l:
+        if l.get("objekt") and not entfallen(l) and l["objekt"] not in gesperrt:
+            setze(l, {"status_vorher": str(l.get("status") or "aktiv"), "status": "entfallen"})
+            bericht.append(tr("%s auf „entfallen“ gesetzt: `%s` gibt es in Blender nicht mehr.") % (l.get("lo_nummer") or os.path.basename(l["_pfad"]), l["objekt"]))
+    return bericht

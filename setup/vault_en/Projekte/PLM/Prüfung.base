@@ -1,0 +1,60 @@
+filters:
+  and:
+    - '!file.inFolder("templates")'
+properties:
+  note.teilenummer:
+    displayName: Part number
+  note.revision:
+    displayName: Revision
+  note.status:
+    displayName: Status
+  note.ci:
+    displayName: Assembly (CI)
+  note.ds:
+    displayName: Part (DS)
+  note.menge:
+    displayName: Quantity
+  note.hinweis:
+    displayName: Note
+views:
+  - type: table
+    name: Parts without number or revision
+    filters:
+      and:
+        - file.hasTag("plm-ds")
+        - or:
+            - teilenummer.isEmpty()
+            - revision.isEmpty()
+    order:
+      - file.name
+      - teilenummer
+      - revision
+      - status
+  - type: table
+    name: Links without assembly, part or quantity
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - or:
+            - ci.isEmpty()
+            - ds.isEmpty()
+            - menge.isEmpty()
+    order:
+      - file.name
+      - ci
+      - ds
+      - menge
+      - status
+      - hinweis
+  - type: table
+    name: Undecided links
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - status != "aktiv"
+    order:
+      - file.name
+      - ds
+      - revision
+      - status
+      - hinweis

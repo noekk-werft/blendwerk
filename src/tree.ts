@@ -1,0 +1,172 @@
+import { ItemView, TFile, WorkspaceLeaf, App } from "obsidian";
+import { lagetext } from "./lo";
+import { PartPicker } from "./link";
+import { openAssembly } from "./assembly";
+import { tr, KOMMA, wert } from "./i18n";
+
+export const TREE_VIEW = "plm-navigator-tree";
+
+interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string }
+interface Node { file: TFile | null; name: string; lo?: Lo; menge: number | null; einheit: string; kinder: Node[]; /** Einbaustellen, wenn dasselbe Teil mehrfach vorkommt */ stellen: Lo[] }
+
+const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(String(v ?? "")); return m ? m[1].trim() : null; };
+const zahl = (v: unknown) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) ? n : null; };
+const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).replace(".", KOMMA));
+
+/** PLM-18: Strukturbaum einer Baugruppe aus den Verknüpfungen (LO), mit Tiefenbegrenzung. */
+export class TreeView extends ItemView {
+  ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = [];
+  body!: HTMLElement; sel!: HTMLSelectElement;
+  constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void) { super(leaf); }
+  getViewType() { return TREE_VIEW; }
+  getDisplayText() { return tr("Strukturbaum"); }
+  getIcon() { return "list-tree"; }
+
+  fm(f: TFile): Record<string, any> { return this.app.metadataCache.getFileCache(f)?.frontmatter ?? {}; }
+  tags(f: TFile): string[] { const t = this.fm(f).tags; return (Array.isArray(t) ? t : [t]).filter(Boolean).map(String); }
+  resolve(name: string | null, from: TFile) { return name ? this.app.metadataCache.getFirstLinkpathDest(name, from.path) : null; }
+
+  async onOpen() {
+    const root = this.contentEl; root.empty(); root.addClass("plm-tree");
+    const bar = root.createDiv("plm-nav-bar");
+    bar.createSpan({ text: tr("Baugruppe") });
+    this.sel = bar.createEl("select");
+    this.sel.onchange = () => { this.ci = this.app.vault.getAbstractFileByPath(this.sel.value) as TFile; this.render(); };
+    bar.createSpan({ text: tr("Tiefe") });
+    const t = bar.createEl("input", { type: "number", attr: { min: "1", max: "20", value: String(this.tiefe), title: tr("Bis zu dieser Ebene aufgeklappt (Depth expand limit)") } });
+    t.addClass("plm-nav-scale");
+    t.onchange = () => { this.tiefe = Math.max(1, parseInt(t.value) || 1); this.render(); };
+    const off = bar.createEl("label", { text: tr(" offene Zuordnungen") }); const cb = createEl("input", { type: "checkbox" }); cb.checked = this.offen; off.prepend(cb);
+    cb.onchange = () => { this.offen = cb.checked; this.render(); };
+    bar.createEl("button", { text: tr("Aktuelle Notiz") }).onclick = () => this.fromActive();
+    const bom = bar.createEl("button", { text: tr("Stückliste erstellen") }); bom.addClass("mod-cta");
+    bom.onclick = () => { if (this.ci && this.onBom) this.onBom(this.ci); };
+    bar.createEl("button", { text: tr("Teil hinzufügen"), attr: { title: tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)") } }).onclick = () => { if (this.ci) new PartPicker(this.app, this.ci).open(); };
+    bar.createEl("button", { text: tr("Neues Teil"), attr: { title: tr("Kaufteil oder Teil ohne Blender-Modell anlegen, mit nächster freier Teilenummer") } }).onclick = () => this.onNew?.(this.ci);
+    bar.createEl("button", { text: tr("Neues Projekt"), attr: { title: tr("Ordner mit Blender-Dateien aufnehmen: Kürzel, Sicherung, Baugruppe") } }).onclick = () => this.onProject?.();
+    bar.createEl("button", { text: tr("3D-Ansicht"), attr: { title: tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden") } }).onclick = () => { if (this.ci) openAssembly(this.app, this.ci); };
+    bar.createEl("button", { text: tr("Stand einfrieren") }).onclick = () => { if (this.ci && this.onFreeze) this.onFreeze(this.ci); };
+    bar.createEl("button", { text: tr("Stände vergleichen") }).onclick = () => { if (this.ci && this.onCompare) this.onCompare(this.ci); };
+    bar.createEl("button", { text: tr("Handbuch") }).onclick = () => this.onHelp?.();
+    this.body = root.createDiv("plm-tree-body");
+    this.registerEvent(this.app.metadataCache.on("resolved", () => this.render()));
+    this.registerEvent(this.app.metadataCache.on("changed", () => this.render()));
+    this.fromActive();
+  }
+
+  fromActive() {
+    const f = this.app.workspace.getActiveFile();
+    if (f && this.tags(f).includes("plm-ci")) this.ci = f;
+    this.render();
+  }
+
+  load() {
+    this.los = [];
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!this.tags(f).includes("plm-lo")) continue;
+      const m = this.fm(f), dsName = linkName(m.ds);
+      if (String(m.status ?? "").trim().toLowerCase() === "entfallen") continue;  // Kopie in Blender gelöscht
+      this.los.push({ file: f, ci: this.resolve(linkName(m.ci), f), ds: this.resolve(dsName, f), dsName: dsName ?? "?",
+        menge: zahl(m.menge), einheit: String(m.einheit ?? "Stück"), revision: String(m.revision ?? ""), status: String(m.status ?? ""), hinweis: String(m.hinweis ?? ""), nummer: String(m.lo_nummer ?? ""), lage: lagetext(m) });
+    }
+    this.los.sort((a, b) => a.nummer.localeCompare(b.nummer));
+  }
+
+  build(file: TFile | null, name: string, menge: number | null, einheit: string, pfad: Set<string>, lo?: Lo): Node {
+    const n: Node = { file, name, lo, menge, einheit, kinder: [], stellen: lo ? [lo] : [] };
+    if (!file || pfad.has(file.path)) return n;
+    const gruppen = new Map<string, Node>();
+    for (const c of this.los.filter((l) => l.ci?.path === file.path)) {
+      const isOpen = c.status.trim().toLowerCase() === "offen";
+      if (isOpen && !this.offen) continue;
+      const ges = menge === null || c.menge === null ? null : menge * c.menge;
+      // Wie in der Stückliste: gleiche Teile sind eine Zeile, die Einbaustellen hängen darunter
+      const key = [c.ds?.path ?? c.dsName, c.revision, c.status.trim().toLowerCase()].join("|"), da = c.einheit === "Stück" ? gruppen.get(key) : undefined;
+      if (da) { da.stellen.push(c); da.menge = da.menge === null || ges === null ? null : da.menge + ges; continue; }
+      const k: Node = { file: c.ds, name: c.ds?.basename ?? c.dsName, lo: c, menge: ges, einheit: c.einheit, kinder: [], stellen: [c] };
+      n.kinder.push(k); if (c.einheit === "Stück") gruppen.set(key, k);
+    }
+    // Unterbaugruppen erst jetzt auflösen, wenn die Gesamtmenge feststeht
+    n.kinder = n.kinder.map((k) => ({ ...this.build(k.file, k.name, k.menge, k.einheit, new Set([...pfad, file.path]), k.lo), stellen: k.stellen }));
+    n.kinder.sort((a, b) => String(this.num(a)).localeCompare(String(this.num(b))) || a.name.localeCompare(b.name));
+    return n;
+  }
+  num(n: Node) { return n.file ? String(this.fm(n.file).teilenummer ?? "~") : "~"; }
+
+  statusCls(s: string) {
+    s = s.toLowerCase();
+    if (/offen|fehlt|unklar/.test(s)) return "st-offen";
+    if (/veraltet|verworfen|ersetzt|archiv/.test(s)) return "st-alt";
+    if (/aktiv|aktuell|freigegeben|gekauft|fertig/.test(s)) return "st-ok";
+    return "st-sonst";
+  }
+
+  render() {
+    if (!this.body) return;
+    this.load();
+    const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci")).sort((a, b) => a.basename.localeCompare(b.basename));
+    this.sel.empty();
+    for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${this.fm(f).teilenummer ?? "–"})` });
+    if (!this.ci && cis.length) this.ci = cis[0];
+    if (this.ci) this.sel.value = this.ci.path;
+    this.body.empty();
+    if (!this.ci) { this.body.setText(tr("Keine Baugruppe (Tag plm-ci) gefunden.")); return; }
+    const m = this.fm(this.ci);
+    const tree = this.build(this.ci, this.ci.basename, 1, "Stück", new Set());
+    const ul = this.body.createEl("ul", { cls: "plm-tree-list" });
+    this.node(ul, tree, 0, "");
+    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab.", m.teilenummer ?? "", m.revision ?? "") });
+  }
+
+  node(parent: HTMLElement, n: Node, ebene: number, pos: string) {
+    const li = parent.createEl("li");
+    const row = li.createDiv("plm-tree-row");
+    const hatKinder = n.kinder.length > 0;
+    let auf = ebene < this.tiefe;
+    const tog = row.createSpan({ cls: "plm-tree-tog", text: hatKinder ? (auf ? "▾" : "›››") : "" });
+    if (pos) row.createSpan({ cls: "plm-tree-pos", text: pos });
+    if (ebene > 0) row.createSpan({ cls: "plm-tree-qty", text: `${fmt(n.menge)} ${wert(n.einheit)}` });
+    const fm = n.file ? this.fm(n.file) : {};
+    row.createSpan({ cls: "plm-tree-num", text: String(fm.teilenummer ?? "") });
+    const a = row.createEl("a", { cls: "plm-tree-name", text: n.name });
+    if (n.file) a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(n.file!);
+    else a.addClass("is-unresolved");
+    const status = n.lo?.status || String(fm.status ?? "");
+    if (status) row.createSpan({ cls: "plm-tree-status " + this.statusCls(status), text: status });
+    if (n.lo?.revision || fm.revision) row.createSpan({ cls: "plm-tree-rev", text: n.lo?.revision || String(fm.revision) });
+    const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");
+    if (tip) row.setAttr("title", tip);
+    if (n.stellen.length > 1) this.stellen(li, row, n.stellen);
+    if (n.lo?.status.trim().toLowerCase() === "offen") row.addClass("is-offen");
+    if (!hatKinder) return;
+    const ul = li.createEl("ul", { cls: "plm-tree-list" });
+    const zeige = () => { ul.toggle(auf); tog.setText(auf ? "▾" : "›››"); };
+    let gebaut = false;
+    const fuelle = () => { if (gebaut) return; gebaut = true; n.kinder.forEach((k, i) => this.node(ul, k, ebene + 1, (pos ? pos + "." : "") + (i + 1))); };
+    if (auf) fuelle();
+    zeige();
+    tog.onclick = () => { auf = !auf; if (auf) fuelle(); zeige(); };
+  }
+
+  /** PLM-31: Liste der Einbaustellen (LO mit Lage), zugeklappt hinter „4 Einbaustellen“ */
+  stellen(li: HTMLElement, row: HTMLElement, los: Lo[]) {
+    const knopf = row.createEl("a", { cls: "plm-tree-status st-sonst", text: `${los.length} Einbaustellen ›` });
+    const ul = li.createEl("ul", { cls: "plm-tree-list" }); ul.hide();
+    for (const l of los) {
+      const z = ul.createEl("li").createDiv("plm-tree-row");
+      z.createSpan({ cls: "plm-tree-tog" }); z.createSpan({ cls: "plm-tree-num", text: l.nummer || "LO" });
+      const a = z.createEl("a", { cls: "plm-tree-name", text: l.lage ? tr("Lage {0}", l.lage) : tr("ohne Lage") });
+      a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(l.file);
+      if (l.hinweis) z.setAttr("title", l.hinweis);
+    }
+    let auf = false;
+    knopf.onclick = () => { auf = !auf; ul.toggle(auf); knopf.setText(`${los.length} Einbaustellen ${auf ? "▾" : "›"}`); };
+  }
+}
+
+export async function openTree(app: App) {
+  let leaf = app.workspace.getLeavesOfType(TREE_VIEW)[0];
+  if (!leaf) { leaf = app.workspace.getRightLeaf(false) ?? app.workspace.getLeaf("tab"); await leaf.setViewState({ type: TREE_VIEW, active: true }); }
+  app.workspace.revealLeaf(leaf);
+  (leaf.view as TreeView).fromActive();
+}
