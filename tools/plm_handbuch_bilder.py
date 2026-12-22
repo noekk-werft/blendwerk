@@ -147,7 +147,7 @@ def blender():
     for y, u in ((92, "Teilenummer vergeben"), (136, "Abgleich jetzt starten")):
         s += feld(332, y, 122, 26, "#54585f", "none", 5) + t(393, y + 17, u, 10.5, "#fff", anker="middle")
     s += nummer(326, 105, 2) + nummer(475, 148, 1)
-    s += t(512, 60, "1  Taste N drücken und", 13.5, TINTE) + t(530, 78, "den Reiter Blendwerk wählen", 13.5, TINTE) + t(512, 112, "2  Teil auswählen und", 13.5, TINTE) + t(530, 130, "die Nummer vergeben", 13.5, TINTE)
+    s += t(512, 60, "1  Taste N, dann", 13.5, TINTE) + t(530, 78, "Reiter Blendwerk", 13.5, TINTE) + t(512, 112, "2  Teil auswählen und", 13.5, TINTE) + t(530, 130, "die Nummer vergeben", 13.5, TINTE)
     return svg(690, 260, s)
 
 
