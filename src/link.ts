@@ -1,11 +1,12 @@
 import { DREH, LAGE, naechsteLo } from "./lo";
 import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
 import { tr, KOMMA, LOKAL } from "./i18n";
+import { text } from "./util";
 
 /** Teil oder Unterbaugruppe per Knopf einer Baugruppe zuordnen: legt eine Verknüpfung (LO-Notiz) an. */
 const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
 const tags = (app: App, f: TFile) => ([] as any[]).concat(fm(app, f).tags ?? []).map(String);
-const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(String(v ?? "")); return m ? m[1].trim() : null; };
+const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
 const zahlAus = (v: string) => (v.trim() ? Number(v.trim().replace(",", ".")) : 0);
 const yamlStr = (s: string) => JSON.stringify(s);
 
@@ -15,7 +16,7 @@ export class PartPicker extends FuzzySuggestModal<TFile> {
     this.setPlaceholder(tr("Welches Teil kommt in {0}? Name oder Teilenummer tippen", ci.basename));
   }
   getItems() {
-    return this.app.vault.getMarkdownFiles().filter((f) => f.path !== this.ci.path && !/\/(Baselines|Stücklisten|templates)\//.test(f.path)
+    return this.app.vault.getMarkdownFiles().filter((f) => f.path !== this.ci.path && !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)
       && (tags(this.app, f).includes("plm-ds") || tags(this.app, f).includes("plm-ci")))
       .sort((a, b) => a.basename.localeCompare(b.basename));
   }
@@ -43,7 +44,7 @@ export class LinkModal extends Modal {
     c.createEl("p", { cls: "setting-item-description", text: tr("{0} {1} · legt eine Verknüpfung (LO) an, die Stückliste und Strukturbaum lesen.", m.teilenummer ?? "", m.revision ?? "") });
     const alt = this.vorhanden();
     if (alt) c.createEl("p", { cls: "mod-warning", text: tr("Das Teil hängt schon in dieser Baugruppe ({0}). Hier kommt eine weitere Einbaustelle dazu. Steht das Teil in Blender, setze dort lieber eine verknüpfte Kopie (Alt+D), dann entsteht das LO beim Speichern von selbst.", alt.basename) });
-    new Setting(c).setName(tr("Menge")).addText((t) => { t.setValue(this.menge).onChange((v) => (this.menge = v)); setTimeout(() => t.inputEl.select(), 0); });
+    new Setting(c).setName(tr("Menge")).addText((t) => { t.setValue(this.menge).onChange((v) => (this.menge = v)); window.setTimeout(() => t.inputEl.select(), 0); });
     new Setting(c).setName(tr("Einheit")).addDropdown((d) => d.addOptions({ "Stück": tr("Stück"), "mm": "mm", "cm": "cm", "m": "m", "g": "g", "ml": "ml" }).setValue(this.einheit).onChange((v) => (this.einheit = v)));
     new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt"))
       .addDropdown((d) => d.addOptions({ aktiv: tr("aktiv"), offen: tr("offen") }).setValue(this.status).onChange((v) => (this.status = v)));

@@ -1,4 +1,4 @@
-"""PLM-30: Zeichnet die Schaubilder des Handbuchs als SVG nach Projekte/PLM/Vorschau (Blendwerk-Handbuch_*.svg).
+"""PLM-30: Zeichnet die Schaubilder des Handbuchs als SVG, deutsch in den eigenen Vault (Blendwerk-Handbuch_*.svg), englisch nach setup/vault (Blendwerk-Handbook_*.svg).
 
   python plm_handbuch_bilder.py      nur nötig, wenn sich an den Bildern etwas ändert
 
@@ -7,7 +7,27 @@ Titelbild (titelbild) zeichnet plm_handbuch.py direkt aufs Titelblatt.
 import html, os
 
 TINTE, BLAU, HELL, LINIE, GRAU, AKZENT = "#14213d", "#1f5fa8", "#eaf1f9", "#b9c9da", "#5b6b7c", "#e8833a"
-esc = lambda s: html.escape(str(s))
+# Beschriftungen englisch, wort() ersetzt sie beim Zeichnen
+EN = {
+       "Konstruieren": "Design", "Teilenummer vergeben": "Assign part number", "Speichern": "Save", "Teile und Baugruppen": "Parts and assemblies",
+       "3D-Ansicht, Zeichnung": "3D view, drawings", "Stückliste, Stände": "Parts lists, baselines", "Jeder Stand bleibt erhalten": "Keeps every version",
+       "auf dem Rechner,": "on your computer,", "auf Wunsch bei GitHub": "optionally on GitHub", "Abgleich": "Sync", "Sichern": "Backup",
+       "Die Baugruppe in 3D": "The assembly in 3D", "CI  Baugruppe": "CI  assembly", "Kiste": "Box", "DS  Teil": "DS  part", "Deckel": "Lid",
+       "Winkel, 4-mal verbaut": "Bracket, used 4 times", "Stückliste erstellen": "Create parts list", "Teil hinzufügen": "Add part", "Neues Teil": "New part",
+       "3D-Ansicht": "3D view", "Stand einfrieren": "Freeze baseline", "Baugruppe": "Assembly", "Kiste (XY-CI-0001)": "Box (XY-CI-0001)", "Tiefe": "Depth",
+       "1 Stück": "1 pc", "4 Stück": "4 pcs", "Winkel": "Bracket", "4 Einbaustellen ▾": "4 positions ▾", "Lage 4 / 4 / 5 mm": "at 4 / 4 / 5 mm",
+       "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°": "at 66 / 4 / 5 mm, rotated 0 / 0 / 90°", "Deckel hat keine": "Lid has no", "Teilenummer": "part number",
+       "Abgleich jetzt starten": "Sync now", "1  Taste N, dann": "1  Key N, then", "Reiter Blendwerk": "tab Blendwerk",
+       "2  Teil auswählen und": "2  Select the part and", "die Nummer vergeben": "assign the number"}
+woerter = {}
+
+
+def wort(s):
+    s = str(s)
+    return woerter.get(s) or ("at " + s[5:] if woerter and s.startswith("Lage ") else s)
+
+
+esc = lambda s: html.escape(wort(s))
 
 
 def svg(w, h, *teile):
@@ -154,7 +174,10 @@ def blender():
 BILDER = {"Ablauf": ablauf, "Begriffe": begriffe, "Strukturbaum": baum, "Blender": blender}
 if __name__ == "__main__":
     import plm_blatt as pb
-    for name, f in BILDER.items():
-        with open(os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Vorschau", "Blendwerk-Handbuch_%s.svg" % name), "w", encoding="utf-8") as fh:
-            fh.write(f())
-        print(name)
+    setup = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "setup", "vault", "Projekte", "PLM", "Vorschau")
+    for titel, ziel, w in (("Handbuch", os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Vorschau"), {}), ("Handbook", setup, EN)):
+        woerter.clear(); woerter.update(w); os.makedirs(ziel, exist_ok=True)
+        for name, f in BILDER.items():
+            with open(os.path.join(ziel, "Blendwerk-%s_%s.svg" % (titel, name)), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(f())
+            print(titel, name)

@@ -65,9 +65,18 @@ zeilen, offen, summe = [], [], {}
 LAENGE = {"mm": 0.001, "cm": 0.01, "m": 1.0}
 
 
+def kilopreis(material):
+    """€ je kg aus plm_config.json 'materialpreise', passend zum Anfang des Materialnamens (wie die Dichten)."""
+    m = str(material or "").upper()
+    return next((menge(v) for k, v in sorted(cfg.get("materialpreise", {}).items(), key=lambda kv: -len(kv[0])) if m.startswith(k.upper())), None)
+
+
 def preis(n, ges, einheit):
     """Preis der Position: preis gilt je preis_je (Standard: Stück bzw. die Einheit der Verknüpfung); mm/cm/m werden umgerechnet."""
     p, je = menge(n.get("preis")), str(n.get("preis_je") or einheit)
+    if p is None and ges is not None and einheit == "Stück":  # Druckteil: Materialpreis aus dem Gewicht
+        g, kg = menge(n.get("masse_g")), kilopreis(n.get("material"))
+        return None if g is None or kg is None else g * ges / 1000 * kg
     if p is None or ges is None:
         return None
     if je == einheit:
@@ -105,7 +114,7 @@ def aufloesen(name, faktor, prefix, ebene, pfad):
         ges = None if m is None or faktor is None else m * faktor
         zeilen.append({"pos": p, "ebene": ebene, "menge": m, "gesamt": ges, "einheit": lo.get("einheit") or "Stück",
                        "nummer": n.get("teilenummer", ""), "name": n["_name"], "art": n.get("art", ""),
-                       "material": n.get("material") or n.get("hersteller") or "", "revision": lo.get("revision") or n.get("revision", ""),
+                       "material": n.get("material") or n.get("hersteller") or "", "revision": lo.get("revision") or n.get("revision", ""), "gerechnet": menge(n.get("preis")) is None,
                        "status": lo.get("status") or "", "hinweis": lo.get("hinweis") or "",
                        "masse": None if menge(n.get("masse_g")) is None or ges is None or (lo.get("einheit") or "Stück") != "Stück" else menge(n.get("masse_g")) * ges,
                        "preis": preis(n, ges, lo.get("einheit") or "Stück")})
@@ -196,8 +205,10 @@ def absatz(titel, texte):
             y += 4.4; svg += pb.text(x0 + 7, y, z, 2.5)
 
 
+gerechnet = [z["preis"] for z in teile if z["preis"] is not None and z["gerechnet"]]
 absatz(tr("Summen"), [tr("Gewicht gesamt %s g als Vollkörper (%d von %d Positionen bekannt)") % (fmt(round(sum(gm), 1)) if gm else "–", len(gm), len(teile)),
-                  tr("Preis gesamt %s € (%d von %d Positionen bekannt)") % (geld(sum(pr)) if pr else "–", len(pr), len(teile))])
+                  tr("Preis gesamt %s € (%d von %d Positionen bekannt)") % (geld(sum(pr)) if pr else "–", len(pr), len(teile))]
+       + ([tr("Darin %s € Material der Druckteile, gerechnet aus dem Gewicht als Vollkörper und dem Preis je kg") % geld(sum(gerechnet))] if gerechnet else []))
 absatz(tr("Bemerkungen"), notizen)
 mehrfach = [k for k in summe if sum(1 for z in teile if z["name"] == k[1] and z["einheit"] == k[2]) > 1]  # nur Teile, die auf mehreren Positionen stehen
 absatz(tr("Summe je Teil"), ["%s %s: %s %s" % (k[0], k[1], fmt(summe[k]) or tr("Menge offen"), anzeige(k[2])) for k in sorted(mehrfach)])

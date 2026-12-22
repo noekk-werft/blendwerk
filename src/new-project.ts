@@ -4,28 +4,32 @@ import * as fs from "fs";
 import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, KOMMA } from "./i18n";
+import { text, json, skriptfehler, electron, vaultOrdner } from "./util";
 
 /** Projektordner aus plm_config.json, damit neue Projekte ohne Plugin-Einstellung gefunden werden. */
 export function projektOrdner(tools: string): string[] {
   try {
-    const c = JSON.parse(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
-    return Object.values(c.projekte ?? {}).map((p: any) => p.ordner).filter(Boolean);
+    const c = json<{ projekte?: Record<string, { ordner?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
+    return Object.values(c.projekte ?? {}).map((p) => p.ordner ?? "").filter(Boolean);
   } catch { return []; }
 }
 
 const kuerzelAus = (name: string) => name.toUpperCase().replace(/Ä/g, "A").replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/[^A-Z]/g, "").slice(0, 2);
 
 /** PLM-29: Neues Projekt aufnehmen, ohne PowerShell. Die Arbeit macht tools/plm_projekt.py. */
+interface Befund { dateien: number; mb: number; blend: string[]; unterordner: string[]; git: boolean }
+interface Angelegt { projekt: string; name: string; git_dir?: string; repo?: string; hinweise?: string[]; baugruppe?: { teilenummer: string; benennung: string; notiz: string } }
+
 export class NewProjectModal extends Modal {
   name = ""; kuerzel = ""; kuerzelEigen = false; ordner = ""; sichern = true; github = false; baugruppe = true;
   ohne = new Set<string>(); laeuft = false;
   private inhalt!: HTMLElement; private knopf!: HTMLButtonElement; private kuerzelFeld!: HTMLInputElement; private beispiel!: Setting;
   constructor(app: App, private s: BomSettings) { super(app); }
 
-  ruf(args: string[]): Promise<any> {
+  ruf<T>(args: string[]): Promise<T & { fehler?: string }> {
     return new Promise((ok) => execFile(this.s.python, [path.join(this.s.tools, "plm_projekt.py"), ...args],
       { cwd: this.s.tools, windowsHide: true, maxBuffer: 1 << 24, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
-      (err, stdout, stderr) => { try { ok(JSON.parse(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: (stderr || String(err ?? tr("keine Antwort"))).trim().slice(-300) }); } }));
+      (err, stdout, stderr) => { try { ok(json<T & { fehler?: string }>(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) } as T & { fehler?: string }); } }));
   }
 
   onOpen() {
@@ -35,8 +39,8 @@ export class NewProjectModal extends Modal {
       .addText((t) => { ordnerFeld = t.inputEl; t.setPlaceholder(tr("C:\\Projekte\\…")); t.inputEl.onchange = () => this.ordnerGewaehlt(t.getValue()); })
       .addButton((b) => b.setButtonText(tr("Auswählen")).onClick(async () => {
         try {
-          const r = await (window as any).require("electron").remote.dialog.showOpenDialog({ title: tr("Projektordner wählen"), properties: ["openDirectory"] });
-          if (!r.canceled && r.filePaths[0]) { ordnerFeld.value = r.filePaths[0]; this.ordnerGewaehlt(r.filePaths[0]); }
+          const r = await electron().remote.dialog.showOpenDialog({ title: tr("Projektordner wählen"), properties: ["openDirectory"] });
+          if (!r.canceled && r.filePaths[0]) { ordnerFeld.value = r.filePaths[0]; void this.ordnerGewaehlt(r.filePaths[0]); }
         } catch { new Notice(tr("Das Auswahlfenster geht hier nicht auf. Bitte den Pfad aus dem Explorer einfügen.")); }
       }));
     this.inhalt = c.createDiv();
@@ -52,7 +56,7 @@ export class NewProjectModal extends Modal {
       .addButton((b) => b.setButtonText(tr("Abbrechen")).onClick(() => this.close()));
   }
 
-  private nameFeld!: HTMLInputElement; private befund: any = null;
+  private nameFeld!: HTMLInputElement; private befund: (Befund & { fehler?: string }) | null = null;
   setzeName(v: string) {
     this.name = v;
     if (!this.kuerzelEigen) { this.kuerzel = kuerzelAus(v); this.kuerzelFeld.value = this.kuerzel; }
@@ -64,7 +68,7 @@ export class NewProjectModal extends Modal {
     this.ordner = o.trim().replace(/^"|"$/g, ""); this.befund = null; this.ohne.clear();
     if (!this.name && this.ordner) { const n = path.basename(this.ordner); this.nameFeld.value = n; this.setzeName(n); }
     this.inhalt.setText(tr("Ordner wird gelesen …"));
-    const gefragt = this.ordner, b = gefragt ? await this.ruf(["--pruefen", gefragt]) : null;
+    const gefragt = this.ordner, b = gefragt ? await this.ruf<Befund>(["--pruefen", gefragt]) : null;
     if (gefragt !== this.ordner) return; // inzwischen anderer Ordner
     this.befund = b; this.ordnerInhalt();
   }
@@ -78,7 +82,7 @@ export class NewProjectModal extends Modal {
     if (this.sichern && b.git) d.createEl("p", { cls: "setting-item-description", text: tr("Der Ordner hat schon eine eigene Git-Sicherung, sie bleibt unverändert.") });
     if (!this.sichern || b.git || !b.unterordner.length) return;
     d.createEl("p", { cls: "setting-item-description", text: tr("Diese Unterordner mitsichern (private Fotos zum Beispiel abwählen):") });
-    for (const u of b.unterordner as string[]) new Setting(d).setName(u).addToggle((t) => t.setValue(!this.ohne.has(u)).onChange((v) => { if (v) this.ohne.delete(u); else this.ohne.add(u); }));
+    for (const u of b.unterordner) new Setting(d).setName(u).addToggle((t) => t.setValue(!this.ohne.has(u)).onChange((v) => { if (v) this.ohne.delete(u); else this.ohne.add(u); }));
   }
 
   async anlegen() {
@@ -88,14 +92,14 @@ export class NewProjectModal extends Modal {
     this.laeuft = true; this.knopf.disabled = true; this.knopf.setText(tr("Wird angelegt …"));
     const args = ["--kuerzel", this.kuerzel, "--name", this.name.trim(), "--ordner", this.ordner];
     if (this.baugruppe) args.push("--baugruppe", this.name.trim());
-    if (this.sichern && !this.befund.git) { args.push("--sichern"); if (this.github) args.push("--github"); for (const o of this.ohne) args.push("--ohne", o); }
-    const r = await this.ruf(args);
+    if (this.sichern && !this.befund?.git) { args.push("--sichern"); if (this.github) args.push("--github"); for (const o of this.ohne) args.push("--ohne", o); }
+    const r = await this.ruf<Angelegt>(args);
     this.laeuft = false; this.knopf.disabled = false; this.knopf.setText(tr("Projekt anlegen"));
     if (r.fehler) { new Notice(r.fehler, 10000); return; }
     this.fertig(r);
   }
 
-  fertig(r: any) {
+  fertig(r: Angelegt) {
     const c = this.contentEl; c.empty();
     c.createEl("h3", { text: tr("Projekt {0} ({1}) ist angelegt", r.name, r.projekt) });
     const ul = c.createEl("ul");
@@ -105,7 +109,7 @@ export class NewProjectModal extends Modal {
     c.createEl("p", { text: tr("So geht es weiter: Blender-Datei öffnen, Objekt auswählen, Taste N, Reiter Blendwerk, „Teilenummer vergeben“. Das neue Projekt steht dort schon zur Auswahl.") });
     const s = new Setting(c);
     if (r.baugruppe) s.addButton((b) => b.setButtonText(tr("Baugruppe öffnen")).setCta().onClick(async () => {
-      const f = this.app.vault.getAbstractFileByPath(normalizePath(path.relative((this.app.vault.adapter as any).getBasePath(), r.baugruppe.notiz).replace(/\\/g, "/")));
+      const f = this.app.vault.getAbstractFileByPath(normalizePath(path.relative(vaultOrdner(this.app), r.baugruppe!.notiz).replace(/\\/g, "/")));
       if (f instanceof TFile) { this.close(); await this.app.workspace.getLeaf("tab").openFile(f); } else new Notice(tr("Obsidian zeigt die Notiz noch nicht, bitte kurz warten."));
     }));
     s.addButton((b) => b.setButtonText(tr("Schließen")).onClick(() => this.close()));

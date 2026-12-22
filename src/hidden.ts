@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { netze } from "./meshes";
 
 /** PLM-25: verdeckte Kanten einer Ansicht als Linienzüge. Knicke über 35° und Umrisse gewölbter Flächen,
  *  davon die Abschnitte, vor denen laut Tiefenpuffer Material liegt. Koordinaten wie im Kamerasystem (Meter). */
@@ -67,7 +68,7 @@ export function linienzuege(geometry: THREE.BufferGeometry, matrix: THREE.Matrix
 /** Zahl der Kanten, an denen die Oberfläche nicht geschlossen ist (0 = Volumenkörper) */
 export function offeneRaender(obj: THREE.Object3D): number {
   let n = 0; obj.updateWorldMatrix(true, true);
-  obj.traverse((o: any) => { if (o.isMesh) n += linienzuege(o.geometry, o.matrixWorld, 1e6, false).offen; });
+  netze(obj, (o) => { n += linienzuege(o.geometry, o.matrixWorld, 1e6, false).offen; });
   return n;
 }
 

@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MeshBVH, HitPointInfo } from "three-mesh-bvh";
+import { netze } from "./meshes";
 
 /** Alle Dreiecke eines Objekts in Weltkoordinaten, Punkte verschweißt (nur Positionen). */
 export function worldGeometry(o: THREE.Object3D): THREE.BufferGeometry | null {
   o.updateMatrixWorld(true);
   const parts: THREE.BufferGeometry[] = [];
-  o.traverse((m: any) => {
-    if (!m.isMesh || !m.geometry?.attributes?.position) return;
-    const src: THREE.BufferGeometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+  netze(o, (m) => {
+    if (!m.geometry?.attributes?.position) return;
+    const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", src.attributes.position.clone());
     g.applyMatrix4(m.matrixWorld);
@@ -25,7 +26,7 @@ export function signedDeviation(ga: THREE.BufferGeometry, gb: THREE.BufferGeomet
   const ia = ga.index!, pa = ga.attributes.position, pb = gb.attributes.position;
   const d = new Float32Array(pb.count);
   const p = new THREE.Vector3(), nrm = new THREE.Vector3(), diff = new THREE.Vector3(), tri = new THREE.Triangle();
-  const hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 } as HitPointInfo;
+  const hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
   for (let i = 0; i < pb.count; i++) {
     p.fromBufferAttribute(pb, i);
     if (!bvh.closestPointToPoint(p, hit)) continue;

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MeshBVH, HitPointInfo } from "three-mesh-bvh";
+import { netze } from "./meshes";
 
 /** PLM-15: Raumanalyse wie im DMU Navigator. Je Teilepaar: überschneiden sie sich (Schnittlinien),
  *  liegt eines ganz im anderen, oder wie groß ist der kleinste Abstand (Spiel)? Szene in Metern, Ausgabe in mm. */
@@ -16,12 +17,12 @@ export interface Paar {
 const IDENT = new THREE.Matrix4();
 
 function weltBvh(o: THREE.Object3D): { geo: THREE.BufferGeometry; bvh: MeshBVH } | null {
-  if (o.userData.plmBvh) return o.userData.plmBvh;
+  if (o.userData.plmBvh) return o.userData.plmBvh as { geo: THREE.BufferGeometry; bvh: MeshBVH };
   o.updateMatrixWorld(true);
   const teile: THREE.BufferGeometry[] = [];
-  o.traverse((m: any) => {
-    if (!m.isMesh || !m.geometry?.attributes?.position) return;
-    const src: THREE.BufferGeometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+  netze(o, (m) => {
+    if (!m.geometry?.attributes?.position) return;
+    const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
     const g = new THREE.BufferGeometry(); g.setAttribute("position", src.attributes.position.clone()); g.applyMatrix4(m.matrixWorld);
     teile.push(g);
   });
@@ -41,7 +42,7 @@ function innen(bvh: MeshBVH, p: THREE.Vector3) {
 
 /** Größte Eindringtiefe: Punkte von B, die in A liegen (nur im Bereich der Schnittlinien), Abstand zur Oberfläche von A. */
 function tiefe(A: { geo: THREE.BufferGeometry; bvh: MeshBVH }, B: { geo: THREE.BufferGeometry; bvh: MeshBVH }, box: THREE.Box3) {
-  const pos = B.geo.attributes.position, p = new THREE.Vector3(), hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 } as HitPointInfo;
+  const pos = B.geo.attributes.position, p = new THREE.Vector3(), hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
   let max = 0, n = 0;
   for (let i = 0; i < pos.count && n < 200000; i++) {
     p.fromBufferAttribute(pos, i);
@@ -83,7 +84,7 @@ export function pruefe(teile: { pos: string; obj: THREE.Object3D }[], bisMm: num
     if (flaechen || linien.length) { aus.push({ a: teile[i].pos, b: teile[j].pos, art: "Berührung", mm: 0, linien: kontakt.concat(linien) }); continue; }
     const pb = new THREE.Vector3().fromBufferAttribute(B.geo.attributes.position, 0), pa = new THREE.Vector3().fromBufferAttribute(A.geo.attributes.position, 0);
     if (innen(A.bvh, pb) || innen(B.bvh, pa)) { aus.push({ a: teile[i].pos, b: teile[j].pos, art: "Einschluss", mm: 0, linien: [] }); continue; }
-    const h1 = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 } as HitPointInfo, h2 = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 } as HitPointInfo;
+    const h1 = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 }, h2 = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
     const r = A.bvh.closestPointToGeometry(B.geo, IDENT, h1, h2, 0, grenze);
     if (r && h1.distance <= grenze) aus.push({ a: teile[i].pos, b: teile[j].pos, art: "Abstand", mm: h1.distance * 1000, linien: [], p1: h1.point.clone(), p2: h2.point.clone() });
   }

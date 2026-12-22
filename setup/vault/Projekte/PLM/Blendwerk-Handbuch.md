@@ -1,0 +1,288 @@
+---
+tags: [plm, doku]
+stand: 2026-12-22
+---
+
+# Blendwerk
+
+So funktioniert Blendwerk im Alltag. Übersicht und Teileliste: [[PLM]].
+
+<!-- teil: Einstieg -->
+
+## Kurz gesagt
+
+![[Blendwerk-Handbuch_Ablauf.svg]]
+
+1. In **Blender** konstruierst Du und vergibst Teilenummern. Beim Speichern läuft der Abgleich von selbst.
+2. In **Obsidian** stehen die Notizen zu Teilen und Baugruppen. Der Strukturbaum ist der Startpunkt für alles Weitere.
+3. **Git** hebt jeden gespeicherten Stand auf, auf Wunsch zusätzlich bei GitHub.
+
+## Begriffe
+
+| Begriff | Bedeutung | Liegt in |
+|---|---|---|
+| **CI** | Eine Baugruppe, z. B. ein Gehäuse mit Deckel und Schrauben | `Baugruppen` |
+| **LO** | Die Einbaustelle: welches Teil in welcher Baugruppe an welcher Position sitzt. Jede Stelle hat ihr eigenes LO mit Nummer, zum Beispiel `XY-LO-0001`. | `Verknüpfungen` |
+| **DS** | Ein Teil, selbst konstruiert oder gekauft | `Teile` |
+| **Teilenummer** | Projekt, Art und laufende Nummer: `XY-DS-0001`. Sie bleibt immer gleich. | Notiz und Blender |
+| **Revision** | Der Änderungsstand: `v1`, `v2` und so weiter | Notiz und Blender |
+| **Stand** | Eingefrorene Baugruppe mit allen Revisionen (Baseline) | `Baselines` |
+
+Ein Teil erscheint nur dann in Stückliste und 3D-Ansicht, wenn es über eine Verknüpfung in der Baugruppe hängt.
+
+Das Beispiel zeigt eine Kiste mit einem Deckel und vier gleichen Winkeln. Jeder Winkel hat sein eigenes LO mit eigener Lage, konstruiert ist er nur einmal:
+
+![[Blendwerk-Handbuch_Begriffe.svg]]
+
+<!-- teil: Einrichten -->
+
+## Installation
+
+Du brauchst einen Windows-Rechner mit Internetverbindung. Alles Weitere bringt die Installation mit oder lädt es nach.
+
+1. **Blendwerk.zip** entpacken: Rechtsklick, **Alle extrahieren**.
+2. Im entpackten Ordner **Installieren** doppelklicken. Warnt Windows vor einer unbekannten App, auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken.
+3. Oben den Obsidian-Vault wählen. Hast Du noch keinen, nimm einen leeren Ordner.
+4. Blender schlägt das Fenster selbst vor. Den Namen für das Schriftfeld eintragen.
+5. Blender und Obsidian schließen und **Einrichten** anklicken. Fehlen Programme, lädt das Fenster sie nach. Windows fragt dabei nach der Erlaubnis.
+6. Obsidian öffnen. Bei einem neuen Ordner **Ordner als Vault öffnen** wählen. Fragt Obsidian nach den Community-Plugins, dem Vault vertrauen.
+
+![[Blendwerk-Handbuch_Installation.png|480]]
+
+Links in der Leiste erscheinen das Baum-Symbol und das Würfel-Symbol. Damit ist Obsidian fertig.
+
+| Programm | Wofür | Nötig |
+|---|---|---|
+| **Obsidian** ab 1.9 | Notizen, Strukturbaum, 3D-Ansicht | ja |
+| **Blender** ab 4.2 | Konstruktion. Getestet mit 5.3. | ja |
+| **Python** ab 3.10 | Läuft unsichtbar im Hintergrund | ja |
+| **Microsoft Edge** | Erzeugt die PDFs, ist bei Windows dabei | ja |
+| **Git** | Hebt jeden gespeicherten Stand auf | empfohlen |
+| **GitHub-Programm** | Überträgt die Sicherung zusätzlich ins Internet | nein |
+
+**Aktualisieren:** die neue ZIP genauso installieren. Projekte, Einstellungen und Notizen bleiben erhalten.
+
+**Prüfen:** In den Einstellungen von Obsidian unter **Blendwerk** zeigt **Prüfen**, ob alles bereit ist.
+
+> [!note] Alles bleibt auf Deinem Rechner
+> Blendwerk braucht kein Konto und keine Cloud. GitHub ist freiwillig und je Projekt einzeln wählbar. Auch Git ist nur für die Sicherung alter Stände da, ohne Git fehlen allein die Sicherung und das Änderungsprotokoll.
+
+> [!tip] Sprache umstellen
+> Blendwerk gibt es auf Deutsch und Englisch: in Obsidian unter Einstellungen, Blendwerk, **Sprache / Language**. Das gilt auch für Blender (dort neu starten), Stücklisten und Zeichnungen. Bestehende Notizen bleiben, wie sie sind.
+
+> [!note]- GitHub anmelden
+> Nur nötig, wenn die Sicherung auch zu GitHub soll. Die Eingabeaufforderung öffnen, `gh auth login` eingeben und den Fragen folgen. Die Anmeldung läuft über den Browser.
+
+## Blender anbinden
+
+Die Installation schaltet in Blender die Erweiterung **Blendwerk** ein. So siehst Du, ob sie läuft:
+
+1. Blender öffnen und mit der Maus über der 3D-Ansicht die Taste `N` drücken.
+2. In der Seitenleiste steht der Reiter **Blendwerk**.
+
+![[Blendwerk-Handbuch_Blender.svg]]
+
+Fehlt der Reiter, unter **Bearbeiten**, **Einstellungen**, **Add-ons** nach **Blendwerk** suchen und den Haken setzen. Dort lassen sich auch der Abgleich beim Speichern, die Vorschaubilder und die Sicherung einzeln abschalten.
+
+Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten eingeschaltet. Für eine andere Version die Installation noch einmal starten und diese auswählen.
+
+## Neues Projekt aufnehmen
+
+1. Im Strukturbaum **Neues Projekt** anklicken.
+2. **Auswählen** anklicken und den Ordner mit den Blender-Dateien wählen. Name und Kürzel schlägt das Fenster selbst vor, beides kannst Du ändern. Das Kürzel steht später vorn in jeder Teilenummer und bleibt fest.
+3. Unterordner abwählen, die nicht gesichert werden sollen, zum Beispiel private Fotos.
+4. **Projekt anlegen**. Das Projekt steht danach auch in Blender zur Auswahl.
+5. In Blender die Teilenummern vergeben, siehe [[#Neues Teil aus Blender]].
+
+| Schalter | Wirkung |
+|---|---|
+| **Baugruppe anlegen** | Legt eine Baugruppe mit dem Projektnamen an |
+| **Bei jedem Speichern in Blender sichern** | Hebt jeden Stand der Blender-Dateien auf, sobald sie Teilenummern enthalten. Andere Dateien im Ordner werden nur einmal beim Anlegen gesichert. |
+| **Sicherung auch zu GitHub übertragen** | Zusätzlich in ein privates Repository. Dafür muss GitHub auf dem Rechner angemeldet sein, sonst bleibt es bei der Sicherung auf dem Rechner. |
+
+> [!note]- Für Fortgeschrittene: dasselbe in der PowerShell
+> Im Ordner der Skripte, siehe [[#Wo was liegt]]:
+>
+> ```
+> python plm_projekt.py --kuerzel XY --name "Name" --ordner "C:\Projekte\Ordner" --sichern --github --baugruppe "Name"
+> ```
+
+<!-- teil: Teile und Baugruppen -->
+
+## Neues Teil aus Blender
+
+1. Blender-Datei speichern und das Objekt auswählen.
+2. In der Seitenleiste (Taste `N`) den Reiter **Blendwerk** öffnen und **Teilenummer vergeben** anklicken.
+3. Projekt, Art (Teil oder Baugruppe), Benennung und Revision eintragen. Die Notiz in Obsidian entsteht dabei automatisch.
+4. Noch einmal speichern. Der Abgleich ergänzt Maße, Volumen und Vorschaubild.
+5. In der Teil-Notiz `material` eintragen, zum Beispiel `PETG`. Beim nächsten Abgleich kommt das Gewicht dazu.
+6. Das Teil in Obsidian im Strukturbaum mit **Teil hinzufügen** in eine Baugruppe hängen, siehe [[#Strukturbaum]].
+
+## Kaufteil anlegen
+
+Pumpe, Schlauch, Schrauben: Teile ohne Blender-Modell legst Du im Strukturbaum an.
+
+1. Baugruppe wählen und **Neues Teil** anklicken.
+2. Benennung eintragen, dazu nach Bedarf Hersteller, Lieferant, Artikelnummer und Preis. Bei Meterware **Preis gilt je** auf Meter stellen.
+3. **Anlegen** vergibt die nächste Teilenummer und legt die Notiz an. Danach fragt das Fenster Menge und Einheit ab und hängt das Teil in die Baugruppe.
+
+## Dasselbe Teil mehrfach einbauen
+
+Vier gleiche Winkel sind ein Teil mit vier Einbaustellen. Die Teilenummer bleibt dieselbe, jede Stelle bekommt ein eigenes LO mit Position und Drehung.
+
+1. In Blender das Teil auswählen, mit `Alt+D` kopieren und an die neue Stelle setzen.
+2. Speichern. Der Abgleich legt für die Kopie ein LO an. Das erste Exemplar muss dafür schon in der Baugruppe hängen.
+3. In der 3D-Ansicht **Neu erzeugen** anklicken, dann erscheinen alle Stellen.
+
+- Im Strukturbaum steht das Teil einmal mit der Zahl der **Einbaustellen**, ein Klick darauf klappt sie auf. Die Stückliste zählt sie zu einer Position zusammen.
+- Verschiebst Du ein Exemplar in Blender, ändert sich beim Speichern nur die Lage an seinem LO. Das Teil selbst bekommt dadurch keine neue Revision.
+- Löschst Du ein Exemplar in Blender, bleibt sein LO mit dem Status **entfallen** stehen und zählt nirgends mehr mit.
+- Soll aus einer Kopie ein anderes Teil werden, im Reiter **Blendwerk** auf **Eigenes Teil daraus machen** klicken und danach eine neue Teilenummer vergeben.
+- Bei Teilen ohne Blender-Datei trägst Du die Lage beim **Teil hinzufügen** von Hand ein. Das ist freiwillig. Für 15 Schrauben ohne feste Position reicht ein LO mit der Menge 15.
+
+## Speichern in Blender
+
+Bei jedem Speichern einer Datei mit Teilenummern passiert im Hintergrund:
+
+- Maße und Volumen werden gemessen und in die Teil-Notiz geschrieben. Was Du selbst geschrieben hast, bleibt stehen.
+- Das Vorschaubild wird erneuert.
+- Der Stand wird in Git gesichert und zu GitHub übertragen, wenn das für das Projekt eingerichtet ist.
+- Hat sich ein Teil geändert, steht das im Abschnitt **Änderungsprotokoll** der Notiz. In die Spalte **Grund** kannst Du selbst etwas eintragen, das bleibt erhalten.
+
+Von Hand starten: Reiter **Blendwerk**, **Abgleich jetzt starten**. Das Ergebnis steht in [[Abgleich]].
+
+## Neue Revision
+
+Die Revision steht an zwei Stellen, beide änderst Du von Hand:
+
+1. In der Teil-Notiz das Feld `revision`.
+2. In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigenschaften**, das Feld `revision`.
+
+Exportierte Dateien tragen die Revision im Namen, zum Beispiel `Gehaeuse_v5.stl`. Fehlt sie, meldet es der [[Abgleich]].
+
+## Strukturbaum
+
+Öffnen über das Baum-Symbol in der linken Leiste.
+
+![[Blendwerk-Handbuch_Strukturbaum.svg]]
+
+Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt ein Teil mehrfach vor, klappt **Einbaustellen** die einzelnen LOs auf (3).
+
+| Knopf | Wirkung |
+|---|---|
+| **Tiefe** | Bis zu welcher Ebene aufgeklappt wird |
+| **Aktuelle Notiz** | Springt zur Baugruppe, deren Notiz gerade offen ist |
+| **Teil hinzufügen** | Teil oder Unterbaugruppe mit Menge und Einheit einhängen |
+| **Neues Teil** | Kaufteil oder Teil ohne Modell mit neuer Nummer anlegen |
+| **Neues Projekt** | Ordner mit Blender-Dateien aufnehmen, siehe [[#Neues Projekt aufnehmen]] |
+| **Stückliste erstellen** | PDF und CSV |
+| **Handbuch** | Öffnet diese Anleitung. Als PDF gibt es sie in den Einstellungen unter **Blendwerk**. |
+| **3D-Ansicht** | Die ganze Baugruppe in 3D |
+| **Stand einfrieren** | Den jetzigen Stand festhalten |
+| **Stände vergleichen** | Zwei Stände gegenüberstellen |
+
+Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. Es zählt nicht in der Stückliste und steht dort getrennt.
+
+<!-- teil: Ansehen, prüfen, drucken -->
+
+## 3D-Ansicht
+
+Klick auf einen Namen oder ins Bild wählt ein Teil aus, Doppelklick auf den Namen öffnet seine Notiz. Das Achsenkreuz unten rechts dreht die Ansicht.
+
+| Knopf | Wirkung |
+|---|---|
+| **Alles zeigen**, **Nur Auswahl** | Teile ein- und ausblenden |
+| **Iso**, **Vorne**, **Hinten**, **Links**, **Rechts**, **Oben**, **Einpassen** | Blickrichtung und Bildausschnitt |
+| **Explosion** | Teile auseinanderziehen, nach oben oder radial |
+| **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile |
+| **Marke setzen** | Textmarke an einer Stelle im Modell |
+| **Ansicht speichern** | Bild samt Marken in eine Notiz übernehmen |
+| **Maß setzen** | Eigene Maße für die Zeichnung, siehe [[#Maße setzen]] |
+| **Zeichnung (DIN)** | Zeichnung als PDF |
+| **Neu erzeugen** | Modelle neu aus Blender holen |
+
+> [!important] Nach Änderungen in Blender
+> Die 3D-Ansicht zeigt den zuletzt erzeugten Stand. Nach einer Änderung erst **Neu erzeugen** anklicken, dann prüfen oder zeichnen.
+
+## Maße setzen
+
+**Maß setzen** anklicken, dann ins Modell. Der Klick rastet auf Ecken und runden Kanten ein.
+
+| Klicks | Ergebnis |
+|---|---|
+| Zwei Ecken | Abstand, wahlweise Breite, Tiefe, Höhe oder direkt |
+| Zwei runde Kanten | Lochabstand von Mitte zu Mitte |
+| Dieselbe runde Kante zweimal | Durchmesser |
+
+Die Maße bleiben am Teil gespeichert. Ändert sich das Teil an der Stelle, wird das Maß rot und kommt nicht mehr auf die Zeichnung. Dann löschen und neu setzen.
+
+## Zeichnungen
+
+**Zeichnung (DIN)** in der 3D-Ansicht. Ausgeblendete Teile kommen nicht mit aufs Blatt. Die PDFs liegen in `Zeichnungen`.
+
+**Explosionszeichnung:** Blickrichtung und Abstand so, wie Du sie gerade eingestellt hast. Die Positionsnummern entsprechen der Stückliste, die mit auf dem Blatt steht.
+
+![[Blendwerk-Handbuch_Explosionszeichnung.png|420]]
+
+**Dreitafelprojektion:** Vorderansicht, Draufsicht und Seitenansicht von links, für ein Teil oder die ganze Baugruppe. Der Maßstab wird automatisch gewählt. Zuschalten kannst Du verdeckte Kanten, eigene Maße und einen Schnitt A-A.
+
+![[Blendwerk-Handbuch_Dreitafel.png|420]]
+
+> [!note] Gleicher Tag, gleiche Datei
+> Eine zweite Zeichnung derselben Art am selben Tag ersetzt die erste. Willst Du beide behalten, benenne die erste vorher um.
+
+Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte geprüft. Allgemeintoleranzen und Oberflächenangaben stehen nicht auf dem Blatt.
+
+## Stückliste
+
+**Stückliste erstellen** legt ein A4-Blatt mit Rahmen und Schriftfeld in `Stücklisten` ab. Danach kannst Du es öffnen und drucken, einen Mail-Entwurf in Outlook anlegen oder die CSV öffnen. Verschickt wird nichts von selbst.
+
+- Beim Drucken die Skalierung **Tatsächliche Größe** wählen.
+- Das Gewicht gilt für ein voll gedrucktes Teil. Die Füllung kennt nur der Slicer.
+- Den Materialpreis der Druckteile rechnet Blendwerk selbst, sobald in den Einstellungen unter **Blendwerk**, **Materialpreise** der Preis je Kilogramm steht. Ein eigener Preis in der Teil-Notiz geht vor.
+- Fehlt ein Preis oder Gewicht, steht unter der Tabelle, wie viele Positionen bekannt sind.
+
+## Stände einfrieren und vergleichen
+
+**Stand einfrieren** hält fest, welche Teile in welcher Revision zur Baugruppe gehören, zum Beispiel vor einem Druck. Über die Haken nimmst Du offene Teile auf oder lässt welche weg. So entstehen Varianten derselben Baugruppe.
+
+**Stände vergleichen** zeigt die Unterschiede und legt eine Excel-Datei daneben:
+
+- **Grün:** neu
+- **Gelb:** geändert
+- **Rot:** entfallen
+
+## Zwei Revisionen in 3D vergleichen
+
+Öffnen über das Würfel-Symbol in der linken Leiste, dann Datei A und B wählen. Verglichen werden STL- und GLB-Dateien.
+
+- **Nebeneinander**, **Überlagert** mit Überblendregler oder **Abweichung B gegen A**. Bei der Abweichung ist B an blauen Stellen kleiner, an roten größer als A.
+- **Schnitt** entlang X, Y oder Z, **Messen** und **Marke** wie in der 3D-Ansicht.
+
+<!-- teil: Hilfe -->
+
+## Wenn etwas nicht klappt
+
+| Was Du siehst | Woran es meist liegt |
+|---|---|
+| Teil fehlt in Stückliste oder Baum | Es hängt nicht in der Baugruppe: **Teil hinzufügen** |
+| Teil fehlt nur in der 3D-Ansicht | Kein Modell mit dieser Teilenummer in Blender, oder ausgeblendet weil offen |
+| 3D-Ansicht zeigt alten Stand | **Neu erzeugen** anklicken |
+| Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |
+| Eigenes Maß fehlt auf der Zeichnung | Teil hat sich geändert, Maß ist in keiner Ansicht unverkürzt, oder der Schalter **Eigene Maße** ist aus |
+| PDF wird nicht erzeugt | Die Datei ist noch in einem anderen Programm offen |
+| Gewicht fehlt | `material` ist leer oder die Dichte steht nicht in der Konfiguration |
+| Meldung, dass die Blendwerk-Skripte fehlen | Die Installation noch einmal starten |
+| Reiter **Blendwerk** fehlt in Blender | Siehe [[#Blender anbinden]] |
+| Neuer Knopf fehlt nach einer Änderung am Tool | Obsidian mit `Strg+R` neu laden |
+
+## Wo was liegt
+
+| Was | Ort |
+|---|---|
+| Notizen, PDFs, 3D-Modelle | Obsidian, `Projekte/PLM` |
+| Skripte und Einstellungen | Ordner steht in Obsidian in den Einstellungen unter **Blendwerk**, üblich ist `%USERPROFILE%\Blendwerk\werkzeuge`. Einstellungen in `plm_config.json`. |
+| Sicherung auf dem Rechner | Ordner `repos` neben den Skripten. Beim Aufräumen nicht löschen, dort liegen alle alten Stände. |
+| Sicherung im Internet | GitHub, je Projekt ein privates Repository `plm-…` |
+
+Namen im Schriftfeld und Materialdichten stehen in `plm_config.json` unter `schriftfeld` und `dichten`.

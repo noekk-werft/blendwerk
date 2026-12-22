@@ -3,18 +3,19 @@ import { execFile } from "child_process";
 import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, wert } from "./i18n";
+import { text, skriptfehler, electron } from "./util";
 
 /** PLM-12 in Obsidian: Stand einfrieren und zwei Stände vergleichen, über tools/plm_baseline.py. */
 const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
 const tags = (app: App, f: TFile) => ([] as any[]).concat(fm(app, f).tags ?? []).map(String);
-const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(String(v ?? "")); return m ? m[1].trim() : null; };
+const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
 
 function run(app: App, s: BomSettings, args: string[], busyText: string, done: (out: string) => void) {
   const busy = new Notice(busyText, 0);
   execFile(s.python, [path.join(s.tools, "plm_baseline.py"), ...args], { cwd: s.tools, timeout: 180000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
     (err, stdout, stderr) => {
       busy.hide();
-      if (err) { new Notice(tr("Fehlgeschlagen: ") + (stderr || stdout || String(err)).trim().slice(-300), 10000); return; }
+      if (err) { new Notice(tr("Fehlgeschlagen: ") + skriptfehler(err, stdout, stderr), 10000); return; }
       done(stdout);
     });
 }
@@ -26,10 +27,10 @@ async function openAbs(app: App, abs: string) {
     for (let i = 0; i < 20; i++) {  // die Datei ist neu, Obsidian braucht einen Moment, bis es sie kennt
       const f = app.vault.getAbstractFileByPath(rel);
       if (f instanceof TFile) { await app.workspace.getLeaf("tab").openFile(f); return; }
-      await new Promise((r) => setTimeout(r, 150));
+      await new Promise((r) => window.setTimeout(r, 150));
     }
   }
-  (window as any).require("electron").shell.openPath(abs);
+  void electron().shell.openPath(abs);
 }
 
 export class FreezeModal extends Modal {
@@ -38,7 +39,7 @@ export class FreezeModal extends Modal {
   onOpen() {
     const c = this.contentEl; c.empty();
     c.createEl("h3", { text: tr("Stand einfrieren: {0}", this.ci.basename) });
-    new Setting(c).setName("Name").setDesc(tr("z. B. „Druck 20.12.“ oder „Variante rund“")).addText((t) => { t.onChange((v) => (this.name = v)); setTimeout(() => t.inputEl.focus(), 0); });
+    new Setting(c).setName("Name").setDesc(tr("z. B. „Druck 20.12.“ oder „Variante rund“")).addText((t) => { t.onChange((v) => (this.name = v)); window.setTimeout(() => t.inputEl.focus(), 0); });
     c.createEl("p", { text: tr("Positionen (Haken = gehört zu diesem Stand). Offene Zuordnungen sind abgewählt, ein Haken nimmt sie als Variante auf."), cls: "setting-item-description" });
     const los = this.app.vault.getMarkdownFiles().filter((f) => tags(this.app, f).includes("plm-lo") && linkName(fm(this.app, f).ci) === this.ci.basename
       && String(fm(this.app, f).status ?? "").trim().toLowerCase() !== "entfallen");
@@ -62,7 +63,7 @@ export class FreezeModal extends Modal {
         const p = /^Baseline:\s*(.+)$/m.exec(out)?.[1]?.trim();
         const hinweis = /^Hinweis:\s*(.+)$/m.exec(out)?.[1];
         new Notice(tr("Stand eingefroren") + (hinweis ? ". " + hinweis : ""), hinweis ? 10000 : 4000);
-        if (p) openAbs(this.app, p);
+        if (p) void openAbs(this.app, p);
       });
     }));
   }
@@ -89,7 +90,7 @@ export class CompareModal extends Modal {
       run(this.app, this.s, ["vergleich", this.a, this.b], tr("Stände werden verglichen …"), (out) => {
         const p = /^Vergleich:\s*(.+)$/m.exec(out)?.[1]?.trim(), x = /^Excel:\s*(.+)$/m.exec(out)?.[1]?.trim();
         new Notice((/^Neu .*$/m.exec(out)?.[0] ?? tr("Vergleich fertig")) + (x ? tr(" · Excel liegt daneben") : ""), 6000);
-        if (p) openAbs(this.app, p);
+        if (p) void openAbs(this.app, p);
       });
     }));
   }

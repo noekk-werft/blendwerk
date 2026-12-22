@@ -135,6 +135,11 @@
 "Das Teil hängt schon in dieser Baugruppe ({0}). Hier kommt eine weitere Einbaustelle dazu. Steht das Teil in Blender, setze dort lieber eine verknüpfte Kopie (Alt+D), dann entsteht das LO beim Speichern von selbst.": "The part is already in this assembly ({0}). This adds one more position. If the part is modelled in Blender, better place a linked duplicate (Alt+D) there; the LO is then created by itself when you save.",
 "Menge": "Quantity",
 "Einheit": "Unit",
+"{0} Einbaustellen": "{0} positions",
+" · erzeugt {0}": " · generated {0}",
+"(bei {0} mm)": "(at {0} mm)",
+"entfallen": "removed",
+"in Arbeit": "in work",
 "aktiv": "active",
 "offen": "undecided",
 "offen = noch nicht entschieden, erscheint in der Stückliste getrennt": "undecided = listed separately in the parts list",
@@ -322,5 +327,14 @@
 "Ansichten": "Views",
 "Änderungsprotokoll": "Change log",
 "Abgleich mit Blender": "Sync with Blender",
-"Verwendet in": "Used in"
+"Verwendet in": "Used in",
+"Materialpreise": "Material prices",
+"Damit rechnet die Stückliste den Preis der Druckteile aus dem Gewicht. Ein eigener Preis in der Teilenotiz geht vor. Leer heißt: noch nicht bekannt.": "The parts list uses these to calculate the price of printed parts from their weight. A price in the part note takes precedence. Empty means: not known yet.",
+"{0} in € je kg": "{0} in € per kg",
+"z. B. 9,99": "e.g. 9.99",
+"z. B. PETG (FDM)": "e.g. PETG (FDM)",
+"aus": "off",
+"z. B. 20": "e.g. 20",
+"Bitte nur eine Zahl eintragen.": "Please enter a number only.",
+"Erweitert": "Advanced"
 }

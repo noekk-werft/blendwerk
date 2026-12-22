@@ -1,0 +1,14 @@
+name: Idea / Idee
+description: Something is missing or could be easier. / Etwas fehlt oder ginge einfacher.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do? / Was möchtest Du erreichen?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today? / Wie machst Du es heute?

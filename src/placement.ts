@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Mass, P3 } from "./snap";
+import { huelle } from "./meshes";
 
 /** PLM-31: Einbaulage eines Teils. Aufbau: aussen (verschiebt nur die Explosion) > lage (Einbaustelle aus dem LO) > Modell.
  *  matrix: 16 Zahlen zeilenweise in Metern aus baugruppe.json, fehlt bei Teilen am Ort ihres Modells. */
@@ -26,8 +27,8 @@ export function inLage<T>(objekte: THREE.Object3D[], eigen: boolean, tun: () => 
 }
 
 const mm = (m: THREE.Matrix4) => { const k = m.clone(), e = k.elements; e[12] *= 1000; e[13] *= 1000; e[14] *= 1000; return k; };
-const punkt = (p: P3, m: THREE.Matrix4) => new THREE.Vector3(...p).applyMatrix4(m).toArray() as P3;
-const richtung = (p: P3, m: THREE.Matrix4) => new THREE.Vector3(...p).transformDirection(m).toArray() as P3;
+const punkt = (p: P3, m: THREE.Matrix4) => new THREE.Vector3(...p).applyMatrix4(m).toArray();
+const richtung = (p: P3, m: THREE.Matrix4) => new THREE.Vector3(...p).transformDirection(m).toArray();
 export const nurVerschoben = (m: THREE.Matrix4) => new THREE.Matrix4().extractRotation(m).elements.every((v, i) => Math.abs(v - (i % 5 ? 0 : 1)) < 1e-6);
 
 /** Maß vom Bild (Einbaulage) auf das Teil selbst umrechnen, damit es für jede Einbaustelle gilt. */

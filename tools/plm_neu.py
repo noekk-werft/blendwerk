@@ -101,7 +101,7 @@ fm = setze(fm, "teilenummer", nummer)
 fm = setze(fm, "revision", a.revision)
 fm = setze(fm, "projekt", p["name"])
 if a.blend:
-    fm = setze(fm, "blender", os.path.basename(a.blend) + (", Objekt %s" % a.objekt if a.objekt else ""))
+    fm = setze(fm, "blender", os.path.basename(a.blend) + (tr(", Objekt %s") % a.objekt if a.objekt else ""))
 for k, v in felder.items():
     if re.fullmatch(r"[a-z_]+", k) and k not in ("tags", "teilenummer", "revision", "projekt"):
         v = str(v).replace("\n", " ").strip()
@@ -110,9 +110,9 @@ fm = setze(fm, "angelegt", datetime.date.today().isoformat())
 body = re.sub(r"^# .*$", "# %s (%s)" % (a.name, a.art), body, count=1, flags=re.M)
 if a.blend:
     url = "file:///" + a.blend.replace("\\", "/").replace(" ", "%20")
-    body = re.sub(r"^Quelle: .*$", lambda m: "Quelle: [%s](%s)" % (os.path.basename(a.blend), url), body, count=1, flags=re.M)
+    body = re.sub(r"^(Quelle|Source): .*$", lambda m: m.group(1) + ": [%s](%s)" % (os.path.basename(a.blend), url), body, count=1, flags=re.M)
 if not a.blend:  # kein Modell, also auch keine Quelle
-    body = re.sub(r"^Quelle: .*\n\n?", "", body, count=1, flags=re.M)
+    body = re.sub(r"^(Quelle|Source): .*\n\n?", "", body, count=1, flags=re.M)
 os.makedirs(teile, exist_ok=True)
 with open(pfad, "w", encoding="utf-8", newline="") as fh:
     fh.write("---" + fm.rstrip("\n") + "\n---" + body)

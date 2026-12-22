@@ -1,7 +1,7 @@
-"""PLM-30: Druckt das Handbuch aus der Notiz Blendwerk-Handbuch.md als PDF, mit Titelblatt, Inhaltsverzeichnis und Seitenzahlen.
+"""PLM-30: Druckt das Handbuch aus der Notiz Blendwerk-Handbuch.md (englisch Blendwerk-Handbook.md) als PDF, mit Titelblatt, Inhaltsverzeichnis und Seitenzahlen.
 Der Titel kommt aus der Überschrift der Notiz, die Schaubilder zeichnet plm_handbuch_bilder.py.
 
-  python plm_handbuch.py [--ziel <Datei.pdf>]      ohne --ziel neben die Notiz
+  python plm_handbuch.py [--ordner <Notizen>] [--ziel <Datei.pdf>]      ohne --ordner der eigene Vault, ohne --ziel neben die Notiz
 """
 import base64, contextlib, datetime, html, io, os, re, sys, tempfile
 
@@ -9,8 +9,10 @@ import markdown, pypdf
 
 import plm_blatt as pb
 import plm_handbuch_bilder as bilder
+from plm_sprache import SPRACHE, tr
 
-NOTIZEN = os.path.join(pb.cfg["vault"], pb.cfg["note_dir"])
+NOTIZEN = sys.argv[sys.argv.index("--ordner") + 1] if "--ordner" in sys.argv else os.path.join(pb.cfg["vault"], pb.cfg["note_dir"])
+NAME = "Blendwerk-Handbuch" if SPRACHE == "de" else "Blendwerk-Handbook"  # weitere Sprachen bekommen das englische
 CSS = """
 @page { size: A4; margin: 24mm 20mm 22mm 24mm;
   @bottom-left { content: "TITEL"; font: 8.5pt "Segoe UI", sans-serif; color: #5b6b7c }
@@ -43,7 +45,7 @@ pre { background: #14213d; color: #e4edf7; padding: 4mm; border-radius: 2mm; whi
 .kasten.important { background: #fdeee1 } .kasten.important::before { content: "!"; background: #e8833a } .kasten b.kopf { display: block; font-weight: 600; color: #14213d }
 img { max-width: 100%; display: block; margin: 5mm auto; break-inside: avoid } img.blatt { border: .2mm solid #c9d3de; max-height: 104mm; width: auto }
 """
-TASTEN = re.compile(r"`((?:Strg|Alt|Shift|Umschalt)\+\w|[A-Z])`")
+TASTEN = re.compile(r"`((?:Strg|Ctrl|Alt|Shift|Umschalt)\+\w|[A-Z])`")
 
 
 def anker(s):
@@ -65,7 +67,7 @@ def bild(m):
 def verweis(m):
     ziel, _, text = m.group(1).partition("|")
     notiz, _, kapitel = ziel.partition("#")
-    if kapitel and notiz in ("", "Blendwerk-Handbuch"):
+    if kapitel and notiz in ("", NAME):
         return "[%s](#%s)" % (text or kapitel, anker(kapitel))
     return "**%s**" % (text or notiz)
 
@@ -96,15 +98,15 @@ def dokument(text, seiten):
     stuecke = re.split(r"^<!-- teil: (.+?) -->$", text, flags=re.M)[1:]
     inhalt = koerper = kopfzeilen = ""
     for n, (name, md) in enumerate(zip(stuecke[::2], stuecke[1::2]), 1):
-        koerper += '<section style="page: teil%d"><div class="teil"><b>Teil %d</b><span>%s</span></div>%s</section>' % (n, n, html.escape(name), markdown.markdown(
+        koerper += '<section style="page: teil%d"><div class="teil"><b>%s</b><span>%s</span></div>%s</section>' % (n, tr("Teil %d") % n, html.escape(name), markdown.markdown(
             kaesten(md), extensions=["tables", "fenced_code", "sane_lists", "md_in_html", "toc"], extension_configs={"toc": {"slugify": lambda s, _: anker(s)}}))
         kopfzeilen += '@page teil%d { @top-right { content: "%s"; font: 8.5pt "Segoe UI", sans-serif; color: #5b6b7c } }\n' % (n, name)
-        inhalt += "<h2>Teil %d: %s</h2>" % (n, html.escape(name)) + "".join('<a href="#%s"><span>%s</span><span>%s</span></a>' % (
+        inhalt += "<h2>%s: %s</h2>" % (tr("Teil %d") % n, html.escape(name)) + "".join('<a href="#%s"><span>%s</span><span>%s</span></a>' % (
             anker(k), html.escape(k), seiten.get(k, "")) for k in re.findall(r"^## (.+)$", md, re.M))
-    return ('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>%s</title><style>%s</style></head><body>'
-            '<div class="titel"><h1>%s</h1><p>Teileverwaltung für Blender-Projekte in Obsidian</p><p style="font-size:11pt;font-style:italic;opacity:.75;margin-top:-2mm">Parts, assemblies and drawings for Blender projects</p>%s<p class="stand">Stand %s</p></div>'
-            '<div class="inhalt"><h1>Inhalt</h1>%s</div>%s</body></html>') % (titel, CSS.replace("TITEL", titel) + kopfzeilen, titel, bilder.titelbild(),
-                                                                              datetime.date.today().strftime("%d.%m.%Y"), inhalt, koerper)
+    return ('<!DOCTYPE html><html lang="%s"><head><meta charset="utf-8"><title>%s</title><style>%s</style></head><body>'
+            '<div class="titel"><h1>%s</h1><p>%s</p>%s<p class="stand">%s</p></div>'
+            '<div class="inhalt"><h1>%s</h1>%s</div>%s</body></html>') % (SPRACHE, titel, CSS.replace("TITEL", titel) + kopfzeilen, titel, tr("Teileverwaltung für Blender-Projekte in Obsidian"), bilder.titelbild(),
+                                                                              tr("Stand %s") % datetime.date.today().strftime("%d.%m.%Y" if SPRACHE == "de" else "%Y-%m-%d"), tr("Inhalt"), inhalt, koerper)
 
 
 def seitenzahlen(pdf):
@@ -122,8 +124,8 @@ def seitenzahlen(pdf):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    ziel = os.path.abspath(sys.argv[sys.argv.index("--ziel") + 1] if "--ziel" in sys.argv else os.path.join(NOTIZEN, "Blendwerk-Handbuch.pdf"))
-    with open(os.path.join(NOTIZEN, "Blendwerk-Handbuch.md"), encoding="utf-8") as fh:
+    ziel = os.path.abspath(sys.argv[sys.argv.index("--ziel") + 1] if "--ziel" in sys.argv else os.path.join(NOTIZEN, NAME + ".pdf"))
+    with open(os.path.join(NOTIZEN, NAME + ".md"), encoding="utf-8") as fh:
         notiz = fh.read()
     with tempfile.TemporaryDirectory() as tmp:
         probe = os.path.join(tmp, "probe.pdf")

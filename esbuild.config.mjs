@@ -13,6 +13,8 @@ const deploy = () => {
     for (const f of ["main.js", "manifest.json", "styles.css"]) fs.copyFileSync(f, path.join(out, f));
   }
 };
+// Lizenzhinweise der eingebauten Bibliotheken, die MIT-Lizenz verlangt sie in jeder Kopie
+const rechte = ["three", "three-mesh-bvh"].map((n) => `${n}\n\n${fs.readFileSync(`node_modules/${n}/LICENSE`, "utf8").trim()}`).join("\n\n");
 const ctx = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
@@ -20,6 +22,7 @@ const ctx = await esbuild.context({
   format: "cjs",
   target: "es2020",
   outfile: "main.js",
+  banner: { js: `/*\nBlendwerk, GPL-3.0-or-later, https://github.com/thor040175/blendwerk\n\nContains:\n\n${rechte}\n*/` },
   minify: !watch,
   sourcemap: watch ? "inline" : false,
   logLevel: "info",

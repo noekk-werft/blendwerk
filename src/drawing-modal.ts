@@ -11,6 +11,7 @@ import { Mass, masstext } from "./snap";
 import { inLage } from "./placement";
 import { offeneRaender } from "./hidden";
 import { tr } from "./i18n";
+import { text, json, skriptfehler } from "./util";
 
 export interface ZeichnungAuftrag { name: string; nummer: string; teile: ZeichenTeil[]; explosion: boolean; richtung: THREE.Vector3; auswahl: string | null;
   /** Angaben fürs Schriftfeld aus der Notiz des Teils (pos) oder der Baugruppe (null) */ objekt: (pos: string | null) => Record<string, unknown>;
@@ -36,9 +37,9 @@ export class ZeichnungModal extends Modal {
       new Setting(c).setName(tr("Vorderansicht")).setDesc(tr("Seite, die als Hauptansicht oben links steht")).addDropdown((d) => { for (const k in FRONT) d.addOption(k, FRONT[k][0]); d.setValue(this.front).onChange((v) => (this.front = v)); });
       new Setting(c).setName(tr("Verdeckte Kanten")).setDesc(tr("Gestrichelt zeichnen")).addToggle((t) => t.setValue(this.verdeckt).onChange((v) => (this.verdeckt = v)));
       const sch = new Setting(c).setName(tr("Schnitt A-A")).setDesc(tr("Schnittfläche schraffiert, Verlauf in der Draufsicht. Verdeckte Kanten entfallen in der geschnittenen Ansicht."));
-      sch.addDropdown((d) => d.addOptions({ "": tr("ohne"), laengs: tr("Vorderansicht geschnitten"), quer: tr("Seitenansicht geschnitten") }).setValue(this.schnitt).onChange((v) => { this.schnitt = v as any; this.onOpen(); }));
+      sch.addDropdown((d) => d.addOptions({ "": tr("ohne"), laengs: tr("Vorderansicht geschnitten"), quer: tr("Seitenansicht geschnitten") }).setValue(this.schnitt).onChange((v) => { this.schnitt = v as typeof this.schnitt; this.onOpen(); }));
       if (this.schnitt) new Setting(c).setName(tr("Lage des Schnitts")).setDesc(this.schnitt === "laengs" ? tr("In Prozent der Tiefe, von vorn gezählt") : tr("In Prozent der Breite, von links gezählt"))
-        .addSlider((s) => s.setLimits(1, 99, 1).setValue(this.lage).setDynamicTooltip().onChange((v) => (this.lage = v)));
+        .addSlider((s) => s.setLimits(1, 99, 1).setValue(this.lage).onChange((v) => (this.lage = v)));
       new Setting(c).setName(tr("Eigene Maße")).setDesc(tr("Mit „Maß setzen“ angelegte Maße eintragen, bei der Baugruppe die aller sichtbaren Teile")).addToggle((t) => t.setValue(this.eigene).onChange((v) => (this.eigene = v)));
     } else c.createEl("p", { cls: "setting-item-description", text: tr("{0} sichtbare(s) Teil(e), Blickrichtung und Abstand wie gerade eingestellt.{1}", this.z.teile.length, this.z.explosion ? "" : tr(" Der Regler Explosion steht auf 0, die Teile sind also zusammengebaut.")) });
     new Setting(c).setName(tr("Blatt")).addDropdown((d) => d.addOptions({ A4: tr("A4 hoch"), A3: tr("A3 quer") }).setValue(this.format).onChange((v) => (this.format = v as "A4" | "A3")));
@@ -49,7 +50,7 @@ export class ZeichnungModal extends Modal {
 
   erstellen(art: string) {
     const busy = new Notice(tr("{0} {1} wird erstellt …", art, this.z.name), 0);
-    setTimeout(() => {  // Hinweis erst anzeigen lassen, das Zeichnen rechnet kurz
+    window.setTimeout(() => {  // Hinweis erst anzeigen lassen, das Zeichnen rechnet kurz
       let tmp = "";
       const weg = () => { busy.hide(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); };
       try {
@@ -87,7 +88,7 @@ export class ZeichnungModal extends Modal {
       (err, stdout, stderr) => {
         weg();
         const pdf = /^PDF:\s*(.+)$/m.exec(stdout)?.[1]?.trim();
-        if (err || !pdf) { new Notice(tr("Zeichnung fehlgeschlagen: ") + (stderr || stdout || String(err)).trim().slice(-300), 10000); return; }
+        if (err || !pdf) { new Notice(tr("Zeichnung fehlgeschlagen: ") + skriptfehler(err, stdout, stderr), 10000); return; }
         const name = this.tafel && this.pos !== null ? this.z.teile.find((t) => t.pos === this.pos)!.name : this.z.name;
         new BomModal(this.app, this.s.tools, name, pdf, undefined, art).open();
       });

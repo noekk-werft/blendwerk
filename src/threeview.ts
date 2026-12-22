@@ -50,7 +50,7 @@ export function dreitafel(teile: ZeichenTeil[], front: string, format: "A4" | "A
   const eck = (v: THREE.Vector3, gross: boolean) => [0, 1, 2].reduce((x, i) => x + v.getComponent(i) * 1000 * ((v.getComponent(i) > 0) === gross ? box.max : box.min).getComponent(i), 0);
   const sicht = (zu: THREE.Vector3, auf: THREE.Vector3): Sicht => {
     const re = auf.clone().cross(zu), nah = eck(zu, true), li = eck(re, false), ho = eck(auf, true);
-    return { rechts: re.toArray() as P3, oben: auf.toArray() as P3, zu: zu.toArray() as P3, links: li, hoch: ho, nah, tief: nah - eck(zu, false), b: eck(re, true) - li, h: ho - eck(auf, false) };
+    return { rechts: re.toArray(), oben: auf.toArray(), zu: zu.toArray(), links: li, hoch: ho, nah, tief: nah - eck(zu, false), b: eck(re, true) - li, h: ho - eck(auf, false) };
   };
   const sichten = [sicht(f, oben), sicht(rechts.clone().negate(), oben), sicht(oben, f.clone().negate())];
   if (schnitt) { const s = sichten[schnitt.art === "laengs" ? 0 : 1]; s.schnitt = s.nah - s.tief * schnitt.lage; sichten[2].frei = schnitt.art === "laengs" ? { u: 0, r: 2 } : { u: 2, r: 0 }; }

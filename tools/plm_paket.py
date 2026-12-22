@@ -31,12 +31,13 @@ if not glob.glob(os.path.join(daten, "blender", "*.zip")):
 
 # Vault-Inhalt: Vorlagen und Ansichten aus setup/vault, Handbuch samt Bildern aus dem eigenen Vault
 notizen, ziel = os.path.join(cfg["vault"], cfg["note_dir"]), os.path.join(daten, "vault", "Projekte", "PLM")
+muster = os.path.join(HERE, "..", "setup", "vault", "Projekte", "PLM")  # das deutsche Handbuch wird im eigenen Vault gepflegt und hier mitgeführt
+os.makedirs(os.path.join(muster, "Vorschau"), exist_ok=True)
+shutil.copyfile(os.path.join(notizen, "Blendwerk-Handbuch.md"), os.path.join(muster, "Blendwerk-Handbuch.md"))
+for b in re.findall(r"!\[\[([^\]|]+\.(?:png|svg))", open(os.path.join(notizen, "Blendwerk-Handbuch.md"), encoding="utf-8").read()):
+    shutil.copyfile(os.path.join(notizen, "Vorschau", b), os.path.join(muster, "Vorschau", b))
 for v in ("vault", "vault_en"):
     shutil.copytree(os.path.join(HERE, "..", "setup", v), os.path.join(daten, v))
-shutil.copy(os.path.join(notizen, "Blendwerk-Handbuch.md"), ziel)
-os.makedirs(os.path.join(ziel, "Vorschau"), exist_ok=True)
-for b in re.findall(r"!\[\[([^\]|]+\.(?:png|svg))", open(os.path.join(notizen, "Blendwerk-Handbuch.md"), encoding="utf-8").read()):
-    shutil.copy(os.path.join(notizen, "Vorschau", b), os.path.join(ziel, "Vorschau"))
 
 with open(os.path.join(HERE, "..", "setup", "Installieren.ps1"), encoding="utf-8-sig") as fh:
     ps = fh.read()
@@ -45,8 +46,9 @@ with open(os.path.join(daten, "Installieren.ps1"), "w", encoding="utf-8-sig", ne
     fh.write(ps)
 with open(os.path.join(ordner, "Installieren.cmd"), "w", encoding="ascii", newline="\r\n") as fh:
     fh.write('@echo off\nstart "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0daten\\Installieren.ps1"\n')
-if subprocess.run([sys.executable, os.path.join(HERE, "plm_handbuch.py"), "--ziel", os.path.join(ordner, "Handbuch.pdf")]).returncode:
-    sys.exit("Handbuch nicht erzeugt")
+for sprache, pdf in (("de", "Handbuch.pdf"), ("en", "Handbook.pdf")):
+    if subprocess.run([sys.executable, os.path.join(HERE, "plm_handbuch.py"), "--ordner", ziel, "--ziel", os.path.join(ordner, pdf)], env=dict(os.environ, BLENDWERK_SPRACHE=sprache)).returncode:
+        sys.exit("Handbuch nicht erzeugt: " + pdf)
 
 verboten = [os.path.basename(os.path.expanduser("~")) + "\\", cfg["vault"]] + [p["ordner"] for p in cfg.get("projekte", {}).values()]
 for dp, _, fs in os.walk(ordner):

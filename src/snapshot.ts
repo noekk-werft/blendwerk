@@ -1,6 +1,8 @@
 import { App, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
 import * as THREE from "three";
 import { tr, KOMMA, LOKAL, inAllen } from "./i18n";
+import { freigeben } from "./meshes";
+import { text } from "./util";
 
 /** PLM-17: Textmarken an Punkten und die aktuelle Ansicht als Bild in eine Notiz übernehmen.
  *  Marken stehen danach als Text in der Notiz, nicht in einer Datenbank. */
@@ -10,7 +12,7 @@ const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFil
 const tags = (app: App, f: TFile) => ([] as any[]).concat(fm(app, f).tags ?? []).map(String);
 
 function etikett(nr: number) {
-  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const c = createEl("canvas"); c.width = c.height = 64;
   const g = c.getContext("2d")!;
   g.beginPath(); g.arc(32, 32, 27, 0, Math.PI * 2); g.fillStyle = "#ffd400"; g.fill();
   g.lineWidth = 4; g.strokeStyle = "#222"; g.stroke();
@@ -34,11 +36,11 @@ export class Marken {
   }
   leeren() {
     this.liste = [];
-    for (const c of [...this.gruppe.children]) { this.gruppe.remove(c); (c as any).geometry?.dispose(); (c as any).material?.map?.dispose(); (c as any).material?.dispose(); }
+    for (const c of [...this.gruppe.children]) { this.gruppe.remove(c); freigeben(c); }
   }
   text() {
     const f = (v: number) => (v / this.mm).toFixed(1).replace(".", KOMMA);
-    return this.liste.map((m) => `${m.nr}. ${m.text} (bei ${f(m.punkt.x)} / ${f(m.punkt.y)} / ${f(m.punkt.z)} mm)`).join("\n");
+    return this.liste.map((m) => `${m.nr}. ${m.text} ` + tr("(bei {0} mm)", [m.punkt.x, m.punkt.y, m.punkt.z].map(f).join(" / "))).join("\n");
   }
 }
 
@@ -50,7 +52,7 @@ export class MarkenText extends Modal {
     this.contentEl.createEl("h3", { text: tr("Marke {0}", this.nr) });
     const ok = () => { if (this.text.trim()) { this.fertig(this.text.trim()); } this.close(); };
     new Setting(this.contentEl).setName("Text").setDesc(tr("z. B. „hier Wand zu dünn“")).addText((t) => {
-      t.onChange((v) => (this.text = v)); setTimeout(() => t.inputEl.focus(), 0);
+      t.onChange((v) => (this.text = v)); window.setTimeout(() => t.inputEl.focus(), 0);
       t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); });
     });
     new Setting(this.contentEl).addButton((b) => b.setButtonText(tr("Setzen")).setCta().onClick(ok)).addButton((b) => b.setButtonText(tr("Abbrechen")).onClick(() => this.close()));
@@ -68,13 +70,13 @@ export class AnsichtSpeichern extends Modal {
     const c = this.contentEl; c.empty();
     c.createEl("h3", { text: tr("Ansicht in Notiz übernehmen") });
     const notizen = this.app.vault.getMarkdownFiles().filter((f) => (tags(this.app, f).includes("plm-ds") || tags(this.app, f).includes("plm-ci"))
-      && !/\/(Baselines|Stücklisten|templates)\//.test(f.path)).sort((a, b) => a.basename.localeCompare(b.basename));
+      && !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)).sort((a, b) => a.basename.localeCompare(b.basename));
     new Setting(c).setName(tr("Notiz")).setDesc(tr("Teil oder Baugruppe, in die das Bild kommt")).addDropdown((d) => {
       d.addOption("", tr("(wählen)"));
       for (const f of notizen) d.addOption(f.path, `${fm(this.app, f).teilenummer ?? ""} ${f.basename}`);
-      d.setValue(this.ziel?.path ?? ""); d.onChange((v) => (this.ziel = (this.app.vault.getAbstractFileByPath(v) as TFile) ?? null));
+      d.setValue(this.ziel?.path ?? ""); d.onChange((v) => { const f = this.app.vault.getAbstractFileByPath(v); this.ziel = f instanceof TFile ? f : null; });
     });
-    new Setting(c).setName(tr("Titel")).addText((t) => { t.setValue(this.titel).onChange((v) => (this.titel = v)); setTimeout(() => t.inputEl.select(), 0); });
+    new Setting(c).setName(tr("Titel")).addText((t) => { t.setValue(this.titel).onChange((v) => (this.titel = v)); window.setTimeout(() => t.inputEl.select(), 0); });
     new Setting(c).setName(tr("Kommentar")).setDesc(tr("optional, steht unter dem Bild")).addTextArea((t) => t.onChange((v) => (this.kommentar = v)));
     if (this.marken.liste.length) c.createEl("pre", { cls: "plm-ansicht-marken", text: this.marken.text() });
     new Setting(c).addButton((b) => b.setButtonText(tr("Übernehmen")).setCta().onClick(() => this.speichern()))

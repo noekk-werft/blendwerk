@@ -198,5 +198,11 @@
 "PLM-Notizen in %s": "PLM notes in %s",
 "Ordner mit den PLM-Notizen fehlt: %s": "Folder with the PLM notes is missing: %s",
 "Projekt %s: Ordner nicht erreichbar: %s": "Project %s: folder not reachable: %s",
-"Abgebrochen: %s": "Aborted: %s"
+"Abgebrochen: %s": "Aborted: %s",
+"Darin %s € Material der Druckteile, gerechnet aus dem Gewicht als Vollkörper und dem Preis je kg": "Includes %s € material of printed parts, calculated from the weight if solid and the price per kg",
+", Objekt %s": ", object %s",
+"Teil %d": "Part %d",
+"Teileverwaltung für Blender-Projekte in Obsidian": "Parts, assemblies and drawings for Blender projects in Obsidian",
+"Stand %s": "As of %s",
+"Inhalt": "Contents"
 }

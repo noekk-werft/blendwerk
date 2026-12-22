@@ -1,0 +1,47 @@
+name: Bug report / Fehler melden
+description: Something does not work. English or German, whichever you prefer. / Etwas klappt nicht. Deutsch oder Englisch, wie Du magst.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please remove names and private folder paths from texts and screenshots.
+        Diese Seite ist öffentlich. Bitte Namen und private Ordnerpfade aus Texten und Bildern entfernen.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Was ist passiert?
+      description: And what did you expect? A screenshot helps. / Und was hättest Du erwartet? Ein Bild hilft.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated? / Wie lässt es sich wiederholen?
+      placeholder: |
+        1. 
+        2. 
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where? / Wo?
+      options:
+        - Obsidian
+        - Blender
+        - Installation
+        - PDF (parts list, drawing, handbook / Stückliste, Zeichnung, Handbuch)
+        - Not sure / Weiß nicht
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / Versionen
+      placeholder: Blendwerk 0.4.0, Obsidian 1.15, Blender 5.3, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Result of the setup check / Ergebnis der Prüfung
+      description: "Obsidian: Settings, Blendwerk, Check. / Obsidian: Einstellungen, Blendwerk, Prüfen."

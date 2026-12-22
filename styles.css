@@ -7,7 +7,7 @@
 .plm-nav-a { color: #e8833a; font-weight: 600; }
 .plm-nav-b { color: #4a9eed; font-weight: 600; }
 .plm-nav-scale { width: 70px; }
-.plm-nav-legend { position: absolute; right: 10px; bottom: 10px; width: 240px; padding: 6px 8px; border-radius: 6px; background: rgba(20, 22, 27, 0.82); color: #ddd; font-size: 11px; pointer-events: none; }
+.plm-nav-legend { position: absolute; left: 10px; bottom: 10px; width: 240px; padding: 6px 8px; border-radius: 6px; background: rgba(20, 22, 27, 0.82); color: #ddd; font-size: 11px; pointer-events: none; }
 .plm-nav-legend-bar { height: 10px; border-radius: 3px; background: linear-gradient(to right, rgb(51, 115, 242), rgb(209, 212, 217) 50%, rgb(230, 66, 56)); }
 .plm-nav-legend-labels { display: flex; justify-content: space-between; margin-top: 2px; }
 .plm-nav-legend-hint { margin-top: 4px; color: #aaa; line-height: 1.3; }

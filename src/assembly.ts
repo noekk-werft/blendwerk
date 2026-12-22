@@ -14,6 +14,8 @@ import { Masse } from "./measure";
 import { einbauen } from "./placement";
 import { masstext } from "./snap";
 import { tr, KOMMA } from "./i18n";
+import { netze, freigeben, huelle } from "./meshes";
+import { text, json, skriptfehler } from "./util";
 
 /** PLM-07: Baugruppe in 3D (DMU-Navigator-Stil). Liest Projekte/PLM/Export/<Nummer>/baugruppe.json + GLB je Teil,
  *  erzeugt mit tools/plm_glb.py. Teile ein-/ausblenden, auswählen (Liste oder Klick ins Bild), isolieren. */
@@ -26,7 +28,6 @@ interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: 
 
 const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb, 0x80cbc4, 0xc5b358, 0xf48fb1, 0x90a4ae, 0xa1887f];
 const fm = (app: App, f: TFile): Record<string, any> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
-const tags = (app: App, f: TFile) => ([] as any[]).concat(fm(app, f).tags ?? []).map(String);
 
 export class AssemblyView extends ItemView {
   ci: TFile | null = null; daten: Daten | null = null;
@@ -55,17 +56,17 @@ export class AssemblyView extends ItemView {
     // PLM-16: Explosionsansicht
     const ex = bar.createSpan("plm-nav-group"); ex.createSpan({ text: tr("Explosion") });
     this.explRegler = ex.createEl("input", { type: "range", attr: { min: "0", max: "1", step: "0.01", value: "0", title: tr("Teile auseinanderziehen") } });
-    this.explRegler.oninput = () => { this.explosion = parseFloat(this.explRegler.value); if (this.explosion && this.masse.an) this.massModus(false); this.explodieren(); };
+    this.explRegler.oninput = () => { this.explosion = parseFloat(this.explRegler.value); if (this.explosion && this.masse.an) void this.massModus(false); this.explodieren(); };
     const art = ex.createEl("select");
     art.createEl("option", { value: "montage", text: tr("Montage (nach oben)") }); art.createEl("option", { value: "radial", text: tr("Radial (von der Mitte)") });
-    art.onchange = () => { this.explArt = art.value as any; this.explodieren(); };
+    art.onchange = () => { this.explArt = art.value as typeof this.explArt; this.explodieren(); };
     const kb = bar.createEl("button", { text: tr("Kollision prüfen"), attr: { title: tr("Sichtbare Teile paarweise prüfen: Überschneidung, Einschluss, kleinster Abstand") } });
     kb.onclick = () => this.kollision();
     const bis = bar.createEl("input", { type: "number", attr: { min: "0", step: "0.5", value: String(this.bisMm), title: tr("Abstände bis zu diesem Wert (mm) anzeigen") } });
     bis.addClass("plm-nav-scale"); bis.onchange = () => (this.bisMm = Math.max(0, parseFloat(bis.value) || 0));
     bar.createSpan({ text: "mm" });
     this.markBtn = bar.createEl("button", { text: tr("Marke setzen"), attr: { title: tr("Auf das Modell klicken und einen Text eingeben (z. B. „hier Wand zu dünn“)") } });
-    this.markBtn.onclick = () => { if (this.masse.an) this.massModus(false); this.markieren = !this.markieren; this.markBtn.toggleClass("mod-cta", this.markieren); this.renderer.domElement.style.cursor = this.markieren ? "crosshair" : ""; };
+    this.markBtn.onclick = () => { if (this.masse.an) void this.massModus(false); this.markieren = !this.markieren; this.markBtn.toggleClass("mod-cta", this.markieren); this.renderer.domElement.style.cursor = this.markieren ? "crosshair" : ""; };
     bar.createEl("button", { text: tr("Marken löschen") }).onclick = () => this.marken.leeren();
     bar.createEl("button", { text: tr("Ansicht speichern"), attr: { title: tr("Aktuelles Bild mit Marken in eine Teil- oder Baugruppen-Notiz übernehmen") } }).onclick = () => this.ansichtSpeichern();
     this.massBtn = bar.createEl("button", { text: tr("Maß setzen"), attr: { title: tr("Ecken oder runde Kanten anklicken: Abstand, Durchmesser, Lochabstand. Die Maße erscheinen in der Dreitafelprojektion.") } });
@@ -99,7 +100,7 @@ export class AssemblyView extends ItemView {
       this.pick(e);
     });
     const loop = () => {
-      this.frame = requestAnimationFrame(loop);
+      this.frame = window.requestAnimationFrame(loop);
       this.controls.update();
       const w = this.bild.clientWidth, h = this.bild.clientHeight;
       this.zeichnen();
@@ -191,7 +192,7 @@ export class AssemblyView extends ItemView {
       } }).open();
   }
 
-  async onClose() { cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.renderer?.dispose(); }
+  async onClose() { window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.renderer?.dispose(); }
 
   groesse() {
     const w = this.bild.clientWidth, h = this.bild.clientHeight;
@@ -206,10 +207,10 @@ export class AssemblyView extends ItemView {
     this.ci = ci; const meinLauf = ++this.lauf;
     const json = this.ordner(ci) + "/baugruppe.json";
     if (!(await this.app.vault.adapter.exists(json))) { await this.erzeugen(); return; }
-    this.daten = JSON.parse(await this.app.vault.adapter.read(json));
-    (this.leaf as any).updateHeader?.();
+    this.daten = JSON.parse(await this.app.vault.adapter.read(json)) as typeof this.daten;
+    (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
     for (const o of this.teile.values()) this.scene.remove(o);
-    if (this.masse.an) this.massModus(false);
+    if (this.masse.an) void this.massModus(false);
     this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null;
     const loader = new GLTFLoader();
     const farben = new Map<string, number>(), modelle = new Map<string, THREE.Group>();
@@ -226,14 +227,14 @@ export class AssemblyView extends ItemView {
           modelle.set(k.glb, modell);
         }
         const g = einbauen(modell.clone(), k.matrix);
-        g.traverse((o: any) => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide }); o.userData.pos = k.pos; } });
+        netze(g, (o) => { o.material = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide }); o.userData.pos = k.pos; });
         g.userData.farbe = farbe; g.userData.nummer = k.nummer;
         this.teile.set(k.pos, g); this.scene.add(g);
       } catch (e) { console.error("PLM 3D", k.glb, e); }
     }
     this.liste_bauen(); this.anwenden(); this.einpassen(new THREE.Vector3(1, -1.2, 0.9));
     const ohne = this.daten!.knoten.filter((k) => !k.baugruppe && !k.glb).length;
-    this.info.setText(`${this.daten!.nummer} ${this.daten!.revision} · erzeugt ${this.daten!.erzeugt.replace("T", " ").slice(0, 16)}${ohne ? tr(" · {0} ohne 3D-Modell", ohne) : ""}`);
+    this.info.setText(`${this.daten!.nummer} ${this.daten!.revision}${tr(" · erzeugt {0}", this.daten!.erzeugt.replace("T", " ").slice(0, 16))}${ohne ? tr(" · {0} ohne 3D-Modell", ohne) : ""}`);
   }
 
   liste_bauen() {
@@ -246,10 +247,10 @@ export class AssemblyView extends ItemView {
       const punkt = row.createSpan({ cls: "plm-assy-farbe" }); if (g) punkt.style.background = "#" + (g.userData.farbe as number).toString(16).padStart(6, "0");
       row.createSpan({ cls: "plm-tree-num", text: k.nummer });
       const n = row.createEl("a", { cls: "plm-tree-name", text: this.name(k.pos) + (k.baugruppe ? tr(" (Baugruppe)") : "") });
-      const mz = parseFloat(String(k.menge ?? "").replace(",", "."));
+      const mz = parseFloat(text(k.menge).replace(",", "."));
       if (k.glb && k.einheit === "Stück" && mz > 1) row.createSpan({ cls: "plm-tree-foot", text: tr(" Menge {0}, einmal gezeigt", mz) }).setAttr("title", tr("Für jede Einbaustelle in Blender eine verknüpfte Kopie setzen (Alt+D) und speichern, dann erscheinen alle."));
       n.onclick = () => this.waehle(k.pos);
-      n.ondblclick = () => { const f = this.app.metadataCache.getFirstLinkpathDest(k.name, ""); if (f) this.app.workspace.getLeaf("tab").openFile(f); };
+      n.ondblclick = () => { const f = this.app.metadataCache.getFirstLinkpathDest(k.name, ""); if (f) void this.app.workspace.getLeaf("tab").openFile(f); };
       if (k.offen) { row.addClass("is-offen"); row.setAttr("title", tr("Zuordnung offen, deshalb anfangs ausgeblendet")); }
       if (!k.baugruppe && !k.glb) { row.addClass("is-ohne"); row.setAttr("title", tr("Kein 3D-Modell gefunden (Teilenummer nicht in einer Blender-Datei)")); }
       this.zeilen.set(k.pos, row);
@@ -266,12 +267,12 @@ export class AssemblyView extends ItemView {
     for (const [pos, g] of this.teile) g.visible = this.sichtbar.get(pos) ?? true;
     for (const [pos, row] of this.zeilen) (row.querySelector("input") as HTMLInputElement).checked = this.sichtbar.get(pos) ?? true;
     if (this.explosion) this.explodieren();
-    if (this.masse.an) this.masse.laden(this.massTeile().map((t) => t.nummer)).then(() => this.massZeigen());
+    if (this.masse.an) void this.masse.laden(this.massTeile().map((t) => t.nummer)).then(() => this.massZeigen());
   }
 
   waehle(pos: string | null) {
     this.auswahl = pos; this.undurchsichtig();
-    for (const [p, g] of this.teile) g.traverse((o: any) => { if (o.isMesh) o.material.emissive.setHex(p === pos ? 0x664400 : 0x000000); });
+    for (const [p, g] of this.teile) netze(g, (o) => { o.material.emissive.setHex(p === pos ? 0x664400 : 0x000000); });
     for (const [p, row] of this.zeilen) row.toggleClass("is-selected", p === pos);
     if (pos) this.zeilen.get(pos)?.scrollIntoView({ block: "nearest" });
   }
@@ -287,12 +288,12 @@ export class AssemblyView extends ItemView {
   name(pos: string) { const k = this.daten?.knoten.find((x) => x.pos === pos); return k ? k.name + (k.mehrfach && k.lo ? ` (${k.lo.replace(/^[A-Z]+-/, "")})` : "") : pos; }
 
   kollision() {
-    if (this.masse.an) this.massModus(false);
+    if (this.masse.an) void this.massModus(false);
     if (this.explosion) { this.explosion = 0; this.explRegler.value = "0"; this.explodieren(); new Notice(tr("Explosion zurückgesetzt, geprüft wird in Einbaulage.")); }
     const teile = [...this.teile].filter(([, g]) => g.visible).map(([pos, obj]) => ({ pos, obj }));
     if (teile.length < 2) { new Notice(tr("Mindestens zwei sichtbare Teile nötig.")); return; }
     this.koll.show(); this.koll.empty(); this.koll.setText(tr("Prüfe {0} Teile …", teile.length));
-    setTimeout(() => {
+    window.setTimeout(() => {
       const t0 = performance.now();
       const res = pruefe(teile, this.bisMm);
       const f = (v: number) => v.toFixed(2).replace(".", KOMMA);
@@ -312,7 +313,7 @@ export class AssemblyView extends ItemView {
   }
 
   setzeMarke(m: THREE.Object3D | null) {
-    if (this.marke) { this.scene.remove(this.marke); this.marke.traverse((o: any) => { o.geometry?.dispose(); o.material?.dispose(); }); }
+    if (this.marke) { this.scene.remove(this.marke); freigeben(this.marke); }
     this.marke = m; if (m) this.scene.add(m);
   }
 
@@ -320,16 +321,16 @@ export class AssemblyView extends ItemView {
     const box = new THREE.Box3(); for (const pos of [p.a, p.b]) { const g = this.teile.get(pos); if (g) box.expandByObject(g); }
     const groesse = box.getSize(new THREE.Vector3()).length();
     this.setzeMarke(markierung(p, groesse));
-    for (const [pos, g] of this.teile) g.traverse((o: any) => { if (o.isMesh) { o.material.emissive.setHex(pos === p.a || pos === p.b ? 0x332200 : 0); o.material.transparent = true; o.material.opacity = pos === p.a || pos === p.b ? 0.45 : 0.12; o.material.depthWrite = false; } });
+    for (const [pos, g] of this.teile) netze(g, (o) => { o.material.emissive.setHex(pos === p.a || pos === p.b ? 0x332200 : 0); o.material.transparent = true; o.material.opacity = pos === p.a || pos === p.b ? 0.45 : 0.12; o.material.depthWrite = false; });
     const ziel = new THREE.Box3();
     if (p.linien.length) ziel.setFromPoints(p.linien); else if (p.p1 && p.p2) ziel.setFromPoints([p.p1, p.p2]); else ziel.copy(box);
     const c = ziel.getCenter(new THREE.Vector3()), r = Math.max(ziel.getSize(new THREE.Vector3()).length() / 2, groesse * 0.08);
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
-    const d = r / Math.sin((this.camera.fov * Math.PI) / 360) * 1.3;
+    const d = r / this.oeffnung() * 1.3;
     this.controls.target.copy(c); this.camera.position.copy(c).add(dir.multiplyScalar(d)); this.controls.update();
   }
 
-  undurchsichtig() { for (const g of this.teile.values()) g.traverse((o: any) => { if (o.isMesh) { o.material.transparent = false; o.material.opacity = 1; o.material.depthWrite = true; } }); }
+  undurchsichtig() { for (const g of this.teile.values()) netze(g, (o) => { o.material.transparent = false; o.material.opacity = 1; o.material.depthWrite = true; }); }
 
   alle(an: boolean) { for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, an); this.anwenden(); }
   isolieren() {
@@ -337,6 +338,9 @@ export class AssemblyView extends ItemView {
     for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, k.pos === this.auswahl || k.pos.startsWith(this.auswahl + ".") || this.auswahl.startsWith(k.pos + "."));
     this.anwenden(); this.einpassen();
   }
+
+  /** Sinus des halben Blickwinkels an der schmaleren Seite, damit das Modell auch in ein hohes, schmales Fenster passt */
+  private oeffnung() { const t = Math.tan((this.camera.fov * Math.PI) / 360); return Math.sin(Math.atan(t * Math.min(1, this.camera.aspect))); }
 
   einpassen(richtung?: THREE.Vector3) {
     const box = new THREE.Box3();
@@ -347,7 +351,7 @@ export class AssemblyView extends ItemView {
     this.raster = bodenraster(box, 0.001, true); this.scene.add(this.raster);
     const alt = this.camera.position.clone().sub(this.controls.target);
     const dir = (richtung ?? (alt.lengthSq() > 1e-12 ? alt : new THREE.Vector3(1, -1.2, 0.9))).clone().normalize();
-    const d = r / Math.sin((this.camera.fov * Math.PI) / 360) * 1.1;
+    const d = r / this.oeffnung() * 1.1;
     this.camera.near = d / 1000; this.camera.far = d * 100; this.camera.updateProjectionMatrix();
     this.camera.position.copy(c).add(dir.multiplyScalar(d));
     this.controls.target.copy(c); this.controls.update();
@@ -361,7 +365,7 @@ export class AssemblyView extends ItemView {
     await new Promise<void>((ok) => execFile(s.python, [path.join(s.tools, "plm_glb.py"), nr], { cwd: s.tools, timeout: 900000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
       (err, stdout, stderr) => {
         busy.hide();
-        if (err) new Notice(tr("Export fehlgeschlagen: ") + (stderr || stdout || String(err)).trim().slice(-300), 10000);
+        if (err) new Notice(tr("Export fehlgeschlagen: ") + skriptfehler(err, stdout, stderr), 10000);
         else new Notice(stdout.split("\n").filter((z) => z.trim() && !z.startsWith("JSON:")).join("\n"), 8000);
         ok();
       }));
@@ -372,6 +376,6 @@ export class AssemblyView extends ItemView {
 export async function openAssembly(app: App, ci: TFile) {
   let leaf = app.workspace.getLeavesOfType(ASSY_VIEW)[0];
   if (!leaf) { leaf = app.workspace.getLeaf("tab"); await leaf.setViewState({ type: ASSY_VIEW, active: true }); }
-  app.workspace.revealLeaf(leaf);
+  void app.workspace.revealLeaf(leaf);
   await (leaf.view as AssemblyView).zeige(ci);
 }

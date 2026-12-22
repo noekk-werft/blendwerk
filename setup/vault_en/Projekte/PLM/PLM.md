@@ -4,7 +4,7 @@ tags: [plm]
 
 # PLM
 
-Part management for Blender projects. Step-by-step instructions: [[Blendwerk-Handbuch]].
+Part management for Blender projects. Step-by-step instructions: [[Blendwerk-Handbook]].
 
 ## Getting started
 

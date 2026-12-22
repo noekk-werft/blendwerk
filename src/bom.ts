@@ -3,6 +3,7 @@ import { execFile } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import { tr } from "./i18n";
+import { text, json, skriptfehler, electron } from "./util";
 
 export interface BomSettings { python: string; tools: string }
 
@@ -18,7 +19,7 @@ export function createBom(app: App, s: BomSettings, ci: TFile) {
     (err, stdout, stderr) => {
       busy.hide();
       const pdf = /^PDF:\s*(.+)$/m.exec(stdout)?.[1]?.trim(), csv = /^CSV:\s*(.+)$/m.exec(stdout)?.[1]?.trim();
-      if (err || (!pdf && !csv)) { new Notice(tr("Stückliste fehlgeschlagen: ") + (stderr || stdout || String(err)).slice(-300), 10000); return; }
+      if (err || (!pdf && !csv)) { new Notice(tr("Stückliste fehlgeschlagen: ") + skriptfehler(err, stdout, stderr), 10000); return; }
       new BomModal(app, s.tools, ci.basename, pdf, csv).open();
     });
 }
@@ -40,26 +41,26 @@ export class BomModal extends Modal {
     const row = c.createDiv("plm-bom-buttons");
     const btn = (t: string, f: () => void, cta = false) => { const b = row.createEl("button", { text: t }); if (cta) b.addClass("mod-cta"); b.onclick = f; };
     if (this.pdf) {
-      btn(tr("Öffnen und drucken"), async () => {
+      btn(tr("Öffnen und drucken"), () => void (async () => {
         const rel = vaultPath(this.app, this.pdf!);
         await this.app.vault.adapter.exists(rel ?? "");
         const f = rel ? this.app.vault.getAbstractFileByPath(rel) : null;
         if (f instanceof TFile) await this.app.workspace.getLeaf("tab").openFile(f);
-        else (window as any).require("electron").shell.openPath(this.pdf!);
+        else void electron().shell.openPath(this.pdf!);
         new Notice(tr("Drucken: im PDF Strg+P oder das Drucksymbol, Skalierung „Tatsächliche Größe“"));
         this.close();
-      }, true);
+      })(), true);
       btn(tr("Per Mail (Entwurf)"), () => { mailDraft(this.tools, this.pdf!, this.name, this.art); this.close(); });
     }
-    btn(tr("Im Ordner zeigen"), () => { (window as any).require("electron").shell.showItemInFolder(this.pdf ?? this.csv!); this.close(); });
-    if (this.csv) btn(tr("CSV öffnen"), () => { (window as any).require("electron").shell.openPath(this.csv!); this.close(); });
+    btn(tr("Im Ordner zeigen"), () => { electron().shell.showItemInFolder(this.pdf ?? this.csv!); this.close(); });
+    if (this.csv) btn(tr("CSV öffnen"), () => { void electron().shell.openPath(this.csv!); this.close(); });
   }
   onClose() { this.contentEl.empty(); }
 }
 
 /** Name aus dem Schriftfeld (plm_config.json) für die Grußzeile */
 function ersteller(tools: string): string {
-  try { return JSON.parse(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8")).schriftfeld?.ersteller ?? ""; } catch { return ""; }
+  try { return json<{ schriftfeld?: { ersteller?: string } }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8")).schriftfeld?.ersteller ?? ""; } catch { return ""; }
 }
 
 /** Outlook-Entwurf mit Anhang anlegen und anzeigen (tools/outlook_entwurf.ps1). Verschickt wird nichts. */
@@ -70,7 +71,7 @@ function mailDraft(tools: string, pdf: string, name: string, art: string) {
     { windowsHide: true, timeout: 60000 }, (err) => {
       if (err) {
         new Notice(tr("Outlook-Entwurf ging nicht, der Ordner wird geöffnet. Bitte die Datei von Hand anhängen."), 8000);
-        (window as any).require("electron").shell.showItemInFolder(pdf);
+        electron().shell.showItemInFolder(pdf);
       }
     });
 }

@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { anEinbau, aufsTeil, inLage, lageVon, nurVerschoben } from "./placement";
 import { Fang, Mass, Merkmale, P3, fange, gueltig, masstext, merkmale, wert, zahl } from "./snap";
 import { tr } from "./i18n";
+import { freigeben } from "./meshes";
+import { text, json } from "./util";
 
 /** PLM-26: Maße in der 3D-Ansicht setzen und je Teil (oder Baugruppe, wenn zwei Teile beteiligt sind) ablegen. */
 const ORDNER = "Projekte/PLM/Zeichnungen/Masse";
@@ -11,7 +13,7 @@ const NAMEN = { x: tr("Breite (X)"), y: tr("Tiefe (Y)"), z: tr("Höhe (Z)"), dir
 const v3 = (p: P3) => new THREE.Vector3(...p).multiplyScalar(0.001);
 
 function schild(text: string, farbe: string, hoehe: number) {
-  const c = document.createElement("canvas"), g = c.getContext("2d")!; g.font = "bold 44px sans-serif";
+  const c = createEl("canvas"), g = c.getContext("2d")!; g.font = "bold 44px sans-serif";
   c.width = Math.ceil(g.measureText(text).width) + 24; c.height = 60;
   g.font = "bold 44px sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)"; g.fillRect(0, 0, c.width, c.height);
   g.strokeStyle = farbe; g.lineWidth = 3; g.strokeRect(1.5, 1.5, c.width - 3, c.height - 3);
@@ -35,7 +37,7 @@ export class Masse {
     for (const nr of nummern) {
       if (this.daten.has(nr)) continue;
       let l: Mass[] = [];
-      if (await this.app.vault.adapter.exists(this.datei(nr))) l = JSON.parse(await this.app.vault.adapter.read(this.datei(nr))).masse ?? [];
+      if (await this.app.vault.adapter.exists(this.datei(nr))) l = json<{ masse?: Mass[] }>(await this.app.vault.adapter.read(this.datei(nr))).masse ?? [];
       this.daten.set(nr, l);
     }
   }
@@ -58,14 +60,14 @@ export class Masse {
       const hit = ray.intersectObjects(teile.map((t) => t.obj), true)[0]; if (!hit) continue;
       const teil = teile.find((t) => { let o: THREE.Object3D | null = hit.object; while (o) { if (o === t.obj) return true; o = o.parent; } return false; })!;
       const jePx = (2 * hit.distance * Math.tan((kamera.fov * Math.PI) / 360) * 1000) / h;
-      const f = fange(this.merk(teil), hit.point.clone().multiplyScalar(1000).toArray() as P3, zeige, maus, jePx);
+      const f = fange(this.merk(teil), hit.point.clone().multiplyScalar(1000).toArray(), zeige, maus, jePx);
       if (f) return { fang: f, teil };
     }
     return null;
   }
 
   zeichne(teile: MassTeil[], baugruppe: string) {
-    for (const c of [...this.gruppe.children]) { this.gruppe.remove(c); c.traverse((o: any) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
+    for (const c of [...this.gruppe.children]) { this.gruppe.remove(c); freigeben(c); }
     const linie = (pk: THREE.Vector3[], farbe: number) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pk), new THREE.LineBasicMaterial({ color: farbe, depthTest: false, transparent: true })); l.renderOrder = 31; this.gruppe.add(l); };
     const punkt = (p: P3, farbe: number) => { const s = new THREE.Mesh(new THREE.SphereGeometry(this.groesse * 0.005, 10, 8), new THREE.MeshBasicMaterial({ color: farbe, depthTest: false, transparent: true })); s.position.copy(v3(p)); s.renderOrder = 31; this.gruppe.add(s); };
     const ring = (m: P3, r: number, n: P3, farbe: number) => {
@@ -105,13 +107,13 @@ export class Masse {
     if (!this.start) { this.start = t; return t.fang.typ === "kreis" ? tr("Runde Kante gewählt. Nochmal anklicken = Durchmesser, andere Stelle = Abstand ab Mitte.") : tr("Erster Punkt gesetzt, jetzt den zweiten anklicken."); }
     const a = this.start; this.start = null;
     if (a.fang.typ === "kreis" && t.fang.typ === "kreis" && a.fang.kreis === t.fang.kreis) {
-      const k = a.fang.kreis; this.dazu(aufsTeil({ art: "durchmesser", a: k.m, r: k.r, n: k.n, ta: a.teil.nummer }, lageVon(a.teil.obj)), baugruppe).then(fertig); return tr("Durchmesser gesetzt.");
+      const k = a.fang.kreis; void this.dazu(aufsTeil({ art: "durchmesser", a: k.m, r: k.r, n: k.n, ta: a.teil.nummer }, lageVon(a.teil.obj)), baugruppe).then(fertig); return tr("Durchmesser gesetzt.");
     }
     const welt: Mass = { art: "abstand", richtung: "direkt", a: a.fang.p, b: t.fang.p, ta: a.teil.nummer };
     // Auch zwei Einbaustellen desselben Teils sind ein Maß der Baugruppe
     const m: Mass = a.teil.obj === t.teil.obj ? aufsTeil(welt, lageVon(a.teil.obj)) : { ...welt, tb: t.teil.nummer };
     if (wert(m) < 0.005) return tr("Beide Punkte liegen aufeinander, kein Maß gesetzt.");
-    new RichtungWahl(this.app, m, (r) => this.dazu({ ...m, richtung: r }, baugruppe).then(fertig)).open();
+    new RichtungWahl(this.app, m, (r) => void this.dazu({ ...m, richtung: r }, baugruppe).then(fertig)).open();
     return tr("Richtung des Maßes wählen.");
   }
 }

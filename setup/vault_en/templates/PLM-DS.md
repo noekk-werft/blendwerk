@@ -16,7 +16,7 @@ preis:
 
 What the part is, with the dimensions someone will need later.
 
-Quelle: [Datei.blend](file:///G:/Pfad/Datei.blend)
+Source: [File.blend](file:///C:/Path/File.blend)
 
 ## Revisions
 

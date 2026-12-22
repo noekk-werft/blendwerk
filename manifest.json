@@ -1,9 +1,10 @@
 {
   "id": "blendwerk",
   "name": "Blendwerk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "minAppVersion": "1.9.0",
-  "description": "Teileverwaltung für Blender-Projekte: Strukturbaum, 3D-Ansicht, Stücklisten, Zeichnungen und Revisionsvergleich.",
+  "description": "Manage parts, assemblies, parts lists and drawings of Blender projects, with a structure tree, 3D views and revision comparison.",
   "author": "Armin",
+  "authorUrl": "https://github.com/thor040175",
   "isDesktopOnly": true
 }

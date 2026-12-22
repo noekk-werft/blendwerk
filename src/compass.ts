@@ -12,7 +12,7 @@ const ACHSEN: [string, THREE.Vector3, number][] = [
 ];
 
 function blase(text: string, farbe: number, hell: boolean) {
-  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const c = createEl("canvas"); c.width = c.height = 64;
   const g = c.getContext("2d")!;
   g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2);
   g.fillStyle = "#" + farbe.toString(16).padStart(6, "0"); g.globalAlpha = hell ? 0.45 : 1; g.fill(); g.globalAlpha = 1;

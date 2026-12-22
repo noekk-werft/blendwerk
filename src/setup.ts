@@ -3,15 +3,16 @@ import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { BomModal, BomSettings } from "./bom";
-import { tr } from "./i18n";
+import { ORT, sprache, tr } from "./i18n";
+import { text, json, skriptfehler } from "./util";
 
-const NOTIZ = "Blendwerk-Handbuch";
+const NOTIZEN = ["Blendwerk-Handbuch", "Blendwerk-Handbook"];
 
 /** PLM-30: Ort der Skripte, wie ihn plm_einrichten.py hinterlegt. Die Blender-Erweiterung liest dieselbe Datei. */
 export function eingerichtet(): BomSettings {
   try {
-    const o = JSON.parse(fs.readFileSync(path.join(process.env.USERPROFILE ?? "", "Blendwerk", "ort.json"), "utf-8"));
-    return { tools: String(o.tools ?? ""), python: String(o.python || "python") };
+    const o = json<{ tools?: string; python?: string }>(fs.readFileSync(ORT, "utf-8"));
+    return { tools: o.tools ?? "", python: o.python || "python" };
   } catch { return { tools: "", python: "python" }; }
 }
 
@@ -19,11 +20,12 @@ export const werkzeugeDa = (s: BomSettings) => !!s.tools && fs.existsSync(path.j
 
 const skript = (s: BomSettings, name: string, args: string[]) => new Promise<string>((ok) =>
   execFile(s.python, [path.join(s.tools, name), ...args], { cwd: s.tools, timeout: 180000, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
-    (err, stdout, stderr) => ok(stdout.trim() || "FEHLER|" + (stderr || String(err ?? tr("keine Antwort"))).trim().slice(-300))));
+    (err, stdout, stderr) => ok(stdout.trim() || "FEHLER|" + skriptfehler(err, "", stderr, tr("keine Antwort")))));
 
 export function handbuchOeffnen(app: App) {
-  const f = app.metadataCache.getFirstLinkpathDest(NOTIZ, "");
-  if (f instanceof TFile) app.workspace.getLeaf("tab").openFile(f); else new Notice(tr("Die Notiz „{0}“ fehlt im Vault.", NOTIZ));
+  const namen = sprache === "de" ? NOTIZEN : [...NOTIZEN].reverse();  // fehlt die Fassung der Sprache, dann die andere
+  const f = namen.map((n) => app.metadataCache.getFirstLinkpathDest(n, "")).find((x) => x);
+  if (f instanceof TFile) void app.workspace.getLeaf("tab").openFile(f); else new Notice(tr("Die Notiz „{0}“ fehlt im Vault.", namen[0]));
 }
 
 export async function handbuchDrucken(app: App, s: BomSettings) {

@@ -1,0 +1,291 @@
+---
+tags: [plm, doku]
+stand: 2026-12-22
+---
+
+# Blendwerk
+
+How to work with Blendwerk day to day. Overview and list of parts: [[PLM]].
+
+<!-- teil: Getting started -->
+
+## In short
+
+![[Blendwerk-Handbook_Ablauf.svg]]
+
+1. In **Blender** you design and assign part numbers. Every time you save, the sync runs by itself.
+2. In **Obsidian** you find the notes on parts and assemblies. The structure tree is the starting point for everything else.
+3. **Git** keeps every saved version, on GitHub as well if you want.
+
+## Terms
+
+| Term | Meaning | Folder |
+|---|---|---|
+| **CI** | An assembly, for example an enclosure with lid and screws | `Baugruppen` |
+| **LO** | The position: which part sits where in which assembly. Every position has its own LO with a number, for example `XY-LO-0001`. | `Verknüpfungen` |
+| **DS** | A part, designed by you or bought | `Teile` |
+| **Part number** | Project, type and running number: `XY-DS-0001`. It never changes. | Note and Blender |
+| **Revision** | The state of a part: `v1`, `v2` and so on | Note and Blender |
+| **Baseline** | A frozen assembly with all its revisions | `Baselines` |
+
+A part only shows up in the parts list and the 3D view if a link connects it to the assembly.
+
+The example shows a box with a lid and four identical brackets. Each bracket has its own LO with its own position, but it is designed only once:
+
+![[Blendwerk-Handbook_Begriffe.svg]]
+
+> [!note] German names in the vault
+> Folders, field names and status values are German in every language, because the scripts rely on them. The most important ones: `Teile` are parts, `Baugruppen` assemblies, `Verknüpfungen` links, `Stücklisten` parts lists and `Zeichnungen` drawings. The status `aktiv` means active, `offen` undecided and `entfallen` removed.
+
+<!-- teil: Setup -->
+
+## Installation
+
+You need a Windows computer with an internet connection. The installation brings everything else or downloads it.
+
+1. Extract **Blendwerk.zip**: right-click, **Extract All**.
+2. Double-click **Installieren** in the extracted folder. If Windows warns about an unknown app, click **More info** and then **Run anyway**.
+3. Choose **English** at the top right, then the Obsidian vault. If you do not have one yet, take an empty folder.
+4. The window finds Blender by itself. Enter the name for the title block.
+5. Close Blender and Obsidian and click **Set up**. If programs are missing, the window downloads them. Windows asks for permission.
+6. Open Obsidian. For a new folder choose **Open folder as vault**. If Obsidian asks about community plugins, trust the vault.
+
+![[Blendwerk-Handbook_Installation.png|480]]
+
+The tree icon and the cube icon appear in the ribbon on the left. Obsidian is ready.
+
+| Program | Used for | Required |
+|---|---|---|
+| **Obsidian** 1.9 or later | Notes, structure tree, 3D view | yes |
+| **Blender** 4.2 or later | Design. Tested with 5.3. | yes |
+| **Python** 3.10 or later | Runs invisibly in the background | yes |
+| **Microsoft Edge** | Creates the PDFs, comes with Windows | yes |
+| **Git** | Keeps every saved version | recommended |
+| **GitHub program** | Also sends the backup to the internet | no |
+
+**Updating:** install the new ZIP in the same way. Projects, settings and notes stay as they are.
+
+**Checking:** in the Obsidian settings under **Blendwerk**, **Check** shows whether everything is ready.
+
+> [!note] Everything stays on your computer
+> Blendwerk needs no account and no cloud. GitHub is optional and can be chosen for each project. Git, too, is only there to keep old versions. Without Git, only the backup and the change log are missing.
+
+> [!tip] Changing the language
+> Blendwerk is available in English and German: in Obsidian under Settings, Blendwerk, **Sprache / Language**. This also applies to Blender (restart it), parts lists and drawings. Existing notes stay as they are.
+
+> [!note]- Signing in to GitHub
+> Only needed if the backup should go to GitHub as well. Open the command prompt, enter `gh auth login` and follow the questions. You sign in through the browser.
+
+## Connecting Blender
+
+The installation enables the extension **Blendwerk** in Blender. To see whether it is running:
+
+1. Open Blender, move the mouse over the 3D viewport and press `N`.
+2. The sidebar shows the tab **Blendwerk**.
+
+![[Blendwerk-Handbook_Blender.svg]]
+
+If the tab is missing, search for **Blendwerk** under **Edit**, **Preferences**, **Add-ons** and tick the box. There you can also switch off the sync on save, the previews and the backup one by one.
+
+If you have several versions of Blender, the extension is enabled only in the one you chose. For another version, start the installation again and choose that version.
+
+## Adding a project
+
+1. Click **New project** in the structure tree.
+2. Click **Browse** and choose the folder with the Blender files. The window suggests a name and a short code, and you can change both. The short code comes first in every part number and stays fixed.
+3. Untick subfolders that should not be backed up, for example private photos.
+4. Click **Create project**. The project can then be selected in Blender as well.
+5. Assign the part numbers in Blender, see [[#New part from Blender]].
+
+| Switch | Effect |
+|---|---|
+| **Create assembly** | Creates an assembly with the name of the project |
+| **Back up on every save in Blender** | Keeps every version of the Blender files as soon as they contain part numbers. Other files in the folder are backed up only once, when the project is created. |
+| **Also send the backup to GitHub** | In addition, to a private repository. You have to be signed in to GitHub on this computer, otherwise the backup stays on the computer. |
+
+> [!note]- For advanced users: the same in PowerShell
+> In the folder with the scripts, see [[#Where things are]]:
+>
+> ```
+> python plm_projekt.py --kuerzel XY --name "Name" --ordner "C:\Projects\Folder" --sichern --github --baugruppe "Name"
+> ```
+
+<!-- teil: Parts and assemblies -->
+
+## New part from Blender
+
+1. Save the Blender file and select the object.
+2. In the sidebar (key `N`) open the tab **Blendwerk** and click **Assign part number**.
+3. Enter project, type (part or assembly), name and revision. The note in Obsidian is created automatically.
+4. Save again. The sync adds dimensions, volume and preview.
+5. Fill in `material` in the note of the part, for example `PETG`. The next sync adds the weight.
+6. In Obsidian, put the part into an assembly with **Add part** in the structure tree, see [[#Structure tree]].
+
+## Creating a purchased part
+
+Pump, hose, screws: parts without a Blender model are created in the structure tree.
+
+1. Choose the assembly and click **New part**.
+2. Enter the name and, if you like, manufacturer, supplier, order number and price. For goods sold by length set **Price is per** to metre.
+3. **Create** assigns the next part number and creates the note. The window then asks for quantity and unit and puts the part into the assembly.
+
+## Using the same part several times
+
+Four identical brackets are one part with four positions. The part number stays the same, and each position gets its own LO with location and rotation.
+
+1. In Blender select the part, duplicate it with `Alt+D` and move it to its new place.
+2. Save. The sync creates an LO for the copy. The first one must already be part of the assembly.
+3. Click **Regenerate** in the 3D view and all positions appear.
+
+- The structure tree shows the part once with the number of **positions**. Click it to expand them. The parts list adds them up to one item.
+- If you move a copy in Blender, saving only changes the location in its LO. The part itself does not get a new revision.
+- If you delete a copy in Blender, its LO stays with the status **removed** and is no longer counted anywhere.
+- To turn a copy into a different part, click **Make it a part of its own** in the tab **Blendwerk** and then assign a new part number.
+- For parts without a Blender file you enter the location by hand when you use **Add part**. This is optional. For 15 screws without a fixed place, one LO with the quantity 15 is enough.
+
+## Saving in Blender
+
+Every time you save a file with part numbers, this happens in the background:
+
+- Dimensions and volume are measured and written to the note of the part. What you wrote yourself stays.
+- The preview is renewed.
+- The version is kept in Git and sent to GitHub if this is set up for the project.
+- If a part has changed, the section **Change log** of its note says so. You can write in the column **Reason** yourself, and it is kept.
+
+To start it by hand: tab **Blendwerk**, **Sync now**. The result is in [[Abgleich]].
+
+## New revision
+
+The revision is in two places, and you change both by hand:
+
+1. In the note of the part, the field `revision`.
+2. In Blender, on the object under **Object Properties**, **Custom Properties**, the field `revision`.
+
+Exported files carry the revision in their name, for example `Enclosure_v5.stl`. If it is missing, [[Abgleich]] tells you.
+
+## Structure tree
+
+Open it with the tree icon in the ribbon on the left.
+
+![[Blendwerk-Handbook_Strukturbaum.svg]]
+
+At the top you choose assembly and depth (1), with the buttons below (2). If a part is used several times, **positions** expands the individual LOs (3).
+
+| Button | Effect |
+|---|---|
+| **Depth** | Down to which level the tree is expanded |
+| **Current note** | Jumps to the assembly whose note is open |
+| **Add part** | Add a part or subassembly with quantity and unit |
+| **New part** | Create a purchased part or a part without a model with a new number |
+| **New project** | Add a folder with Blender files, see [[#Adding a project]] |
+| **Create parts list** | PDF and CSV |
+| **Handbook** | Opens these instructions. The settings under **Blendwerk** offer them as a PDF. |
+| **3D view** | The whole assembly in 3D |
+| **Freeze baseline** | Keep the current state |
+| **Compare baselines** | Put two baselines side by side |
+
+A part with the status **undecided** is noted but not settled yet. It does not count in the parts list and is listed there separately.
+
+<!-- teil: View, check, print -->
+
+## 3D view
+
+Click a name or the model to select a part, double-click the name to open its note. The axes at the bottom right turn the view.
+
+| Button | Effect |
+|---|---|
+| **Show all**, **Selection only** | Show and hide parts |
+| **Iso**, **Front**, **Back**, **Left**, **Right**, **Top**, **Fit** | Direction and framing |
+| **Explode** | Pull the parts apart, upwards or radially |
+| **Check clashes** | Overlaps and smallest clearances of the visible parts |
+| **Add marker** | Text marker at a point of the model |
+| **Save view** | Put the picture with its markers into a note |
+| **Add dimension** | Your own dimensions for the drawing, see [[#Adding dimensions]] |
+| **Drawing** | Drawing as a PDF |
+| **Regenerate** | Fetch the models from Blender again |
+
+> [!important] After changes in Blender
+> The 3D view shows the models as they were last generated. After a change click **Regenerate** first, then check or draw.
+
+## Adding dimensions
+
+Click **Add dimension**, then the model. The click snaps to corners and round edges.
+
+| Clicks | Result |
+|---|---|
+| Two corners | Distance, optionally width, depth, height or direct |
+| Two round edges | Distance between the hole centres |
+| The same round edge twice | Diameter |
+
+The dimensions are stored with the part. If the part changes at that point, the dimension turns red and no longer appears on the drawing. Delete it and add it again.
+
+## Drawings
+
+**Drawing** in the 3D view. Hidden parts are left out. The PDFs are in the folder `Zeichnungen`.
+
+**Exploded drawing:** direction and distance as you have just set them. The item numbers match the parts list, which is on the same sheet.
+
+![[Blendwerk-Handbook_Explosionszeichnung.png|420]]
+
+**Three-view drawing:** front view, top view and side view from the left (first-angle projection), for one part or the whole assembly. The scale is chosen automatically. You can add hidden edges, your own dimensions and a section A-A.
+
+![[Blendwerk-Handbook_Dreitafel.png|420]]
+
+> [!note] Same day, same file
+> A second drawing of the same kind on the same day replaces the first one. To keep both, rename the first one before.
+
+The layout follows the German DIN standards, but it has not been checked against their text. General tolerances and surface finish are not on the sheet.
+
+## Parts list
+
+**Create parts list** puts an A4 sheet with border and title block into `Stücklisten`. You can then open and print it, create an e-mail draft in Outlook or open the CSV. Nothing is sent by itself.
+
+- When printing, choose the scale **Actual size**.
+- The weight applies to a solid part. Only the slicer knows the infill.
+- Blendwerk calculates the material price of printed parts once the price per kilogram is in the settings under **Blendwerk**, **Material prices**. A price of its own in the note of a part takes precedence.
+- If a price or weight is missing, the line below the table says how many items are known.
+
+## Freezing and comparing baselines
+
+**Freeze baseline** records which parts belong to the assembly in which revision, for example before a print. With the check boxes you include undecided parts or leave some out. This is how variants of the same assembly are made.
+
+**Compare baselines** shows the differences and saves an Excel file next to them:
+
+- **Green:** new
+- **Yellow:** changed
+- **Red:** removed
+
+## Comparing two revisions in 3D
+
+Open it with the cube icon in the ribbon on the left, then choose file A and B. STL and GLB files can be compared.
+
+- **Side by side**, **Overlaid** with a blend slider or **Deviation of B from A**. In the deviation, B is smaller than A where it is blue and larger where it is red.
+- **Section** along X, Y or Z, **Measure** and **Marker** as in the 3D view.
+
+<!-- teil: Help -->
+
+## If something does not work
+
+| What you see | Usual reason |
+|---|---|
+| A part is missing in the parts list or the tree | It is not part of the assembly: **Add part** |
+| A part is missing only in the 3D view | No model with this part number in Blender, or hidden because undecided |
+| The 3D view shows an old state | Click **Regenerate** |
+| A copy from Blender is missing | The first one is not part of the assembly yet, or you did not click **Regenerate** after saving |
+| Your own dimension is missing on the drawing | The part has changed, no view shows the dimension at full length, or the switch **Own dimensions** is off |
+| The PDF is not created | The file is still open in another program |
+| The weight is missing | `material` is empty or its density is not in the configuration |
+| A message says the Blendwerk scripts are missing | Start the installation again |
+| The tab **Blendwerk** is missing in Blender | See [[#Connecting Blender]] |
+| A new button is missing after an update | Reload Obsidian with `Ctrl+R` |
+
+## Where things are
+
+| What | Place |
+|---|---|
+| Notes, PDFs, 3D models | Obsidian, `Projekte/PLM` |
+| Scripts and settings | The folder is shown in the Obsidian settings under **Blendwerk**, usually `%USERPROFILE%\Blendwerk\werkzeuge`. The settings are in `plm_config.json`. |
+| Backup on the computer | Folder `repos` next to the scripts. Do not delete it when tidying up, all old versions are in there. |
+| Backup on the internet | GitHub, one private repository `plm-…` per project |
+
+Names in the title block and densities of the materials are in `plm_config.json` under `schriftfeld` and `dichten`.

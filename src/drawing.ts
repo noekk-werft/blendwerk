@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { verdeckteKanten } from "./hidden";
 import { tr } from "./i18n";
+import { netze as besuche } from "./meshes";
 
 /** PLM-24: Strichzeichnung der Baugruppe für plm_zeichnung.py. Parallelprojektion in der gerade eingestellten Blickrichtung.
  *  Ein Durchgang schreibt je Bildpunkt Normale, Tiefe und Teil in einen Float-Puffer, daraus entstehen die Kanten:
@@ -50,8 +51,7 @@ export function zeichne(teile: ZeichenTeil[], richtung: THREE.Vector3, oben: THR
       fragmentShader: "varying vec3 v; uniform float teil; uniform float schnitt; void main() { if (v.z > schnitt) discard; vec3 n = normalize(cross(dFdx(v), dFdy(v))); if (n.z < 0.0) n = -n; gl_FragColor = vec4(n.xy, v.z, teil); }",
     });
     weg.push(mat);
-    t.obj.traverse((o: any) => {
-      if (!o.isMesh) return;
+    besuche(t.obj, (o) => {
       const m = new THREE.Mesh(o.geometry, mat); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.frustumCulled = false; gr0.add(m);
       const zuSicht = sicht.clone().multiply(o.matrixWorld), a = o.geometry.attributes.position;
       netze.push({ geometry: o.geometry, zuSicht });
@@ -115,7 +115,7 @@ export function zeichne(teile: ZeichenTeil[], richtung: THREE.Vector3, oben: THR
       if ((xx - x) ** 2 + (yy - y) ** 2 <= rad * rad + 0.5) schwarz[yy * w + xx] = 1;
   }
 
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const c = createEl("canvas"); c.width = w; c.height = h;
   const ctx = c.getContext("2d")!, bild = ctx.createImageData(w, h), L = new THREE.Vector3(-0.4, 0.6, 0.7).normalize();
   const rgb = teile.map((t) => [(t.farbe >> 16) & 255, (t.farbe >> 8) & 255, t.farbe & 255]);
   const sum = teile.map(() => [0, 0, 0]);

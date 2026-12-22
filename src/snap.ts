@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { linienzuege } from "./hidden";
 import { KOMMA } from "./i18n";
+import { netze } from "./meshes";
 
 /** PLM-26: Ecken und runde Kanten eines Teils erkennen, Maße daran festmachen. Alles in mm, Einbaulage, Z oben. */
 export type P3 = [number, number, number];
@@ -21,7 +22,7 @@ export function kreisAus(pk: P3[]): Kreis | null {
   pk.forEach((p, i) => { const q = pk[(i + 1) % pk.length]; nv.x += (p[1] - q[1]) * (p[2] + q[2]); nv.y += (p[2] - q[2]) * (p[0] + q[0]); nv.z += (p[0] - q[0]) * (p[1] + q[1]); });
   if (nv.length() < 1e-9) return null;
   nv.normalize();
-  const versuche: [P3, boolean][] = [[nv.toArray() as P3, true]];
+  const versuche: [P3, boolean][] = [[nv.toArray(), true]];
   for (const a of ACHSEN) if (Math.abs(nv.dot(new THREE.Vector3(...a))) > 0.9) versuche.unshift([a, false]);
   for (const [n, eben] of versuche) {
     const N = new THREE.Vector3(...n), U = new THREE.Vector3(Math.abs(n[0]) > 0.9 ? 0 : 1, Math.abs(n[0]) > 0.9 ? 1 : 0, 0).cross(N).normalize(), V = N.clone().cross(U);
@@ -38,7 +39,7 @@ export function kreisAus(pk: P3[]): Kreis | null {
     const w = q.map(([x, y]) => Math.atan2(y - b, x - a)).sort((x, y) => x - y);
     if (w.some((x, i) => (i ? x - w[i - 1] : x + 2 * Math.PI - w[w.length - 1]) > Math.PI / 3)) continue;
     const m = new THREE.Vector3(...s).addScaledVector(U, a).addScaledVector(V, b);
-    return { m: m.toArray() as P3, r, n, punkte: pk };
+    return { m: m.toArray(), r, n, punkte: pk };
   }
   return null;
 }
@@ -47,8 +48,7 @@ export function merkmale(obj: THREE.Object3D): Merkmale {
   const aus: Merkmale = { ecken: [], kreise: [] };
   obj.updateWorldMatrix(true, true);
   const mm = new THREE.Matrix4().makeScale(1000, 1000, 1000);
-  obj.traverse((o: any) => {
-    if (!o.isMesh) return;
+  netze(obj, (o) => {
     const { punkte, zuege } = linienzuege(o.geometry, mm.clone().multiply(o.matrixWorld), 1e3, false);
     const P = (i: number): P3 => [punkte[i * 3], punkte[i * 3 + 1], punkte[i * 3 + 2]], ecken = new Set<number>(), rund = new Set<number>();
     for (const z of zuege) {

@@ -3,14 +3,15 @@ import { lagetext } from "./lo";
 import { PartPicker } from "./link";
 import { openAssembly } from "./assembly";
 import { tr, KOMMA, wert } from "./i18n";
+import { text } from "./util";
 
 export const TREE_VIEW = "plm-navigator-tree";
 
 interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string }
 interface Node { file: TFile | null; name: string; lo?: Lo; menge: number | null; einheit: string; kinder: Node[]; /** Einbaustellen, wenn dasselbe Teil mehrfach vorkommt */ stellen: Lo[] }
 
-const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(String(v ?? "")); return m ? m[1].trim() : null; };
-const zahl = (v: unknown) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) ? n : null; };
+const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
+const zahl = (v: unknown) => { const n = parseFloat(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).replace(".", KOMMA));
 
 /** PLM-18: Strukturbaum einer Baugruppe aus den Verknüpfungen (LO), mit Tiefenbegrenzung. */
@@ -23,7 +24,7 @@ export class TreeView extends ItemView {
   getIcon() { return "list-tree"; }
 
   fm(f: TFile): Record<string, any> { return this.app.metadataCache.getFileCache(f)?.frontmatter ?? {}; }
-  tags(f: TFile): string[] { const t = this.fm(f).tags; return (Array.isArray(t) ? t : [t]).filter(Boolean).map(String); }
+  tags(f: TFile): string[] { const t = this.fm(f).tags as unknown; return (Array.isArray(t) ? t : [t]).filter(Boolean).map(String); }
   resolve(name: string | null, from: TFile) { return name ? this.app.metadataCache.getFirstLinkpathDest(name, from.path) : null; }
 
   async onOpen() {
@@ -31,7 +32,7 @@ export class TreeView extends ItemView {
     const bar = root.createDiv("plm-nav-bar");
     bar.createSpan({ text: tr("Baugruppe") });
     this.sel = bar.createEl("select");
-    this.sel.onchange = () => { this.ci = this.app.vault.getAbstractFileByPath(this.sel.value) as TFile; this.render(); };
+    this.sel.onchange = () => { const f = this.app.vault.getAbstractFileByPath(this.sel.value); this.ci = f instanceof TFile ? f : null; this.render(); };
     bar.createSpan({ text: tr("Tiefe") });
     const t = bar.createEl("input", { type: "number", attr: { min: "1", max: "20", value: String(this.tiefe), title: tr("Bis zu dieser Ebene aufgeklappt (Depth expand limit)") } });
     t.addClass("plm-nav-scale");
@@ -44,7 +45,7 @@ export class TreeView extends ItemView {
     bar.createEl("button", { text: tr("Teil hinzufügen"), attr: { title: tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)") } }).onclick = () => { if (this.ci) new PartPicker(this.app, this.ci).open(); };
     bar.createEl("button", { text: tr("Neues Teil"), attr: { title: tr("Kaufteil oder Teil ohne Blender-Modell anlegen, mit nächster freier Teilenummer") } }).onclick = () => this.onNew?.(this.ci);
     bar.createEl("button", { text: tr("Neues Projekt"), attr: { title: tr("Ordner mit Blender-Dateien aufnehmen: Kürzel, Sicherung, Baugruppe") } }).onclick = () => this.onProject?.();
-    bar.createEl("button", { text: tr("3D-Ansicht"), attr: { title: tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden") } }).onclick = () => { if (this.ci) openAssembly(this.app, this.ci); };
+    bar.createEl("button", { text: tr("3D-Ansicht"), attr: { title: tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden") } }).onclick = () => { if (this.ci) void openAssembly(this.app, this.ci); };
     bar.createEl("button", { text: tr("Stand einfrieren") }).onclick = () => { if (this.ci && this.onFreeze) this.onFreeze(this.ci); };
     bar.createEl("button", { text: tr("Stände vergleichen") }).onclick = () => { if (this.ci && this.onCompare) this.onCompare(this.ci); };
     bar.createEl("button", { text: tr("Handbuch") }).onclick = () => this.onHelp?.();
@@ -104,7 +105,7 @@ export class TreeView extends ItemView {
   render() {
     if (!this.body) return;
     this.load();
-    const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci")).sort((a, b) => a.basename.localeCompare(b.basename));
+    const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci") && !/(^|\/)templates\//.test(f.path)).sort((a, b) => a.basename.localeCompare(b.basename));
     this.sel.empty();
     for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${this.fm(f).teilenummer ?? "–"})` });
     if (!this.ci && cis.length) this.ci = cis[0];
@@ -132,7 +133,7 @@ export class TreeView extends ItemView {
     if (n.file) a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(n.file!);
     else a.addClass("is-unresolved");
     const status = n.lo?.status || String(fm.status ?? "");
-    if (status) row.createSpan({ cls: "plm-tree-status " + this.statusCls(status), text: status });
+    if (status) row.createSpan({ cls: "plm-tree-status " + this.statusCls(status), text: wert(status) });
     if (n.lo?.revision || fm.revision) row.createSpan({ cls: "plm-tree-rev", text: n.lo?.revision || String(fm.revision) });
     const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");
     if (tip) row.setAttr("title", tip);
@@ -150,7 +151,7 @@ export class TreeView extends ItemView {
 
   /** PLM-31: Liste der Einbaustellen (LO mit Lage), zugeklappt hinter „4 Einbaustellen“ */
   stellen(li: HTMLElement, row: HTMLElement, los: Lo[]) {
-    const knopf = row.createEl("a", { cls: "plm-tree-status st-sonst", text: `${los.length} Einbaustellen ›` });
+    const knopf = row.createEl("a", { cls: "plm-tree-status st-sonst", text: tr("{0} Einbaustellen", los.length) + " ›" });
     const ul = li.createEl("ul", { cls: "plm-tree-list" }); ul.hide();
     for (const l of los) {
       const z = ul.createEl("li").createDiv("plm-tree-row");
@@ -160,13 +161,13 @@ export class TreeView extends ItemView {
       if (l.hinweis) z.setAttr("title", l.hinweis);
     }
     let auf = false;
-    knopf.onclick = () => { auf = !auf; ul.toggle(auf); knopf.setText(`${los.length} Einbaustellen ${auf ? "▾" : "›"}`); };
+    knopf.onclick = () => { auf = !auf; ul.toggle(auf); knopf.setText(tr("{0} Einbaustellen", los.length) + (auf ? " ▾" : " ›")); };
   }
 }
 
 export async function openTree(app: App) {
   let leaf = app.workspace.getLeavesOfType(TREE_VIEW)[0];
   if (!leaf) { leaf = app.workspace.getRightLeaf(false) ?? app.workspace.getLeaf("tab"); await leaf.setViewState({ type: TREE_VIEW, active: true }); }
-  app.workspace.revealLeaf(leaf);
+  void app.workspace.revealLeaf(leaf);
   (leaf.view as TreeView).fromActive();
 }

@@ -1,0 +1,22 @@
+import type { App, FileSystemAdapter } from "obsidian";
+
+/** Wert aus einer Notiz als Text. Listen mit Komma, alles andere (leer, Objekt) wird leer. */
+export function text(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return Array.isArray(v) ? v.map(text).join(",") : "";
+}
+
+export const json = <T>(s: string) => JSON.parse(s) as T;
+
+/** Letzte Zeichen dessen, was ein Skript zum Fehler gesagt hat */
+export const skriptfehler = (err: Error | null, stdout: string, stderr: string, sonst = "") => (stderr || stdout || err?.message || sonst).trim().slice(-300);
+
+interface Electron {
+  shell: { openPath(p: string): Promise<string>; showItemInFolder(p: string): void };
+  remote: { dialog: { showOpenDialog(o: { title: string; properties: string[] }): Promise<{ canceled: boolean; filePaths: string[] }> } };
+}
+export const electron = () => (window as unknown as { require(n: string): Electron }).require("electron");
+
+/** Ordner des Vaults auf der Festplatte (das Plugin läuft nur am Rechner) */
+export const vaultOrdner = (app: App) => (app.vault.adapter as FileSystemAdapter).getBasePath();

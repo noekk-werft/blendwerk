@@ -13,12 +13,17 @@ const daten = JSON.parse(fs.readFileSync(path.join(dir, "baugruppe.json"), "utf-
 const alle = daten.knoten.filter((k) => k.glb && (!nurTeil || k.nummer === nurTeil) && (nurTeil || a.includes("--alles") || !k.offen))
 ;
 const teile = (nurTeil ? alle.slice(0, 1) : alle).map((k) => ({ matrix: k.matrix, pos: k.pos, name: k.name, nummer: k.nummer, b64: fs.readFileSync(path.join(dir, k.glb)).toString("base64") }));
-const js = (await esbuild.build({ entryPoints: ["test/drawing-page.ts"], bundle: true, format: "iife", write: false, logLevel: "warning" })).outputFiles[0].text;
+// i18n.ts liest die Sprache aus einer Datei, im Browser kommt sie aus BLENDWERK_SPRACHE
+const ersatz = { name: "ersatz", setup(b) {
+  b.onResolve({ filter: /^(fs|path)$/ }, (x) => ({ path: x.path, namespace: "ersatz" }));
+  b.onLoad({ filter: /.*/, namespace: "ersatz" }, (x) => ({ contents: x.path === "path" ? "export const join = (...a) => a.join('/'); export const dirname = (p) => p;" : `export const readFileSync = () => '${JSON.stringify({ sprache: process.env.BLENDWERK_SPRACHE ?? "de" })}'; export const writeFileSync = () => {}; export const existsSync = () => false; export const mkdirSync = () => {};` }));
+} };
+const js = (await esbuild.build({ entryPoints: ["test/drawing-page.ts"], bundle: true, format: "iife", write: false, logLevel: "warning", define: { "process.env.USERPROFILE": '""' }, plugins: [ersatz] })).outputFiles[0].text;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "plm_zng_")), seite = path.join(tmp, "s.html");
 const plm = JSON.stringify({ teile, art: opt("--art", "montage"), explosion, farbig: a.includes("--farbig"), px: format === "A3" ? 3400 : 2600,
   tafel: tafel ? { front: opt("--front", "vorne"), format, eigen: !!nurTeil, verdeckt: a.includes("--verdeckt"), masse: a.includes("--masse") ? JSON.parse(fs.readFileSync(opt("--masse"), "utf-8")).masse : [],
     schnitt: a.includes("--schnitt") ? { art: opt("--schnitt"), lage: parseFloat(opt("--lage", "0.5")) } : null } : undefined });
-fs.writeFileSync(seite, `<!DOCTYPE html><meta charset="utf-8"><body><script>var PLM=${plm};</script><script>${js.replace(/<\/script/g, "<\\/script")}</script></body>`);
+fs.writeFileSync(seite, `<!DOCTYPE html><meta charset="utf-8"><body><script>var createEl=(t)=>document.createElement(t),PLM=${plm};</script><script>${js.replace(/<\/script/g, "<\\/script")}</script></body>`);
 const edge = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"].find((p) => fs.existsSync(p));
 const r = spawnSync(edge, ["--headless", "--enable-unsafe-swiftshader", "--virtual-time-budget=60000", "--user-data-dir=" + path.join(tmp, "prof"), "--dump-dom", pathToFileURL(seite).href],
   { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 180000 });

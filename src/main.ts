@@ -1,5 +1,6 @@
 import { ItemView, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, App, Notice } from "obsidian";
 import * as THREE from "three";
+import { materialpreise } from "./material";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -17,6 +18,8 @@ import { TFile } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
 import { tr, KOMMA, SPRACHEN, sprache, spracheSetzen } from "./i18n";
+import { netze, freigeben, treffbar } from "./meshes";
+import { text } from "./util";
 
 const VIEW = "plm-navigator-compare";
 interface Settings { folders: string[]; python: string; tools: string }
@@ -38,7 +41,7 @@ function scan(dir: string, out: string[], depth = 0) {
 
 function loadObject(file: string): THREE.Object3D {
   const buf = fs.readFileSync(file);
-  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   if (/\.stl$/i.test(file)) {
     const geo = new STLLoader().parse(ab);
     geo.computeVertexNormals();
@@ -59,7 +62,7 @@ class CompareView extends ItemView {
   devMesh?: THREE.Mesh; devGhost?: THREE.Mesh; devValues?: Float32Array; devScale = 0; devKey = "";
   legend!: HTMLElement; scaleInput!: HTMLInputElement; fileA = ""; fileB = "";
   blend = 0.5; blendWrap!: HTMLElement;
-  clipAxis: "" | "x" | "y" | "z" = ""; clipPos = 0.5; clipFlip = false; clipPlane = new THREE.Plane(); clipWrap!: HTMLElement;
+  selA!: HTMLSelectElement; selB!: HTMLSelectElement; clipAxis: "" | "x" | "y" | "z" = ""; clipPos = 0.5; clipFlip = false; clipPlane = new THREE.Plane(); clipWrap!: HTMLElement;
   measuring = false; measurePts: THREE.Vector3[] = []; sceneM = new THREE.Scene(); measureBox!: HTMLElement; measureBtn!: HTMLButtonElement;
   objA?: THREE.Object3D; objB?: THREE.Object3D; overA?: THREE.Object3D; overB?: THREE.Object3D;
   info!: HTMLElement; stage!: HTMLElement; raf = 0; files: string[] = [];
@@ -93,11 +96,11 @@ class CompareView extends ItemView {
     this.clipWrap = bar.createSpan("plm-nav-group");
     this.clipWrap.createSpan({ text: tr("Schnitt") });
     const clipSel = this.clipWrap.createEl("select");
-    for (const [v, t] of [["", "aus"], ["x", "X"], ["y", "Y"], ["z", "Z"]]) clipSel.createEl("option", { value: v, text: t });
+    for (const [v, t] of [["", tr("aus")], ["x", "X"], ["y", "Y"], ["z", "Z"]]) clipSel.createEl("option", { value: v, text: t });
     const clipIn = this.clipWrap.createEl("input", { type: "range", attr: { min: "0", max: "1", step: "0.002", value: "0.5", title: tr("Lage der Schnittebene") } });
     const flipLbl = this.clipWrap.createEl("label", { text: tr(" umkehren") });
     const flipIn = createEl("input", { type: "checkbox" }); flipLbl.prepend(flipIn);
-    clipSel.onchange = () => { this.clipAxis = clipSel.value as any; this.updateClip(); };
+    clipSel.onchange = () => { this.clipAxis = clipSel.value as typeof this.clipAxis; this.updateClip(); };
     clipIn.oninput = () => { this.clipPos = parseFloat(clipIn.value); this.updateClip(); };
     flipIn.onchange = () => { this.clipFlip = flipIn.checked; this.updateClip(); };
     // PLM-06: Abstandsmessung
@@ -127,7 +130,7 @@ class CompareView extends ItemView {
       if (down && e.button === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) {
         const r = this.renderer!.domElement.getBoundingClientRect();
         const d = this.kompass.treffer(e.clientX - r.left, e.clientY - r.top, r.height);
-        if (d) { if (d.lengthSq()) this.preset(d.toArray() as [number, number, number]); down = null; return; }
+        if (d) { if (d.lengthSq()) this.preset(d.toArray()); down = null; return; }
       }
       if (this.measuring && down && e.button === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) this.pick(e);
       else if (this.marking && down && e.button === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) this.markeSetzen(e);
@@ -157,10 +160,10 @@ class CompareView extends ItemView {
       this.updateDeviation();
     };
     this.blendWrap.hide();
-    (this as any).selA = selA; (this as any).selB = selB;
+    this.selA = selA; this.selB = selB;
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
-    const loop = () => { this.raf = requestAnimationFrame(loop); this.draw(); };
+    const loop = () => { this.raf = window.requestAnimationFrame(loop); this.draw(); };
     loop();
   }
 
@@ -174,7 +177,7 @@ class CompareView extends ItemView {
 
   /** Von außen: zwei Dateien setzen (Befehl "aus Notiz"). */
   select(a?: string, b?: string) {
-    const sa = (this as any).selA as HTMLSelectElement, sb = (this as any).selB as HTMLSelectElement;
+    const sa = this.selA, sb = this.selB;
     if (a) { sa.value = a; this.setFile("A", a); }
     if (b) { sb.value = b; this.setFile("B", b); }
   }
@@ -188,8 +191,8 @@ class CompareView extends ItemView {
     try {
       const color = which === "A" ? 0xe8833a : 0x4a9eed;
       const o = loadObject(file), o2 = loadObject(file);
-      const tint = (obj: THREE.Object3D, opacity: number) => obj.traverse((m: any) => {
-        if (m.isMesh) { m.material = new THREE.MeshStandardMaterial({ color, roughness: 0.6, transparent: opacity < 1, opacity, side: THREE.DoubleSide }); }
+      const tint = (obj: THREE.Object3D, opacity: number) => netze(obj, (m) => {
+        m.material = new THREE.MeshStandardMaterial({ color, roughness: 0.6, transparent: opacity < 1, opacity, side: THREE.DoubleSide });
       });
       tint(o, 1); tint(o2, 0.55);
       scene.add(o); over.add(o2);
@@ -209,8 +212,7 @@ class CompareView extends ItemView {
 
   /** PLM-04: Deckkraft der überlagerten Modelle, 0 = nur A, 1 = nur B, Mitte = beide halb. */
   applyBlend() {
-    const set = (o: THREE.Object3D | undefined, op: number) => o?.traverse((m: any) => {
-      if (!m.isMesh) return;
+    const set = (o: THREE.Object3D | undefined, op: number) => o && netze(o, (m) => {
       m.visible = op > 0.01;
       m.material.opacity = op; m.material.transparent = op < 0.99; m.material.depthWrite = op >= 0.99;
     });
@@ -243,7 +245,7 @@ class CompareView extends ItemView {
 
   clearMeasure() {
     this.measurePts = [];
-    for (const c of [...this.sceneM.children]) { if (c === this.marken.gruppe) continue; this.sceneM.remove(c); (c as any).geometry?.dispose(); }
+    for (const c of [...this.sceneM.children]) { if (c === this.marken.gruppe) continue; this.sceneM.remove(c); freigeben(c); }
     if (!this.measuring) this.measureBox?.hide(); else this.measureBox.setText(tr("Ersten Punkt anklicken"));
   }
 
@@ -258,8 +260,8 @@ class CompareView extends ItemView {
     else scene = this.mode === "deviation" ? this.sceneD : this.sceneO;
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((x - vx) / vw) * 2 - 1, -(y / h) * 2 + 1), this.camera);
     const clip = this.clipAxis ? this.clipPlane : null;
-    return ray.intersectObjects(scene.children, true).find((it) => (it.object as any).isMesh && it.object.visible && !(it.object as any).userData?.plmRaster
-      && !((it.object as any).material?.wireframe) && (!clip || clip.distanceToPoint(it.point) >= 0))?.point;
+    return ray.intersectObjects(scene.children, true).find((it) => treffbar(it.object)
+      && (!clip || clip.distanceToPoint(it.point) >= 0))?.point;
   }
 
   markeSetzen(e: PointerEvent) {
@@ -273,7 +275,7 @@ class CompareView extends ItemView {
     const norm = (s: string) => s.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "");
     const name = norm(path.basename(datei).replace(/_v\d+.*$/i, "").replace(/\.[^.]+$/, ""));
     if (!name) return null;
-    const kandidaten = this.app.vault.getMarkdownFiles().filter((f) => !/\/(Baselines|Stücklisten|templates)\//.test(f.path)
+    const kandidaten = this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)
       && ([] as any[]).concat(this.app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? []).map(String).includes("plm-ds"));
     return kandidaten.find((f) => norm(f.basename) === name) ?? kandidaten.find((f) => name.startsWith(norm(f.basename))) ?? null;
   }
@@ -294,8 +296,8 @@ class CompareView extends ItemView {
     const ndc = new THREE.Vector2(((x - vx) / vw) * 2 - 1, -(y / h) * 2 + 1);
     const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, this.camera);
     const clip = this.clipAxis ? this.clipPlane : null;
-    const hit = ray.intersectObjects(scene.children, true).find((it) => (it.object as any).isMesh && it.object.visible
-      && !((it.object as any).material?.wireframe) && (!clip || clip.distanceToPoint(it.point) >= 0));
+    const hit = ray.intersectObjects(scene.children, true).find((it) => treffbar(it.object)
+      && (!clip || clip.distanceToPoint(it.point) >= 0));
     if (!hit) return;
     if (this.measurePts.length >= 2) this.clearMeasure();
     this.measurePts.push(hit.point.clone());
@@ -333,7 +335,6 @@ class CompareView extends ItemView {
       this.devGhost = new THREE.Mesh(ga, new THREE.MeshBasicMaterial({ color: 0xe8833a, wireframe: true, transparent: true, opacity: 0.08 }));
       this.sceneD.add(this.devMesh, this.devGhost);
       this.devKey = key;
-      console.log(`Blendwerk: Abweichung für ${gb.attributes.position.count} Punkte in ${(performance.now() - t0).toFixed(0)} ms`);
     }
     const d = this.devValues!;
     let maxP = 0, maxM = 0, sumAbs = 0;
@@ -422,13 +423,13 @@ class CompareView extends ItemView {
     }
   }
 
-  async onClose() { cancelAnimationFrame(this.raf); this.renderer?.dispose(); }
+  async onClose() { window.cancelAnimationFrame(this.raf); this.renderer?.dispose(); }
 }
 
 export default class PlmNavigator extends Plugin {
   settings: Settings = DEFAULTS();
   async onload() {
-    this.settings = { ...DEFAULTS(), ...(await this.loadData()) };
+    this.settings = { ...DEFAULTS(), ...((await this.loadData()) as Partial<Settings> | null) };
     if (!werkzeugeDa(this.settings)) new Notice(tr("Blendwerk: Die Blendwerk-Skripte sind auf diesem Rechner noch nicht eingerichtet. Bitte Installieren.cmd aus dem Installationspaket starten."), 15000);
     this.registerView(VIEW, (leaf) => new CompareView(leaf, this));
     setAssySettings(this.settings);
@@ -440,7 +441,7 @@ export default class PlmNavigator extends Plugin {
     this.addCommand({ id: "check-setup", name: tr("Einrichtung prüfen"), callback: () => new PruefModal(this.app, this.settings).open() });
     this.addCommand({ id: "new-project", name: tr("Neues Projekt aufnehmen"), callback: () => new NewProjectModal(this.app, this.settings).open() });
     this.addCommand({ id: "new-part", name: tr("Neues Teil anlegen (Kaufteil)"), callback: () => new NewPartModal(this.app, this.settings, null).open() });
-    const ciCmd = (id: string, name: string, run: (f: any) => void) => this.addCommand({
+    const ciCmd = (id: string, name: string, run: (f: TFile) => void) => this.addCommand({
       id, name, checkCallback: (checking) => {
         const f = this.app.workspace.getActiveFile();
         const tags = f ? ([] as any[]).concat(this.app.metadataCache.getFileCache(f)?.frontmatter?.tags ?? []).map(String) : [];
@@ -451,7 +452,7 @@ export default class PlmNavigator extends Plugin {
     });
     ciCmd("freeze-baseline", tr("Stand der Baugruppe einfrieren"), (f) => new FreezeModal(this.app, this.settings, f).open());
     ciCmd("compare-baselines", tr("Stände der Baugruppe vergleichen"), (f) => new CompareModal(this.app, this.settings, f).open());
-    ciCmd("open-assembly", tr("Baugruppe in 3D zeigen"), (f) => openAssembly(this.app, f));
+    ciCmd("open-assembly", tr("Baugruppe in 3D zeigen"), (f) => void openAssembly(this.app, f));
     this.addCommand({
       id: "create-bom", name: tr("Stückliste der Baugruppe erstellen (PDF, CSV)"),
       checkCallback: (checking) => {
@@ -487,7 +488,7 @@ export default class PlmNavigator extends Plugin {
   async open(): Promise<CompareView> {
     let leaf = this.app.workspace.getLeavesOfType(VIEW)[0];
     if (!leaf) { leaf = this.app.workspace.getLeaf("tab"); await leaf.setViewState({ type: VIEW, active: true }); }
-    this.app.workspace.revealLeaf(leaf);
+    void this.app.workspace.revealLeaf(leaf);
     return leaf.view as CompareView;
   }
 }
@@ -503,6 +504,8 @@ class Tab extends PluginSettingTab {
       .addButton((b) => b.setButtonText(tr("Als PDF")).onClick(() => handbuchDrucken(this.app, this.p.settings)));
     new Setting(this.containerEl).setName(tr("Einrichtung")).setDesc(tr("Zeigt, ob Blender, Python und die Sicherung bereit sind."))
       .addButton((b) => b.setButtonText(tr("Prüfen")).onClick(() => new PruefModal(this.app, this.p.settings).open()));
+    materialpreise(this.app, this.containerEl, this.p.settings);
+    new Setting(this.containerEl).setName(tr("Erweitert")).setHeading();
     new Setting(this.containerEl).setName(tr("Weitere Suchordner")).setDesc(tr("Für den Vergleich zweier Revisionen. Die Projektordner sind immer dabei. Ein Pfad pro Zeile, es werden STL- und GLB-Dateien bis vier Ebenen tief gesucht."))
       .addTextArea((t) => t.setValue(this.p.settings.folders.join("\n")).onChange(async (v) => {
         this.p.settings.folders = v.split("\n").map((s) => s.trim()).filter(Boolean); await this.p.sichere();

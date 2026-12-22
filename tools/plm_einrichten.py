@@ -121,7 +121,9 @@ def einrichten(a):
 
     # Obsidian
     od = os.path.join(vault, ".obsidian")
-    shutil.copytree(os.path.join(a.paket, "plugin"), os.path.join(od, "plugins", PLUGIN), dirs_exist_ok=True)
+    ziel_p, stufe = os.path.join(od, "plugins", PLUGIN), lambda o: [int(x) for x in re.findall(r"\d+", lies(os.path.join(o, "manifest.json"), {}).get("version", "0"))]
+    if stufe(ziel_p) <= stufe(os.path.join(a.paket, "plugin")):  # aus Obsidian kann schon eine neuere Fassung da sein
+        shutil.copytree(os.path.join(a.paket, "plugin"), ziel_p, dirs_exist_ok=True)
     liste = lies(os.path.join(od, "community-plugins.json"), [])
     if PLUGIN not in liste:
         schreib(os.path.join(od, "community-plugins.json"), liste + [PLUGIN])
