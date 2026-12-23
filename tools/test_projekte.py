@@ -94,6 +94,34 @@ d = json.loads(tool("plm_blender.py", "--dateien", "KL-CI-0002"))["dateien"]
 ok("Leere Baugruppe: Datei aus dem Projektordner", [x["blend"] for x in d] == [os.path.join(P["KL"]["ordner"], "Modell.blend")], d)
 p = subprocess.run([sys.executable, os.path.join(TOOLS, "plm_neu.py"), "--projekt", "KL", "--name", "tisch"], capture_output=True, text=True, encoding="utf-8")
 ok("Name aus einem anderen Projekt wird abgelehnt", "GRO-CI-0001" in json.loads(p.stdout).get("fehler", ""), p.stdout + p.stderr)
+
+# Projektordner umziehen (Issue 2)
+def umzug(ziel):
+    p = subprocess.run([sys.executable, os.path.join(TOOLS, "plm_projekt.py"), "--umzug", "KL", "--ordner", ziel], capture_output=True, text=True, encoding="utf-8")
+    try:
+        return json.loads(p.stdout.splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"fehler": p.stdout + p.stderr}
+
+
+alt, ziel = P["KL"]["ordner"], os.path.join(D, "Neuer Ort", "Lämpchen")
+json.dump({"KL-DS-0001": {"rev": "v1", "blend": os.path.join(alt, "Modell.blend")}}, open(os.path.join(TOOLS, "plm_stand.json"), "w", encoding="utf-8"))
+u = alt.replace("\\", "/")
+with open(os.path.join(ROOT, "Teile", "Links.md"), "w", encoding="utf-8", newline="") as fh:
+    fh.write("[a](file:///%s/Modell.blend)\r\n`%s`\r\n%s2\\x\r\n%s" % (u.replace(" ", "%20"), alt, alt, alt))
+os.makedirs(ziel); vorher = open(os.path.join(TOOLS, "plm_config.json"), encoding="utf-8").read()
+ok("Umzug: fehlende Blender-Datei wird genannt", "Modell.blend" in umzug(ziel).get("fehler", ""))
+ok("Umzug: Ordner eines anderen Projekts wird abgelehnt", "Gross" in umzug(P["GRO"]["ordner"]).get("fehler", ""))
+ok("Umzug: nach einer Ablehnung ist nichts geändert", vorher == open(os.path.join(TOOLS, "plm_config.json"), encoding="utf-8").read())
+os.rmdir(ziel); shutil.move(alt, ziel); r = umzug(ziel)
+ok("Umzug: angenommen, eine Notiz angepasst", r.get("notizen") == 1 and not r.get("hinweise"), r)
+t = open(os.path.join(ROOT, "Teile", "Links.md"), encoding="utf-8", newline="").read(); z = ziel.replace("\\", "/").replace(" ", "%20")
+ok("Umzug: Verweise zeigen auf den neuen Ort, ähnliche Namen bleiben", t == "[a](file:///%s/Modell.blend)\r\n`%s`\r\n%s2\\x\r\n%s" % (z, ziel, alt, ziel), t)
+kurz = os.path.join(D, "Kurz"); shutil.move(ziel, kurz); r = umzug(kurz); shutil.move(kurz, ziel); r2 = umzug(ziel)
+ok("Umzug: Verweise stimmen auch nach Ordner ohne und wieder mit Leerzeichen", t == open(os.path.join(ROOT, "Teile", "Links.md"), encoding="utf-8", newline="").read(), (r, r2))
+ok("Umzug: Sicherung läuft am neuen Ort weiter", not ruf("git", "-C", ziel, "status", "--porcelain", "--untracked-files=no").strip())
+d = json.loads(tool("plm_blender.py", "--dateien", "KL-CI-0001"))["dateien"]
+ok("Umzug: Blender-Datei wird am neuen Ort gefunden", [x["blend"] for x in d] == [os.path.join(ziel, "Modell.blend")], d)
 print("%d Fehler" % fehler)
 
 

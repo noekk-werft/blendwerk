@@ -3,6 +3,7 @@
   python plm_projekt.py --pruefen "G:\\...\\Regal"          was liegt im Ordner (Anzahl, Größe, Unterordner)
   python plm_projekt.py --kuerzel RE --name Regal --ordner "G:\\...\\Regal"
          [--sichern] [--github] [--ohne Fotos --ohne Renders] [--baugruppe "Regal"]
+  python plm_projekt.py --umzug RE --ordner "D:\\...\\Regal"  der Ordner liegt jetzt woanders (verschiebt selbst keine Dateien)
   python plm_projekt.py --github-nachholen RE [--anmelden]  Sicherung eines Projekts nachträglich auch zu GitHub
 
 --sichern legt den Git-Speicher außerhalb des Projektordners an (plm_config.json "repos_dir"), im Ordner selbst
@@ -10,6 +11,7 @@ liegt nur ein Verweis. --github legt dazu ein PRIVATES Repository plm-<name> an 
 Ausgabe ist eine JSON-Zeile. Geht nach dem Eintragen etwas schief, bleibt das Projekt nutzbar und "hinweise" nennt es.
 """
 import argparse, json, os, re, subprocess, sys
+from urllib.parse import quote
 from plm_sprache import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -143,11 +145,106 @@ def sichern(ordner, sl, ohne):
     return gd, []
 
 
+def ordner_pruefen(ordner, projekte, selbst=None):
+    if not os.path.isabs(ordner) or not os.path.isdir(ordner):
+        out({"fehler": tr("Ordner nicht gefunden: %s") % ordner}, 1)
+    ordner = os.path.abspath(ordner)
+    if os.path.dirname(ordner) == ordner or norm(ordner) == norm(os.path.expanduser("~")):
+        out({"fehler": tr("Bitte einen eigenen Projektordner wählen, kein ganzes Laufwerk.")}, 1)
+    for k, p in projekte.items():
+        if k != selbst and p.get("ordner") and ((norm(ordner) + os.sep).startswith(norm(p["ordner"]) + os.sep) or
+                                                (norm(p["ordner"]) + os.sep).startswith(norm(ordner) + os.sep)):
+            out({"fehler": tr("Der Ordner überschneidet sich mit dem Projekt %s.") % p.get("name")}, 1)
+    return ordner
+
+
+def schreibe(pfad, daten, einzug):
+    with open(pfad + ".neu", "w", encoding="utf-8") as fh:
+        json.dump(daten, fh, ensure_ascii=False, indent=einzug)
+    os.replace(pfad + ".neu", pfad)
+
+
+def umziehen(k, ordner):
+    """Der Projektordner liegt an einem neuen Ort: erst alles prüfen, dann Einstellungen, letzten Abgleich und Verweise nachziehen."""
+    import plm_blender
+    p = cfg["projekte"].get(k)
+    if not p or not p.get("ordner"):
+        out({"fehler": tr("Projekt %s nicht gefunden.") % k}, 1)
+    alt, ordner = os.path.abspath(p["ordner"]), ordner_pruefen(ordner, cfg["projekte"], k)
+    if norm(alt) == norm(ordner):
+        out({"fehler": tr("Das ist schon der Ordner dieses Projekts.")}, 1)
+    drin = lambda f: (norm(f) + os.sep).startswith(norm(alt) + os.sep)
+    neu = lambda f: ordner + os.path.abspath(f)[len(alt):]
+    for f in os.listdir(plm_blender.OFFEN) if os.path.isdir(plm_blender.OFFEN) else ():
+        b = plm_blender.lies(os.path.join(plm_blender.OFFEN, f)).get("blend")
+        if b and drin(b) and plm_blender.offene(b):
+            out({"fehler": tr("%s ist noch in Blender offen. Bitte dort speichern und schließen.") % os.path.basename(b)}, 1)
+    stand_pfad = os.path.join(HERE, "plm_stand.json")
+    stand = plm_blender.lies(stand_pfad)
+    blends = {norm(b): b for b in [s.get("blend") for s in stand.values() if isinstance(s, dict)] + [j["blend"] for j in cfg.get("jobs", [])] if b and drin(b)}
+    fehlt = sorted(os.path.relpath(b, alt) for b in blends.values() if not os.path.isfile(neu(b)))
+    if fehlt:
+        out({"fehler": tr("Im neuen Ordner fehlt: %s. Bitte erst den ganzen Projektordner dorthin verschieben.") % ", ".join(fehlt[:5])}, 1)
+    if not blends and not pruefen(ordner)["blend"]:
+        out({"fehler": tr("Im neuen Ordner liegt keine Blender-Datei.")}, 1)
+    hinweise, gd = [], p.get("git_dir")
+    if gd and os.path.isdir(gd):  # im Ordner liegt nur der Verweis auf den Git-Speicher, er kommt beim Verschieben mit
+        verweis = os.path.join(ordner, ".git")
+        if not os.path.exists(verweis):
+            with open(verweis, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write("gitdir: %s\n" % gd.replace("\\", "/"))
+        elif norm(ruf("git", "-C", ordner, "rev-parse", "--absolute-git-dir")[1] or ".") != norm(gd):
+            out({"fehler": tr("Der neue Ordner gehört schon zu einer anderen Git-Sicherung.")}, 1)
+        if not ruf("git", "--git-dir", gd, "config", "core.worktree")[0]:
+            ruf("git", "--git-dir", gd, "config", "core.worktree", ordner)
+    elif gd:
+        hinweise.append(tr("Der Git-Speicher ist nicht erreichbar: %s") % gd)
+
+    p["ordner"] = ordner
+    for j in cfg.get("jobs", []):
+        if drin(j["blend"]):
+            j["blend"] = neu(j["blend"])
+    nc = cfg.get("name_check") or {}
+    if nc.get("folders"):
+        nc["folders"] = [neu(o) if os.path.isabs(o) and drin(o) else o for o in nc["folders"]]
+    schreibe(CFG, cfg, 2)
+    for s in stand.values():
+        if isinstance(s, dict) and s.get("blend") and drin(s["blend"]):
+            s["blend"] = neu(s["blend"])
+    if stand:
+        schreibe(stand_pfad, stand, 1)
+
+    # Verweise in den Notizen: als Pfad, mit Schrägstrichen, mit %20 und ganz kodiert. Danach muss der Pfad zu Ende sein
+    # oder weitergehen, damit „Regal“ nicht auch „Regal2“ trifft.
+    formen = [lambda s: s, lambda s: s.replace("\\", "/"), lambda s: s.replace("\\", "/").replace(" ", "%20"), lambda s: quote(s.replace("\\", "/"), safe="/:")]
+    paare = {f(alt).lower(): f(ordner) for f in reversed(formen)}
+    muster = re.compile("(?:%s)(?=[\\\\/`\"'()\\[\\]<>|]|[,;.]?(?:\\s*$|\\s*\\r))" % "|".join(sorted(map(re.escape, paare), key=len, reverse=True)), re.I | re.M)
+    link = formen[2](ordner)  # in einem Verweis darf kein Leerzeichen stehen, auch wenn der alte Ordner keins hatte
+    ersatz = lambda m: link if m.string[:m.start()].endswith("file:///") else paare[m.group(0).lower()]
+    notizen = 0
+    for dp, _, fs in os.walk(os.path.join(cfg["vault"], cfg["note_dir"])):
+        for f in fs:
+            if not f.endswith(".md"):
+                continue
+            pf = os.path.join(dp, f)
+            try:
+                with open(pf, encoding="utf-8", newline="") as fh:
+                    t = fh.read()
+                n = muster.sub(ersatz, t)
+                if n != t:
+                    with open(pf, "w", encoding="utf-8", newline="") as fh:
+                        fh.write(n)
+                    notizen += 1
+            except (OSError, UnicodeDecodeError):
+                hinweise.append(tr("Notiz nicht angepasst: %s") % f)
+    out({"projekt": k, "name": p.get("name", k), "ordner": ordner, "blend": len(blends), "notizen": notizen, "hinweise": hinweise})
+
+
 ap = argparse.ArgumentParser()
 ap.add_argument("--pruefen"); ap.add_argument("--kuerzel"); ap.add_argument("--name"); ap.add_argument("--ordner")
 ap.add_argument("--sichern", action="store_true"); ap.add_argument("--github", action="store_true")
 ap.add_argument("--ohne", action="append", default=[]); ap.add_argument("--baugruppe", default="")
-ap.add_argument("--github-nachholen", dest="nachholen"); ap.add_argument("--anmelden", action="store_true"); ap.add_argument("--anmeldefenster", action="store_true")
+ap.add_argument("--umzug"); ap.add_argument("--github-nachholen", dest="nachholen"); ap.add_argument("--anmelden", action="store_true"); ap.add_argument("--anmeldefenster", action="store_true")
 a = ap.parse_args()
 
 if a.anmeldefenster:
@@ -157,6 +254,8 @@ if a.pruefen:
     out(pruefen(a.pruefen) if os.path.isdir(a.pruefen) else {"fehler": tr("Ordner nicht gefunden")})
 
 projekte = cfg.setdefault("projekte", {})
+if a.umzug:
+    umziehen(a.umzug.strip().upper(), (a.ordner or "").strip().rstrip("\\/"))
 if a.nachholen:
     p = projekte.get(a.nachholen.upper(), {})
     if not p.get("git_dir") or not os.path.isdir(p["git_dir"]):
@@ -173,15 +272,7 @@ if not slug(name):
     out({"fehler": tr("Bitte einen Namen eintragen.")}, 1)
 if slug(name) in {slug(p.get("name", "")) for p in projekte.values()}:
     out({"fehler": tr("Ein Projekt „%s“ gibt es schon.") % name}, 1)
-if not os.path.isabs(ordner) or not os.path.isdir(ordner):
-    out({"fehler": tr("Ordner nicht gefunden: %s") % ordner}, 1)
-ordner = os.path.abspath(ordner)
-if os.path.dirname(ordner) == ordner or norm(ordner) == norm(os.path.expanduser("~")):
-    out({"fehler": tr("Bitte einen eigenen Projektordner wählen, kein ganzes Laufwerk.")}, 1)
-for p in projekte.values():
-    if p.get("ordner") and (norm(ordner) + os.sep).startswith(norm(p["ordner"]) + os.sep) or \
-            p.get("ordner") and (norm(p["ordner"]) + os.sep).startswith(norm(ordner) + os.sep):
-        out({"fehler": tr("Der Ordner überschneidet sich mit dem Projekt %s.") % p.get("name")}, 1)
+ordner = ordner_pruefen(ordner, projekte)
 
 eintrag = {"name": name, "tag": slug(name), "ordner": ordner}
 hinweise, hub = [], None
@@ -192,9 +283,7 @@ if a.sichern:
         if a.github and not hinweise:
             hub = zu_github(("git", "-C", ordner), slug(name))
 projekte[k] = eintrag
-with open(CFG + ".neu", "w", encoding="utf-8") as fh:
-    json.dump(cfg, fh, ensure_ascii=False, indent=2)
-os.replace(CFG + ".neu", CFG)
+schreibe(CFG, cfg, 2)
 res = {"projekt": k, **eintrag, "github": hub, "hinweise": hinweise}
 if a.baugruppe.strip():
     _, o, err = ruf(sys.executable, os.path.join(HERE, "plm_neu.py"), "--projekt", k, "--art", "CI", "--name", a.baugruppe.strip())

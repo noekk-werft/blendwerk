@@ -205,7 +205,7 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 | **Teil hinzufügen** | Teil oder Unterbaugruppe mit Menge und Einheit einhängen |
 | **Neues Teil** | Kaufteil oder Teil ohne Modell mit neuer Nummer anlegen |
 | **Neues Projekt** | Ordner mit Blender-Dateien aufnehmen, siehe [[#Neues Projekt aufnehmen]] |
-| **Projektordner** | Den Ordner eines Projekts im Explorer öffnen |
+| **Projektordner** | Den Ordner eines Projekts im Explorer öffnen. Ist er umgezogen: erst den ganzen Ordner im Explorer verschieben, dann hier **Projektordner ändern** wählen. Blendwerk prüft, ob die Blender-Dateien dort liegen, und passt die Verweise in den Notizen an |
 | **In Blender öffnen** | Die Blender-Datei der gewählten Baugruppe öffnen |
 | **Stückliste erstellen** | PDF und CSV |
 | **Handbuch** | Öffnet diese Anleitung. Als PDF gibt es sie in den Einstellungen unter **Blendwerk**. |

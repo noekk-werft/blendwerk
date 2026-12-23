@@ -5,7 +5,7 @@ import { inBlenderOeffnen, PropertiesModal } from "./properties";
 import { LinkModal } from "./link";
 import { PartPicker } from "./part-picker";
 import { openAssembly } from "./assembly";
-import { GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
+import { FolderModal, GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
 import { fm, linkName, tags, text } from "./util";
 
@@ -182,6 +182,7 @@ export class TreeView extends ItemView {
     const alle = this.s ? projekte(this.s.tools) : [], hier = this.ci && this.s ? projektVon(this.s.tools, text(this.fm(this.ci).teilenummer))?.kuerzel : "", menu = new Menu().setUseNativeMenu(false);
     for (const p of alle.sort((a, b) => Number(b.kuerzel === hier) - Number(a.kuerzel === hier) || a.name.localeCompare(b.name)))
       menu.addItem((i) => i.setTitle(`${p.name} (${p.kuerzel})`).setIcon("folder-open").onClick(() => ordnerOeffnen(p)));
+    if (alle.length) menu.addSeparator().addItem((i) => i.setTitle(tr("Projektordner ändern")).setIcon("folder-input").onClick(() => new FolderModal(this.app, this.s!, hier || "").open()));
     if (!alle.length) menu.addItem((i) => i.setTitle(tr("Noch kein Projekt angelegt")).setDisabled(true));
     menu.showAtMouseEvent(e);
   }

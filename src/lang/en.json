@@ -392,5 +392,15 @@
 "schon eingebaut": "already added",
 "ausgebaut": "taken out",
 "noch nicht eingebaut": "not used yet",
-"in {0}": "in {0}"
+"in {0}": "in {0}",
+"Verschoben? Im Strukturbaum: Projektordner, „Projektordner ändern“.": "Moved? In the structure tree: Project folder, \"Change project folder\".",
+"Projektordner ändern": "Change project folder",
+"Blendwerk verschiebt keine Dateien. Verschiebe zuerst den ganzen Ordner im Explorer und wähle ihn dann hier aus.": "Blendwerk does not move any files. First move the whole folder in Explorer, then select it here.",
+"Bisher: {0}": "Until now: {0}",
+"Neuer Ordner": "New folder",
+"Wo die Blender-Dateien des Projekts jetzt liegen": "Where the Blender files of the project are now",
+"Ordner übernehmen": "Use this folder",
+"Bitte den neuen Ordner auswählen.": "Please select the new folder.",
+"{0} liegt jetzt am neuen Ort": "{0} is now in the new place",
+"Verweise angepasst in Notizen: {0}": "Notes with updated links: {0}"
 }

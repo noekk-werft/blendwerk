@@ -22,7 +22,20 @@ export function ordnerOeffnen(p: Projekt) {
   if (fs.existsSync(p.ordner)) window.setTimeout(() => void shell().openPath(p.ordner).then(() => window.setTimeout(() => {  // erst muss das Menü zu sein
     if (activeDocument.hasFocus()) electron().remote.getCurrentWindow().blur();  // Explorer ist dahinter aufgegangen: das nächste Fenster nach vorn
   }, 800)), 100);
-  else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner), 8000);
+  else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner) + "\n" + tr("Verschoben? Im Strukturbaum: Projektordner, „Projektordner ändern“."), 10000);
+}
+
+/** Feld für einen Ordner mit Auswahlfenster */
+function ordnerFeld(c: HTMLElement, name: string, desc: string, gewaehlt: (o: string) => void) {
+  let feld: HTMLInputElement;
+  new Setting(c).setName(name).setDesc(desc)
+    .addText((t) => { feld = t.inputEl; t.setPlaceholder(tr("C:\\Projekte\\…")); t.inputEl.onchange = () => gewaehlt(t.getValue()); })
+    .addButton((b) => b.setButtonText(tr("Auswählen")).onClick(async () => {
+      try {
+        const r = await electron().remote.dialog.showOpenDialog({ title: tr("Projektordner wählen"), properties: ["openDirectory"] });
+        if (!r.canceled && r.filePaths[0]) { feld.value = r.filePaths[0]; gewaehlt(r.filePaths[0]); }
+      } catch { new Notice(tr("Das Auswahlfenster geht hier nicht auf. Bitte den Pfad aus dem Explorer einfügen.")); }
+    }));
 }
 
 /** Gesichert wird auf dem Rechner, aber nicht zu GitHub */
@@ -57,6 +70,32 @@ export class GithubModal extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+/** Issue 2: Der Projektordner liegt jetzt woanders. Geprüft und nachgezogen wird in tools/plm_projekt.py. */
+export class FolderModal extends Modal {
+  private ziel = "";
+  constructor(app: App, private s: BomSettings, private kuerzel: string) { super(app); }
+  onOpen() {
+    const c = this.contentEl, alle = projekte(this.s.tools); c.createEl("h3", { text: tr("Projektordner ändern") });
+    c.createEl("p", { cls: "setting-item-description", text: tr("Blendwerk verschiebt keine Dateien. Verschiebe zuerst den ganzen Ordner im Explorer und wähle ihn dann hier aus.") });
+    const wahl = new Setting(c).setName(tr("Projekt")), zeige = () => wahl.setDesc(tr("Bisher: {0}", alle.find((p) => p.kuerzel === this.kuerzel)?.ordner ?? ""));
+    if (!alle.some((p) => p.kuerzel === this.kuerzel)) this.kuerzel = alle[0]?.kuerzel ?? "";
+    wahl.addDropdown((d) => { for (const p of alle) d.addOption(p.kuerzel, `${p.name} (${p.kuerzel})`); d.setValue(this.kuerzel).onChange((v) => { this.kuerzel = v; zeige(); }); }); zeige();
+    ordnerFeld(c, tr("Neuer Ordner"), tr("Wo die Blender-Dateien des Projekts jetzt liegen"), (o) => (this.ziel = o.trim().replace(/^"|"$/g, "")));
+    const meldung = c.createEl("p", { cls: "mod-warning" });
+    new Setting(c).addButton((b) => b.setButtonText(tr("Ordner übernehmen")).setCta().onClick(async () => {
+      if (!this.ziel) { meldung.setText(tr("Bitte den neuen Ordner auswählen.")); return; }
+      meldung.setText(""); b.setDisabled(true).setButtonText(tr("Wird geprüft …"));
+      const r = await rufProjekt<{ name: string; ordner: string; notizen: number; hinweise?: string[] }>(this.s, ["--umzug", this.kuerzel, "--ordner", this.ziel]);
+      if (r.fehler) { b.setDisabled(false).setButtonText(tr("Ordner übernehmen")); meldung.setText(r.fehler); return; }
+      c.empty(); c.createEl("h3", { text: tr("{0} liegt jetzt am neuen Ort", r.name) }); c.createEl("p", { text: r.ordner });
+      c.createEl("p", { text: tr("Verweise angepasst in Notizen: {0}", r.notizen) });
+      for (const h of r.hinweise ?? []) c.createEl("p", { cls: "mod-warning", text: h });
+      new Setting(c).addButton((x) => x.setButtonText(tr("Schließen")).setCta().onClick(() => this.close()));
+    })).addButton((b) => b.setButtonText(tr("Abbrechen")).onClick(() => this.close()));
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 const kuerzelAus = (name: string) => name.toUpperCase().replace(/Ä/g, "A").replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/[^A-Z]/g, "").slice(0, 2);
 
 /** PLM-29: Neues Projekt aufnehmen, ohne PowerShell. Die Arbeit macht tools/plm_projekt.py. */
@@ -71,15 +110,7 @@ export class NewProjectModal extends Modal {
 
   onOpen() {
     const c = this.contentEl; c.createEl("h3", { text: tr("Neues Projekt") });
-    let ordnerFeld: HTMLInputElement;
-    new Setting(c).setName(tr("Ordner")).setDesc(tr("Wo die Blender-Dateien des Projekts liegen"))
-      .addText((t) => { ordnerFeld = t.inputEl; t.setPlaceholder(tr("C:\\Projekte\\…")); t.inputEl.onchange = () => this.ordnerGewaehlt(t.getValue()); })
-      .addButton((b) => b.setButtonText(tr("Auswählen")).onClick(async () => {
-        try {
-          const r = await electron().remote.dialog.showOpenDialog({ title: tr("Projektordner wählen"), properties: ["openDirectory"] });
-          if (!r.canceled && r.filePaths[0]) { ordnerFeld.value = r.filePaths[0]; void this.ordnerGewaehlt(r.filePaths[0]); }
-        } catch { new Notice(tr("Das Auswahlfenster geht hier nicht auf. Bitte den Pfad aus dem Explorer einfügen.")); }
-      }));
+    ordnerFeld(c, tr("Ordner"), tr("Wo die Blender-Dateien des Projekts liegen"), (o) => void this.ordnerGewaehlt(o));
     this.inhalt = c.createDiv();
     new Setting(c).setName("Name").addText((t) => { this.nameFeld = t.inputEl; t.onChange((v) => this.setzeName(v)); });
     this.beispiel = new Setting(c).setName(tr("Kürzel")).addText((t) => { this.kuerzelFeld = t.inputEl; t.inputEl.maxLength = 4; t.onChange((v) => { this.kuerzelEigen = !!v; this.kuerzel = v.toUpperCase(); this.zeigeBeispiel(); }); });

@@ -208,7 +208,7 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 | **Add part** | Add a part or subassembly with quantity and unit |
 | **New part** | Create a purchased part or a part without a model with a new number |
 | **New project** | Add a folder with Blender files, see [[#Adding a project]] |
-| **Project folder** | Open the folder of a project in the file explorer |
+| **Project folder** | Open the folder of a project in the file explorer. If it has moved: first move the whole folder in Explorer, then choose **Change project folder** here. Blendwerk checks that the Blender files are there and updates the links in the notes |
 | **Open in Blender** | Open the Blender file of the selected assembly |
 | **Create parts list** | PDF and CSV |
 | **Handbook** | Opens these instructions. The settings under **Blendwerk** offer them as a PDF. |

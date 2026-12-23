@@ -223,5 +223,13 @@
 "Dieses Projekt hat noch keine Sicherung auf diesem Rechner.": "This project has no backup on this computer yet.",
 "---\ntags: [plm-lo]\nci: \"[[%s]]\"\nds: \"[[%s]]\"\nmenge: 1\neinheit: Stück\nrevision: %s\nstatus: aktiv\nhinweis: \"\"\n---\n\n# %s\n\n[[%s]] enthält [[%s]]. Angelegt am %s beim Vergeben der Teilenummer in Blender.\n": "---\ntags: [plm-lo]\nci: \"[[%s]]\"\nds: \"[[%s]]\"\nmenge: 1\neinheit: Stück\nrevision: %s\nstatus: aktiv\nhinweis: \"\"\n---\n\n# %s\n\n[[%s]] contains [[%s]]. Created on %s when assigning the part number in Blender.\n",
 "Baugruppe %s nicht gefunden": "Assembly %s not found",
-"Nicht eingehängt: %s": "Not added to the assembly: %s"
+"Nicht eingehängt: %s": "Not added to the assembly: %s",
+"Projekt %s nicht gefunden.": "Project %s not found.",
+"Das ist schon der Ordner dieses Projekts.": "This is already the folder of this project.",
+"%s ist noch in Blender offen. Bitte dort speichern und schließen.": "%s is still open in Blender. Please save and close it there.",
+"Im neuen Ordner fehlt: %s. Bitte erst den ganzen Projektordner dorthin verschieben.": "Missing in the new folder: %s. Please move the whole project folder there first.",
+"Im neuen Ordner liegt keine Blender-Datei.": "There is no Blender file in the new folder.",
+"Der neue Ordner gehört schon zu einer anderen Git-Sicherung.": "The new folder already belongs to another Git backup.",
+"Der Git-Speicher ist nicht erreichbar: %s": "The Git storage cannot be reached: %s",
+"Notiz nicht angepasst: %s": "Note not updated: %s"
 }
