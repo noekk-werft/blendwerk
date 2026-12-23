@@ -22,7 +22,7 @@ export function ordnerOeffnen(p: Projekt) {
   if (fs.existsSync(p.ordner)) window.setTimeout(() => void shell().openPath(p.ordner).then(() => window.setTimeout(() => {  // erst muss das Menü zu sein
     if (activeDocument.hasFocus()) electron().remote.getCurrentWindow().blur();  // Explorer ist dahinter aufgegangen: das nächste Fenster nach vorn
   }, 800)), 100);
-  else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner) + "\n" + tr("Verschoben? Im Strukturbaum: Projektordner, „Projektordner ändern“."), 10000);
+  else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner) + "\n" + tr("Verschoben? Im Strukturbaum: Mehr, Projektordner, „Projektordner ändern“."), 10000);
 }
 
 /** Feld für einen Ordner mit Auswahlfenster */

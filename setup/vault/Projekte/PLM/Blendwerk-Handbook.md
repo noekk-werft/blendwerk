@@ -91,7 +91,7 @@ If you have several versions of Blender, the extension is enabled only in the on
 
 ## Adding a project
 
-1. Click **New project** in the structure tree.
+1. Click **More**, **New project** in the structure tree.
 2. Click **Browse** and choose the folder with the Blender files. The window suggests a name and a short code, and you can change both. The short code comes first in every part number and stays fixed.
 3. Untick subfolders that should not be backed up, for example private photos.
 4. Click **Create project**. The project can then be selected in Blender as well.
@@ -117,12 +117,12 @@ If you have several versions of Blender, the extension is enabled only in the on
 The whole way once, using a lamp made of a foot and a shade that will later stand on a desk. The sections after this one explain each step in detail.
 
 1. **Create a folder.** Every thing gets its own folder with its Blender file, here "Lamp".
-2. **Create the project.** In Obsidian, click **New project** in the structure tree, choose the folder and click **Create project**. The assembly "Lamp" is created along with it.
+2. **Create the project.** In Obsidian, click **More**, **New project** in the structure tree, choose the folder and click **Create project**. The assembly "Lamp" is created along with it.
 3. **Open the file.** Select the assembly "Lamp" in the structure tree and click **Open in Blender**.
 4. **Number the parts.** In Blender, select the foot, press `N` and click **Assign part number** in the tab **Blendwerk**. Enter "Lamp foot" as the name; the lamp is already selected under **Add to**. Do the same with the shade.
 5. **Save.** The sync runs by itself. After a few seconds both parts are in Obsidian with dimensions and preview.
 6. **Have a look.** Click **3D view** in the structure tree. If something has changed since last time, a message with the button **Regenerate** appears at the top.
-7. **Add purchased parts.** Cable and screws are added with **New part** in the structure tree.
+7. **Add purchased parts.** Cable and screws are added with **More**, **New part** in the structure tree.
 8. **Put it together.** The desk is a project of its own. Select it, click **Add part** and choose the lamp. Enter its location and click **Regenerate** in the 3D view.
 
 > [!tip] Where does a part get its number?
@@ -134,7 +134,7 @@ The whole way once, using a lamp made of a foot and a shade that will later stan
 2. In the sidebar (key `N`) open the tab **Blendwerk** and click **Assign part number**.
 3. Enter the name and choose the assembly under **Add to**. The project is already selected if the file is in its folder. The note in Obsidian is created automatically, and the part is in the structure tree right away.
 4. Save again. The sync adds dimensions, volume, preview and the location in the assembly.
-5. Fill in `material` in the note of the part, for example `PETG`. The next sync adds the weight.
+5. In the structure tree, right-click **Change properties** and choose the material, for example `PETG`. The next sync adds the weight.
 
 With **Do not add yet** the part stays loose. The structure tree then shows it under **Not in any assembly yet** with a button to add it.
 
@@ -142,7 +142,7 @@ With **Do not add yet** the part stays loose. The structure tree then shows it u
 
 Pump, hose, screws: parts without a Blender model are created in the structure tree.
 
-1. Choose the assembly and click **New part**.
+1. Choose the assembly and click **More**, **New part**.
 2. Enter the name and, if you like, manufacturer, supplier, order number and price. For goods sold by length set **Price is per** to metre.
 3. **Create** assigns the next part number and creates the note. The window then asks for quantity and unit and puts the part into the assembly.
 
@@ -204,17 +204,23 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 | Button | Effect |
 |---|---|
 | **Depth** | Down to which level the tree is expanded |
-| **Current note** | Jumps to the assembly whose note is open |
 | **Add part** | Add a part or subassembly with quantity and unit |
+| **Open in Blender** | Open the Blender file of the selected assembly |
+| **3D view** | The whole assembly in 3D |
+| **Parts list** | PDF and CSV |
+
+**More** contains what you need less often:
+
+| Entry | Effect |
+|---|---|
 | **New part** | Create a purchased part or a part without a model with a new number |
 | **New project** | Add a folder with Blender files, see [[#Adding a project]] |
-| **Project folder** | Open the folder of a project in the file explorer. If it has moved: first move the whole folder in Explorer, then choose **Change project folder** here. Blendwerk checks that the Blender files are there and updates the links in the notes |
-| **Open in Blender** | Open the Blender file of the selected assembly |
-| **Create parts list** | PDF and CSV |
-| **Handbook** | Opens these instructions. The settings under **Blendwerk** offer them as a PDF. |
-| **3D view** | The whole assembly in 3D |
 | **Freeze baseline** | Keep the current state |
 | **Compare baselines** | Put two baselines side by side |
+| **Project folder** | Open the folder of a project in the file explorer. If it has moved: first move the whole folder in Explorer, then choose **Change project folder** here. Blendwerk checks that the Blender files are there and updates the links in the notes |
+| **Show assembly of the open note** | Jumps to the assembly whose note is open |
+| **Show undecided parts** | Show or hide parts that are noted but not settled yet |
+| **Handbook** | Opens these instructions. The settings under **Blendwerk** offer them as a PDF. |
 
 Below the tree you see **Not in any assembly yet** if the project has loose parts. **Add** puts them into the selected assembly.
 
@@ -250,14 +256,14 @@ Click a name or the model to select a part, double-click the name to open its no
 | Button | Effect |
 |---|---|
 | **Show all**, **Selection only** | Show and hide parts |
-| **Iso**, **Front**, **Back**, **Left**, **Right**, **Top**, **Fit** | Direction and framing |
+| **View**, **Fit** | Direction (iso, front, top and so on) and framing |
 | **Explode** | Pull the parts apart: automatically in the direction each part comes out, upwards or radially |
-| **Check clashes** | Overlaps and smallest clearances of the visible parts |
-| **Add marker** | Text marker at a point of the model |
-| **Save view** | Put the picture with its markers into a note |
 | **Add dimension** | Your own dimensions for the drawing, see [[#Adding dimensions]] |
 | **Drawing** | Drawing as a PDF |
 | **Regenerate** | Fetch the models from Blender again |
+| **More**, **Check clashes** | Overlaps and smallest clearances of the visible parts |
+| **More**, **Add marker** | Text marker at a point of the model |
+| **More**, **Save view** | Put the picture with its markers into a note |
 
 > [!important] After changes in Blender
 > The 3D view shows the models as they were last generated. If they no longer match the notes or the Blender files, a message appears at the top. Click **Regenerate** first, then check or draw.
@@ -293,16 +299,16 @@ The layout follows the German DIN standards, but it has not been checked against
 
 ## Parts list
 
-**Create parts list** puts an A4 sheet with border and title block into `Stücklisten`. You can then open and print it, create an e-mail draft in Outlook or open the CSV. Nothing is sent by itself.
+**Parts list** in the structure tree puts an A4 sheet with border and title block into `Stücklisten`. You can then open and print it, create an e-mail draft in Outlook or open the CSV. Nothing is sent by itself.
 
 - When printing, choose the scale **Actual size**.
 - The weight applies to a solid part. Only the slicer knows the infill.
-- Blendwerk calculates the material price of printed parts once the price per kilogram is in the settings under **Blendwerk**, **Material prices**. A price of its own in the note of a part takes precedence.
+- Blendwerk calculates the material price of printed parts once the price per kilogram is in the settings under **Blendwerk**, **Materials**. You add further materials there too. A price of its own in the note of a part takes precedence.
 - If a price or weight is missing, the line below the table says how many items are known.
 
 ## Freezing and comparing baselines
 
-**Freeze baseline** records which parts belong to the assembly in which revision, for example before a print. With the check boxes you include undecided parts or leave some out. This is how variants of the same assembly are made.
+**More**, **Freeze baseline** records which parts belong to the assembly in which revision, for example before a print. With the check boxes you include undecided parts or leave some out. This is how variants of the same assembly are made.
 
 **Compare baselines** shows the differences and saves an Excel file next to them:
 
@@ -331,7 +337,7 @@ Open it with the cube icon in the ribbon on the left, then choose file A and B. 
 | A copy from Blender is missing | The first one is not part of the assembly yet, or you did not click **Regenerate** after saving |
 | Your own dimension is missing on the drawing | The part has changed, no view shows the dimension at full length, or the switch **Own dimensions** is off |
 | The PDF is not created | The file is still open in another program |
-| The weight is missing | `material` is empty or its density is not in the configuration |
+| The weight is missing | The material is missing or is not in the settings under **Blendwerk**, **Materials** |
 | A message says the Blendwerk scripts are missing | Start the installation again |
 | The tab **Blendwerk** is missing in Blender | See [[#Connecting Blender]] |
 | **new location** does not disappear | Not applied in Blender yet, or not saved afterwards |
@@ -346,4 +352,4 @@ Open it with the cube icon in the ribbon on the left, then choose file A and B. 
 | Backup on the computer | Folder `repos` next to the scripts. Do not delete it when tidying up, all old versions are in there. |
 | Backup on the internet | GitHub, one private repository `plm-…` per project |
 
-Names in the title block and densities of the materials are in `plm_config.json` under `schriftfeld` and `dichten`.
+The names in the title block are in `plm_config.json` under `schriftfeld`.

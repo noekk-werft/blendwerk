@@ -88,7 +88,7 @@ Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten ein
 
 ## Neues Projekt aufnehmen
 
-1. Im Strukturbaum **Neues Projekt** anklicken.
+1. Im Strukturbaum **Mehr**, **Neues Projekt** anklicken.
 2. **Auswählen** anklicken und den Ordner mit den Blender-Dateien wählen. Name und Kürzel schlägt das Fenster selbst vor, beides kannst Du ändern. Das Kürzel steht später vorn in jeder Teilenummer und bleibt fest.
 3. Unterordner abwählen, die nicht gesichert werden sollen, zum Beispiel private Fotos.
 4. **Projekt anlegen**. Das Projekt steht danach auch in Blender zur Auswahl.
@@ -114,12 +114,12 @@ Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten ein
 Einmal der ganze Weg am Beispiel einer Lampe aus Fuß und Schirm, die später auf einem Schreibtisch steht. Die Einzelheiten zu jedem Schritt stehen in den Abschnitten danach.
 
 1. **Ordner anlegen.** Jedes Ding bekommt einen eigenen Ordner mit seiner Blender-Datei, hier „Lampe“.
-2. **Projekt anlegen.** In Obsidian im Strukturbaum **Neues Projekt** anklicken, den Ordner wählen und auf **Projekt anlegen** klicken. Die Baugruppe „Lampe“ entsteht gleich mit.
+2. **Projekt anlegen.** In Obsidian im Strukturbaum **Mehr**, **Neues Projekt** anklicken, den Ordner wählen und auf **Projekt anlegen** klicken. Die Baugruppe „Lampe“ entsteht gleich mit.
 3. **Datei öffnen.** Im Strukturbaum die Baugruppe „Lampe“ wählen und **In Blender öffnen** anklicken.
 4. **Teile nummerieren.** In Blender den Fuß auswählen, Taste `N` drücken und im Reiter **Blendwerk** auf **Teilenummer vergeben** klicken. Als Benennung „Lampe Fuß“ eintragen, unter **Einhängen in** steht schon die Lampe. Dasselbe mit dem Schirm.
 5. **Speichern.** Der Abgleich läuft von selbst. Nach ein paar Sekunden stehen beide Teile mit Maßen und Vorschaubild in Obsidian.
 6. **Ansehen.** Im Strukturbaum **3D-Ansicht** anklicken. Hat sich seit dem letzten Mal etwas geändert, steht oben ein Hinweis mit dem Knopf **Neu erzeugen**.
-7. **Kaufteile ergänzen.** Kabel und Schrauben kommen im Strukturbaum über **Neues Teil** dazu.
+7. **Kaufteile ergänzen.** Kabel und Schrauben kommen im Strukturbaum über **Mehr**, **Neues Teil** dazu.
 8. **Zusammenstecken.** Beim Schreibtisch, der ein eigenes Projekt ist, **Teil hinzufügen** anklicken und die Lampe wählen. Als Einbaulage einen Ort eintragen und in der 3D-Ansicht **Neu erzeugen** anklicken.
 
 > [!tip] Wo bekommt ein Teil seine Nummer?
@@ -131,7 +131,7 @@ Einmal der ganze Weg am Beispiel einer Lampe aus Fuß und Schirm, die später au
 2. In der Seitenleiste (Taste `N`) den Reiter **Blendwerk** öffnen und **Teilenummer vergeben** anklicken.
 3. Benennung eintragen und unter **Einhängen in** die Baugruppe wählen. Das Projekt ist schon richtig vorgewählt, wenn die Datei in seinem Ordner liegt. Die Notiz in Obsidian entsteht dabei automatisch, und das Teil steht gleich im Strukturbaum.
 4. Noch einmal speichern. Der Abgleich ergänzt Maße, Volumen, Vorschaubild und die Lage in der Baugruppe.
-5. In der Teil-Notiz `material` eintragen, zum Beispiel `PETG`. Beim nächsten Abgleich kommt das Gewicht dazu.
+5. Im Strukturbaum mit Rechtsklick **Eigenschaften ändern** und den Werkstoff wählen, zum Beispiel `PETG`. Beim nächsten Abgleich kommt das Gewicht dazu.
 
 Mit **Noch nicht einhängen** bleibt das Teil lose. Der Strukturbaum zeigt es dann unter **Noch in keiner Baugruppe** mit einem Knopf zum Einhängen.
 
@@ -139,7 +139,7 @@ Mit **Noch nicht einhängen** bleibt das Teil lose. Der Strukturbaum zeigt es da
 
 Pumpe, Schlauch, Schrauben: Teile ohne Blender-Modell legst Du im Strukturbaum an.
 
-1. Baugruppe wählen und **Neues Teil** anklicken.
+1. Baugruppe wählen und **Mehr**, **Neues Teil** anklicken.
 2. Benennung eintragen, dazu nach Bedarf Hersteller, Lieferant, Artikelnummer und Preis. Bei Meterware **Preis gilt je** auf Meter stellen.
 3. **Anlegen** vergibt die nächste Teilenummer und legt die Notiz an. Danach fragt das Fenster Menge und Einheit ab und hängt das Teil in die Baugruppe.
 
@@ -201,17 +201,23 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 | Knopf | Wirkung |
 |---|---|
 | **Tiefe** | Bis zu welcher Ebene aufgeklappt wird |
-| **Aktuelle Notiz** | Springt zur Baugruppe, deren Notiz gerade offen ist |
 | **Teil hinzufügen** | Teil oder Unterbaugruppe mit Menge und Einheit einhängen |
+| **In Blender öffnen** | Die Blender-Datei der gewählten Baugruppe öffnen |
+| **3D-Ansicht** | Die ganze Baugruppe in 3D |
+| **Stückliste** | PDF und CSV |
+
+Unter **Mehr** steht, was man seltener braucht:
+
+| Eintrag | Wirkung |
+|---|---|
 | **Neues Teil** | Kaufteil oder Teil ohne Modell mit neuer Nummer anlegen |
 | **Neues Projekt** | Ordner mit Blender-Dateien aufnehmen, siehe [[#Neues Projekt aufnehmen]] |
-| **Projektordner** | Den Ordner eines Projekts im Explorer öffnen. Ist er umgezogen: erst den ganzen Ordner im Explorer verschieben, dann hier **Projektordner ändern** wählen. Blendwerk prüft, ob die Blender-Dateien dort liegen, und passt die Verweise in den Notizen an |
-| **In Blender öffnen** | Die Blender-Datei der gewählten Baugruppe öffnen |
-| **Stückliste erstellen** | PDF und CSV |
-| **Handbuch** | Öffnet diese Anleitung. Als PDF gibt es sie in den Einstellungen unter **Blendwerk**. |
-| **3D-Ansicht** | Die ganze Baugruppe in 3D |
 | **Stand einfrieren** | Den jetzigen Stand festhalten |
 | **Stände vergleichen** | Zwei Stände gegenüberstellen |
+| **Projektordner** | Den Ordner eines Projekts im Explorer öffnen. Ist er umgezogen: erst den ganzen Ordner im Explorer verschieben, dann hier **Projektordner ändern** wählen. Blendwerk prüft, ob die Blender-Dateien dort liegen, und passt die Verweise in den Notizen an |
+| **Baugruppe der offenen Notiz zeigen** | Springt zur Baugruppe, deren Notiz gerade offen ist |
+| **Offene Zuordnungen zeigen** | Vorgemerkte, noch nicht entschiedene Teile ein- und ausblenden |
+| **Handbuch** | Öffnet diese Anleitung. Als PDF gibt es sie in den Einstellungen unter **Blendwerk**. |
 
 Unter dem Baum steht **Noch in keiner Baugruppe**, wenn es im Projekt lose Teile gibt. **Einhängen** ordnet sie der gewählten Baugruppe zu.
 
@@ -247,14 +253,14 @@ Klick auf einen Namen oder ins Bild wählt ein Teil aus, Doppelklick auf den Nam
 | Knopf | Wirkung |
 |---|---|
 | **Alles zeigen**, **Nur Auswahl** | Teile ein- und ausblenden |
-| **Iso**, **Vorne**, **Hinten**, **Links**, **Rechts**, **Oben**, **Einpassen** | Blickrichtung und Bildausschnitt |
+| **Blick**, **Einpassen** | Blickrichtung (Iso, Vorne, Oben und so weiter) und Bildausschnitt |
 | **Explosion** | Teile auseinanderziehen: automatisch in die Richtung, in die sich jedes Teil herausziehen lässt, nach oben oder radial |
-| **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile |
-| **Marke setzen** | Textmarke an einer Stelle im Modell |
-| **Ansicht speichern** | Bild samt Marken in eine Notiz übernehmen |
 | **Maß setzen** | Eigene Maße für die Zeichnung, siehe [[#Maße setzen]] |
 | **Zeichnung (DIN)** | Zeichnung als PDF |
 | **Neu erzeugen** | Modelle neu aus Blender holen |
+| **Mehr**, **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile |
+| **Mehr**, **Marke setzen** | Textmarke an einer Stelle im Modell |
+| **Mehr**, **Ansicht speichern** | Bild samt Marken in eine Notiz übernehmen |
 
 > [!important] Nach Änderungen in Blender
 > Die 3D-Ansicht zeigt den zuletzt erzeugten Stand. Passt er nicht mehr zu den Notizen oder den Blender-Dateien, steht oben ein Hinweis. Dann erst **Neu erzeugen** anklicken, danach prüfen oder zeichnen.
@@ -290,16 +296,16 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 
 ## Stückliste
 
-**Stückliste erstellen** legt ein A4-Blatt mit Rahmen und Schriftfeld in `Stücklisten` ab. Danach kannst Du es öffnen und drucken, einen Mail-Entwurf in Outlook anlegen oder die CSV öffnen. Verschickt wird nichts von selbst.
+**Stückliste** im Strukturbaum legt ein A4-Blatt mit Rahmen und Schriftfeld in `Stücklisten` ab. Danach kannst Du es öffnen und drucken, einen Mail-Entwurf in Outlook anlegen oder die CSV öffnen. Verschickt wird nichts von selbst.
 
 - Beim Drucken die Skalierung **Tatsächliche Größe** wählen.
 - Das Gewicht gilt für ein voll gedrucktes Teil. Die Füllung kennt nur der Slicer.
-- Den Materialpreis der Druckteile rechnet Blendwerk selbst, sobald in den Einstellungen unter **Blendwerk**, **Materialpreise** der Preis je Kilogramm steht. Ein eigener Preis in der Teil-Notiz geht vor.
+- Den Materialpreis der Druckteile rechnet Blendwerk selbst, sobald in den Einstellungen unter **Blendwerk**, **Materialien** der Preis je Kilogramm steht. Dort legst Du auch weitere Materialien an. Ein eigener Preis in der Teil-Notiz geht vor.
 - Fehlt ein Preis oder Gewicht, steht unter der Tabelle, wie viele Positionen bekannt sind.
 
 ## Stände einfrieren und vergleichen
 
-**Stand einfrieren** hält fest, welche Teile in welcher Revision zur Baugruppe gehören, zum Beispiel vor einem Druck. Über die Haken nimmst Du offene Teile auf oder lässt welche weg. So entstehen Varianten derselben Baugruppe.
+**Mehr**, **Stand einfrieren** hält fest, welche Teile in welcher Revision zur Baugruppe gehören, zum Beispiel vor einem Druck. Über die Haken nimmst Du offene Teile auf oder lässt welche weg. So entstehen Varianten derselben Baugruppe.
 
 **Stände vergleichen** zeigt die Unterschiede und legt eine Excel-Datei daneben:
 
@@ -328,7 +334,7 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 | Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |
 | Eigenes Maß fehlt auf der Zeichnung | Teil hat sich geändert, Maß ist in keiner Ansicht unverkürzt, oder der Schalter **Eigene Maße** ist aus |
 | PDF wird nicht erzeugt | Die Datei ist noch in einem anderen Programm offen |
-| Gewicht fehlt | `material` ist leer oder die Dichte steht nicht in der Konfiguration |
+| Gewicht fehlt | Der Werkstoff fehlt oder steht nicht in den Einstellungen unter **Blendwerk**, **Materialien** |
 | Meldung, dass die Blendwerk-Skripte fehlen | Die Installation noch einmal starten |
 | Reiter **Blendwerk** fehlt in Blender | Siehe [[#Blender anbinden]] |
 | **neue Lage** verschwindet nicht | In Blender noch nicht übernommen oder danach nicht gespeichert |
@@ -343,4 +349,4 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 | Sicherung auf dem Rechner | Ordner `repos` neben den Skripten. Beim Aufräumen nicht löschen, dort liegen alle alten Stände. |
 | Sicherung im Internet | GitHub, je Projekt ein privates Repository `plm-…` |
 
-Namen im Schriftfeld und Materialdichten stehen in `plm_config.json` unter `schriftfeld` und `dichten`.
+Die Namen im Schriftfeld stehen in `plm_config.json` unter `schriftfeld`.

@@ -1,4 +1,4 @@
-import { App, debounce, ItemView, Notice, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
+import { App, debounce, ItemView, Menu, Notice, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
 import * as fs from "fs";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -51,7 +51,11 @@ export class AssemblyView extends ItemView {
     const bar = root.createDiv("plm-nav-bar");
     bar.createEl("button", { text: tr("Alles zeigen") }).onclick = () => this.alle(true);
     bar.createEl("button", { text: tr("Nur Auswahl"), attr: { title: tr("Alle anderen Teile ausblenden") } }).onclick = () => this.isolieren();
-    for (const [n, d] of ANSICHTEN) bar.createEl("button", { text: n }).onclick = () => this.einpassen(new THREE.Vector3(...d));
+    bar.createEl("button", { text: tr("Blick") + " ▾", attr: { title: tr("Blickrichtung wählen. Das geht auch mit dem Achsenkreuz unten rechts.") } }).onclick = (e) => {
+      const menu = new Menu().setUseNativeMenu(false);
+      for (const [n, d] of ANSICHTEN) menu.addItem((i) => i.setTitle(n).onClick(() => this.einpassen(new THREE.Vector3(...d))));
+      menu.showAtMouseEvent(e);
+    };
     bar.createEl("button", { text: tr("Einpassen"), attr: { title: tr("Sichtbare Teile ins Bild holen, Blickrichtung bleibt") } }).onclick = () => this.einpassen();
     // PLM-16: Explosionsansicht
     const ex = bar.createSpan("plm-nav-group"); ex.createSpan({ text: tr("Explosion") });
@@ -60,19 +64,13 @@ export class AssemblyView extends ItemView {
     const art = ex.createEl("select");
     art.createEl("option", { value: "stecken", text: tr("Automatisch (Steckrichtung)") }); art.createEl("option", { value: "montage", text: tr("Montage (nach oben)") }); art.createEl("option", { value: "radial", text: tr("Radial (von der Mitte)") });
     art.onchange = () => { this.explArt = art.value as ExplosionsArt; this.explodieren(); };
-    const kb = bar.createEl("button", { text: tr("Kollision prüfen"), attr: { title: tr("Sichtbare Teile paarweise prüfen: Überschneidung, Einschluss, kleinster Abstand") } });
-    kb.onclick = () => this.kollision();
-    const bis = bar.createEl("input", { type: "number", attr: { min: "0", step: "0.5", value: String(this.bisMm), title: tr("Abstände bis zu diesem Wert (mm) anzeigen") } });
-    bis.addClass("plm-nav-scale"); bis.onchange = () => (this.bisMm = Math.max(0, parseFloat(bis.value) || 0));
-    bar.createSpan({ text: "mm" });
-    this.markBtn = bar.createEl("button", { text: tr("Marke setzen"), attr: { title: tr("Auf das Modell klicken und einen Text eingeben (z. B. „hier Wand zu dünn“)") } });
-    this.markBtn.onclick = () => { if (this.masse.an) void this.massModus(false); this.markieren = !this.markieren; this.markBtn.toggleClass("mod-cta", this.markieren); this.renderer.domElement.style.cursor = this.markieren ? "crosshair" : ""; };
-    bar.createEl("button", { text: tr("Marken löschen") }).onclick = () => this.marken.leeren();
-    bar.createEl("button", { text: tr("Ansicht speichern"), attr: { title: tr("Aktuelles Bild mit Marken in eine Teil- oder Baugruppen-Notiz übernehmen") } }).onclick = () => this.ansichtSpeichern();
+    this.markBtn = bar.createEl("button", { text: tr("Marken setzen beenden"), cls: "mod-cta" }); this.markBtn.hide();
+    this.markBtn.onclick = () => this.markenModus(false);
     this.massBtn = bar.createEl("button", { text: tr("Maß setzen"), attr: { title: tr("Ecken oder runde Kanten anklicken: Abstand, Durchmesser, Lochabstand. Die Maße erscheinen in der Dreitafelprojektion.") } });
     this.massBtn.onclick = () => this.massModus(!this.masse.an);
     bar.createEl("button", { text: tr("Zeichnung (DIN)"), attr: { title: tr("Explosionszeichnung mit Stückliste oder Dreitafelprojektion eines Teils als PDF, mit Rahmen und Schriftfeld") } }).onclick = () => this.zeichnung();
     bar.createEl("button", { text: tr("Neu erzeugen"), attr: { title: tr("Teile neu aus den Blender-Dateien exportieren (dauert etwas)") } }).onclick = () => this.erzeugen();
+    bar.createEl("button", { text: tr("Mehr") + " ▾", attr: { title: tr("Kollision prüfen, Marken, Ansicht speichern") } }).onclick = (e) => this.mehr(e);
     this.info = bar.createSpan({ cls: "plm-assy-info" });
     this.hinweis = root.createDiv("plm-assy-hinweis"); this.hinweis.hide();
     const spaeter = debounce(() => this.pruefeStand(), 600);
@@ -111,6 +109,21 @@ export class AssemblyView extends ItemView {
     this.liste.setText(tr("Baugruppe im Strukturbaum wählen und dort „3D-Ansicht“ klicken."));
   }
 
+  /** Seltener gebraucht, damit die Leiste kurz bleibt */
+  mehr(e: MouseEvent) {
+    const menu = new Menu().setUseNativeMenu(false), punkt = (name: string, bild: string, tu: () => void) => menu.addItem((i) => i.setTitle(name).setIcon(bild).onClick(tu));
+    punkt(tr("Kollision prüfen"), "scan-search", () => this.kollision());
+    menu.addSeparator();
+    punkt(tr("Marke setzen"), "map-pin", () => { this.markenModus(true); new Notice(tr("Auf das Modell klicken und einen Text eingeben (z. B. „hier Wand zu dünn“)")); });
+    if (this.marken.liste.length) punkt(tr("Marken löschen"), "eraser", () => this.marken.leeren());
+    punkt(tr("Ansicht speichern"), "image", () => this.ansichtSpeichern());
+    menu.showAtMouseEvent(e);
+  }
+  markenModus(an: boolean) {
+    if (an && this.masse.an) void this.massModus(false);
+    this.markieren = an; this.markBtn.toggle(an); this.renderer.domElement.style.cursor = an ? "crosshair" : "";
+  }
+
   zeichnen() {
     const w = this.bild.clientWidth, h = this.bild.clientHeight;
     this.renderer.setViewport(0, 0, w, h); this.renderer.clear(); this.renderer.render(this.scene, this.camera);
@@ -143,7 +156,7 @@ export class AssemblyView extends ItemView {
 
   async massModus(an: boolean) {
     if (an && !this.daten) { new Notice(tr("Erst eine Baugruppe laden.")); return; }
-    if (an && this.markieren) this.markBtn.click();
+    if (an && this.markieren) this.markenModus(false);
     if (an && this.explosion) { this.explosion = 0; this.explRegler.value = "0"; this.explodieren(); new Notice(tr("Explosion zurückgesetzt, gemessen wird in Einbaulage.")); }
     this.masse.an = an; this.masse.start = null; this.masse.gruppe.visible = an; this.massHinweis = tr("Ecke oder runde Kante anklicken.");
     this.massBtn.toggleClass("mod-cta", an); this.renderer.domElement.style.cursor = an ? "crosshair" : ""; this.massFeld.toggle(an);
@@ -337,6 +350,8 @@ export class AssemblyView extends ItemView {
       const kopf = this.koll.createDiv("plm-assy-koll-kopf");
       kopf.createSpan({ text: tr("Raumanalyse: {0} Teile, {1} Befund(e), {2} s", teile.length, res.length, ((performance.now() - t0) / 1000).toFixed(1).replace(".", KOMMA)) });
       kopf.createEl("a", { text: tr("schließen"), cls: "plm-assy-koll-zu" }).onclick = () => { this.koll.hide(); this.setzeMarke(null); this.waehle(null); };
+      const zeile = this.koll.createEl("label", { cls: "plm-assy-koll-bis", text: tr("Abstände zeigen bis (mm)") + " " }), bis = zeile.createEl("input", { type: "number", cls: "plm-nav-scale", attr: { min: "0", step: "0.5", value: String(this.bisMm) } });
+      bis.onchange = () => { this.bisMm = Math.max(0, parseFloat(bis.value) || 0); this.setzeMarke(null); this.waehle(null); this.kollision(); };
       if (!res.length) this.koll.createDiv({ text: tr("Keine Überschneidung, kein Abstand unter {0} mm.", f(this.bisMm)) });
       for (const p of res) {
         const row = this.koll.createDiv("plm-assy-koll-row " + (p.art === "Abstand" ? "is-abstand" : p.art === "Berührung" ? "is-kontakt" : "is-kollision"));

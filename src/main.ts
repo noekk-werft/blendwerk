@@ -1,6 +1,6 @@
 import { ItemView, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, WorkspaceLeaf, App, Notice } from "obsidian";
 import * as THREE from "three";
-import { materialpreise, Zeile } from "./material";
+import { materialien, Zeile } from "./material";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -504,7 +504,7 @@ class Tab extends PluginSettingTab {
         .addButton((b) => b.setButtonText(tr("Als PDF")).onClick(() => handbuchDrucken(this.app, s))) },
       { name: tr("Einrichtung"), desc: tr("Zeigt, ob Blender, Python und die Sicherung bereit sind."),
         bau: (z) => z.addButton((b) => b.setButtonText(tr("Prüfen")).onClick(() => new PruefModal(this.app, s).open())) },
-      ...materialpreise(this.app, s),
+      ...materialien(this.app, s),
       { name: tr("Erweitert"), bau: (z) => z.setHeading() },
       { name: tr("Weitere Suchordner"), desc: tr("Für den Vergleich zweier Revisionen. Die Projektordner sind immer dabei. Ein Pfad pro Zeile, es werden STL- und GLB-Dateien bis vier Ebenen tief gesucht."),
         bau: (z) => z.addTextArea((t) => t.setValue(s.folders.join("\n")).onChange(async (v) => { s.folders = v.split("\n").map((x) => x.trim()).filter(Boolean); await p.sichere(); })) },

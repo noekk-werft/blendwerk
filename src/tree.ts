@@ -40,20 +40,13 @@ export class TreeView extends ItemView {
     const t = bar.createEl("input", { type: "number", attr: { min: "1", max: "20", value: String(this.tiefe), title: tr("Bis zu dieser Ebene aufgeklappt (Depth expand limit)") } });
     t.addClass("plm-nav-scale");
     t.onchange = () => { this.tiefe = Math.max(1, parseInt(t.value) || 1); this.render(); };
-    const off = bar.createEl("label", { text: tr(" offene Zuordnungen") }); const cb = createEl("input", { type: "checkbox" }); cb.checked = this.offen; off.prepend(cb);
-    cb.onchange = () => { this.offen = cb.checked; this.render(); };
-    bar.createEl("button", { text: tr("Aktuelle Notiz") }).onclick = () => this.fromActive();
-    const bom = bar.createEl("button", { text: tr("Stückliste erstellen") }); bom.addClass("mod-cta");
-    bom.onclick = () => { if (this.ci && this.onBom) this.onBom(this.ci); };
-    bar.createEl("button", { text: tr("Teil hinzufügen"), attr: { title: tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)") } }).onclick = () => { if (this.ci) new PartPicker(this.app, this.ci, this.s?.tools).open(); };
-    bar.createEl("button", { text: tr("Neues Teil"), attr: { title: tr("Kaufteil oder Teil ohne Blender-Modell anlegen, mit nächster freier Teilenummer") } }).onclick = () => this.onNew?.(this.ci);
-    bar.createEl("button", { text: tr("Neues Projekt"), attr: { title: tr("Ordner mit Blender-Dateien aufnehmen: Kürzel, Sicherung, Baugruppe") } }).onclick = () => this.onProject?.();
-    bar.createEl("button", { text: tr("Projektordner"), attr: { title: tr("Ordner eines Projekts im Explorer öffnen") } }).onclick = (e) => this.ordnerMenue(e);
-    bar.createEl("button", { text: tr("In Blender öffnen"), attr: { title: tr("Blender-Datei dieser Baugruppe öffnen") } }).onclick = () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); };
-    bar.createEl("button", { text: tr("3D-Ansicht"), attr: { title: tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden") } }).onclick = () => { if (this.ci) void openAssembly(this.app, this.ci); };
-    bar.createEl("button", { text: tr("Stand einfrieren") }).onclick = () => { if (this.ci && this.onFreeze) this.onFreeze(this.ci); };
-    bar.createEl("button", { text: tr("Stände vergleichen") }).onclick = () => { if (this.ci && this.onCompare) this.onCompare(this.ci); };
-    bar.createEl("button", { text: tr("Handbuch") }).onclick = () => this.onHelp?.();
+    bar.createDiv("plm-nav-umbruch");
+    const knopf = (name: string, hinweis: string, tu: (e: MouseEvent) => void) => { const b = bar.createEl("button", { text: name, attr: { title: hinweis } }); b.onclick = tu; return b; };
+    knopf(tr("Teil hinzufügen"), tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)"), () => { if (this.ci) new PartPicker(this.app, this.ci, this.s?.tools).open(); });
+    knopf(tr("In Blender öffnen"), tr("Blender-Datei dieser Baugruppe öffnen"), () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); });
+    knopf(tr("3D-Ansicht"), tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden"), () => { if (this.ci) void openAssembly(this.app, this.ci); });
+    knopf(tr("Stückliste"), tr("Stückliste der Baugruppe erstellen (PDF, CSV)"), () => { if (this.ci && this.onBom) this.onBom(this.ci); });
+    knopf(tr("Mehr") + " ▾", tr("Anlegen, Stände, Projektordner, Anzeige, Handbuch"), (e) => this.mehr(e));
     this.body = root.createDiv("plm-tree-body");
     this.registerEvent(this.app.metadataCache.on("resolved", () => this.render()));
     this.registerEvent(this.app.metadataCache.on("changed", () => this.render()));
@@ -176,6 +169,24 @@ export class TreeView extends ItemView {
   }
 
   wartet(row: HTMLElement) { row.createSpan({ cls: "plm-tree-status st-offen", text: tr("neue Lage"), attr: { title: tr("Wartet in Blender auf „Übernehmen“ (Taste N, Reiter Blendwerk)") } }); }
+
+  /** Alles, was man seltener braucht. Neue Funktionen kommen hierher oder in den Rechtsklick, nicht in die Leiste. */
+  mehr(e: MouseEvent) {
+    const menu = new Menu().setUseNativeMenu(false), punkt = (name: string, bild: string, tu: () => void, an?: boolean) => menu.addItem((i) => { i.setTitle(name).setIcon(bild).onClick(tu); if (an !== undefined) i.setChecked(an); });
+    punkt(tr("Neues Teil"), "plus", () => this.onNew?.(this.ci));
+    punkt(tr("Neues Projekt"), "folder-plus", () => this.onProject?.());
+    menu.addSeparator();
+    punkt(tr("Stand einfrieren"), "snowflake", () => { if (this.ci) this.onFreeze?.(this.ci); });
+    punkt(tr("Stände vergleichen"), "git-compare", () => { if (this.ci) this.onCompare?.(this.ci); });
+    menu.addSeparator();
+    punkt(tr("Projektordner") + " …", "folder-open", () => window.setTimeout(() => this.ordnerMenue(e), 50));  // erst muss dieses Menü zu sein
+    menu.addSeparator();
+    punkt(tr("Baugruppe der offenen Notiz zeigen"), "locate", () => this.fromActive());
+    punkt(tr("Offene Zuordnungen zeigen"), "circle-help", () => { this.offen = !this.offen; this.render(); }, this.offen);
+    menu.addSeparator();
+    punkt(tr("Handbuch"), "book-open", () => this.onHelp?.());
+    menu.showAtMouseEvent(e);
+  }
 
   /** PLM-40: alle Projekte, das der gewählten Baugruppe zuerst */
   ordnerMenue(e: MouseEvent) {

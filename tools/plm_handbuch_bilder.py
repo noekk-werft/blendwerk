@@ -13,7 +13,7 @@ EN = {
        "3D-Ansicht, Zeichnung": "3D view, drawings", "Stückliste, Stände": "Parts lists, baselines", "Jeder Stand bleibt erhalten": "Keeps every version",
        "auf dem Rechner,": "on your computer,", "auf Wunsch bei GitHub": "optionally on GitHub", "Abgleich": "Sync", "Sichern": "Backup",
        "Die Baugruppe in 3D": "The assembly in 3D", "CI  Baugruppe": "CI  assembly", "Kiste": "Box", "DS  Teil": "DS  part", "Deckel": "Lid",
-       "Winkel, 4-mal verbaut": "Bracket, used 4 times", "Stückliste erstellen": "Create parts list", "Teil hinzufügen": "Add part", "Neues Teil": "New part",
+       "Winkel, 4-mal verbaut": "Bracket, used 4 times", "In Blender öffnen": "Open in Blender", "Stückliste": "Parts list", "Mehr ▾": "More ▾", "Teil hinzufügen": "Add part", "Neues Teil": "New part",
        "3D-Ansicht": "3D view", "Stand einfrieren": "Freeze baseline", "Baugruppe": "Assembly", "Kiste (XY-CI-0001)": "Box (XY-CI-0001)", "Tiefe": "Depth",
        "1 Stück": "1 pc", "4 Stück": "4 pcs", "Winkel": "Bracket", "4 Einbaustellen ▾": "4 positions ▾", "Lage 4 / 4 / 5 mm": "at 4 / 4 / 5 mm",
        "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°": "at 66 / 4 / 5 mm, rotated 0 / 0 / 90°", "Deckel hat keine": "Lid has no", "Teilenummer": "part number",
@@ -144,7 +144,7 @@ def begriffe():
 def baum():
     s = feld(8, 8, 714, 234, "#fbfcfe")
     x = 24
-    for n, (k, w) in enumerate((("Stückliste erstellen", 140), ("Teil hinzufügen", 116), ("Neues Teil", 88), ("3D-Ansicht", 88), ("Stand einfrieren", 116))):
+    for n, (k, w) in enumerate((("Teil hinzufügen", 116), ("In Blender öffnen", 128), ("3D-Ansicht", 88), ("Stückliste", 88), ("Mehr ▾", 70))):
         s += feld(x, 54, w, 28, BLAU if n == 0 else "#e9eef4", "none", 5) + t(x + w / 2, 73, k, 12.5, "#fff" if n == 0 else TINTE, anker="middle"); x += w + 8
     s += t(24, 38, "Baugruppe", 13) + feld(96, 20, 190, 26, "#fff", LINIE, 5) + t(106, 38, "Kiste (XY-CI-0001)", 12.5) + t(302, 38, "Tiefe", 13) + feld(338, 20, 44, 26, "#fff", LINIE, 5) + t(348, 38, "2", 12.5)
     mono = "Consolas, monospace"
@@ -154,7 +154,7 @@ def baum():
         s += t(x + (172 if m else 108), y, n, 13.5, BLAU, True) + t(x + 236, y, e, 12.5, BLAU)
     for y, nr, l in ((194, "XY-LO-0002", "Lage 4 / 4 / 5 mm"), (218, "XY-LO-0003", "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°")):
         s += t(132, y, nr, 12, GRAU, schrift=mono) + t(220, y, l, 12.5, BLAU)
-    s += nummer(404, 33, 1) + nummer(620, 68, 2) + nummer(414, 164, 3)
+    s += nummer(404, 33, 1) + nummer(566, 68, 2) + nummer(414, 164, 3)
     return svg(730, 250, s)
 
 

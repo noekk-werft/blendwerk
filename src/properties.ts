@@ -1,3 +1,4 @@
+import { gewicht, werkstoffWahl } from "./material";
 import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
@@ -108,7 +109,7 @@ export class PropertiesModal extends Modal {
     new Setting(c).setName(ci ? tr("Baugruppe") : tr("Teil")).setHeading().setDesc(this.weitere > 1 ? tr("Gilt für alle {0} Einbaustellen. Menge und Lage änderst Du an der einzelnen Einbaustelle, sie steht aufgeklappt darunter.", this.weitere) : this.loNotiz ? tr("Gilt überall, wo das Teil vorkommt.") : "");
     const alle = (k: string) => [...new Set(this.app.vault.getMarkdownFiles().filter((x) => tags(this.app, x).includes(ci ? "plm-ci" : "plm-ds")).map((x) => text(fm(this.app, x)[k]).trim()).filter(Boolean))].sort();
     this.feld(c, this.teil, "status", "Status", tr("Freier Text, zum Beispiel in Arbeit, aktuell oder veraltet"), alle("status"));
-    if (!ci) this.feld(c, this.teil, "material", tr("Werkstoff"), tr("z. B. PETG (FDM)"), alle("material"));
+    if (!ci) werkstoffWahl(c, this.app, this.s, this.teil.material, (v) => (this.teil.material = v));
     if (!kauf) return;
     this.feld(c, this.teil, "hersteller", tr("Hersteller")); this.feld(c, this.teil, "lieferant", tr("Lieferant")); this.feld(c, this.teil, "artikelnummer", tr("Artikelnummer"));
     this.feld(c, this.teil, "preis", tr("Preis in €"), tr("z. B. 9,99"));
@@ -138,9 +139,9 @@ export class PropertiesModal extends Modal {
     if (this.teilNotiz && teil.length) await this.app.fileManager.processFrontMatter(this.teilNotiz, (m: Record<string, unknown>) => {
       for (const k of teil) m[k] = k === "preis" ? preis.replace(".", ",") : this.teil[k].trim();
       if (!teil.includes("material")) return;
-      const mat = this.teil.material.trim().toUpperCase(), d = this.config.dichten ?? {}, vol = zahl(m.volumen_cm3);  // wie dichte() in plm_sync.py
-      const k = Object.keys(d).sort((a, b) => b.length - a.length).find((x) => mat.startsWith(x.toUpperCase()));
-      if (k && vol !== null) m.masse_g = Math.round(vol * d[k] * 10) / 10; else delete m.masse_g;
+      let dichten = this.config.dichten ?? {};
+      try { dichten = json<Config>(fs.readFileSync(path.join(this.s.tools, "plm_config.json"), "utf-8")).dichten ?? {}; } catch { /* dann gilt der Stand vom Öffnen */ }  // ein neues Material kann eben erst dazugekommen sein
+      gewicht(m, dichten);
     });
     this.close();
     if (!lageNeu || !this.objekt || !this.teilNotiz) return;

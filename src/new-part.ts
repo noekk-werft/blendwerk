@@ -3,6 +3,7 @@ import * as path from "path";
 import { BomSettings } from "./bom";
 import { LinkModal } from "./link";
 import { tr } from "./i18n";
+import { werkstoffWahl } from "./material";
 import { starte } from "./python";
 import { json, skriptfehler, vaultOrdner } from "./util";
 
@@ -37,7 +38,7 @@ export class NewPartModal extends Modal {
     if (this.art === "Kaufteil") {
       feld(tr("Hersteller"), "hersteller"); feld(tr("Lieferant"), "lieferant"); feld(tr("Artikelnummer"), "artikelnummer"); feld(tr("Preis in €"), "preis", tr("z. B. 9,99"));
       new Setting(c).setName(tr("Preis gilt je")).addDropdown((d) => d.addOptions({ "": tr("Stück"), m: tr("Meter") }).setValue(this.felder.preis_je ?? "").onChange((v) => (this.felder.preis_je = v)));
-    } else feld(tr("Werkstoff"), "material", tr("z. B. PETG (FDM)"));
+    } else werkstoffWahl(c, this.app, this.s, this.felder.material ?? "", (v) => (this.felder.material = v));
     if (this.ci) new Setting(c).setName(tr("Gleich in {0} einhängen", this.ci.basename)).setDesc(tr("Danach werden Menge und Einheit abgefragt")).addToggle((t) => t.setValue(this.haengen).onChange((v) => (this.haengen = v)));
     new Setting(c).addButton((b) => b.setButtonText(tr("Anlegen")).setCta().onClick(() => this.anlegen())).addButton((b) => b.setButtonText(tr("Abbrechen")).onClick(() => this.close()));
   }
