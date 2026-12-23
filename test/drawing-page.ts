@@ -5,9 +5,9 @@ import { zeichne, ZeichenTeil } from "../src/drawing";
 import { dreitafel, Schnitt } from "../src/threeview";
 import { Mass } from "../src/snap";
 import { einbauen, inLage } from "../src/placement";
-import { explosionslage } from "../src/explosion";
+import { explosionslage, type ExplosionsArt } from "../src/explosion";
 
-declare const PLM: { teile: { pos: string; name: string; nummer: string; b64: string; matrix?: number[] }[]; art: "montage" | "radial"; explosion: number; farbig: boolean; px: number; tafel?: { front: string; format: "A4" | "A3"; verdeckt: boolean; eigen: boolean; masse: Mass[]; schnitt: Schnitt | null } };
+declare const PLM: { teile: { pos: string; name: string; nummer: string; b64: string; matrix?: number[] }[]; art: ExplosionsArt; explosion: number; farbig: boolean; px: number; tafel?: { front: string; format: "A4" | "A3"; verdeckt: boolean; eigen: boolean; masse: Mass[]; schnitt: Schnitt | null } };
 const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb];
 (async () => {
   const aus = document.createElement("pre"); aus.id = "ergebnis";

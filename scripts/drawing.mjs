@@ -1,5 +1,5 @@
 // Explosionszeichnung ohne Obsidian erzeugen, zum Prüfen von src/drawing.ts und plm_zeichnung.py.
-// node scripts/drawing.mjs <Export-Ordner der Baugruppe> [--format A4|A3] [--art montage|radial] [--grad 0..1] [--farbig] [--alles]
+// node scripts/drawing.mjs <Export-Ordner der Baugruppe> [--format A4|A3] [--art stecken|montage|radial] [--grad 0..1] [--farbig] [--alles]
 // Dreitafelprojektion: --tafel [--teil KI-DS-0001] [--front vorne|hinten|links|rechts] [--verdeckt] [--masse <json>] [--schnitt laengs|quer] [--lage 0..1]
 import esbuild from "esbuild";
 import fs from "fs";
@@ -20,7 +20,7 @@ const ersatz = { name: "ersatz", setup(b) {
 } };
 const js = (await esbuild.build({ entryPoints: ["test/drawing-page.ts"], bundle: true, format: "iife", write: false, logLevel: "warning", alias: { obsidian: "./test/obsidian.ts" }, plugins: [ersatz] })).outputFiles[0].text;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "plm_zng_")), seite = path.join(tmp, "s.html");
-const plm = JSON.stringify({ teile, art: opt("--art", "montage"), explosion, farbig: a.includes("--farbig"), px: format === "A3" ? 3400 : 2600,
+const plm = JSON.stringify({ teile, art: opt("--art", "stecken"), explosion, farbig: a.includes("--farbig"), px: format === "A3" ? 3400 : 2600,
   tafel: tafel ? { front: opt("--front", "vorne"), format, eigen: !!nurTeil, verdeckt: a.includes("--verdeckt"), masse: a.includes("--masse") ? JSON.parse(fs.readFileSync(opt("--masse"), "utf-8")).masse : [],
     schnitt: a.includes("--schnitt") ? { art: opt("--schnitt"), lage: parseFloat(opt("--lage", "0.5")) } : null } : undefined });
 fs.writeFileSync(seite, `<!DOCTYPE html><meta charset="utf-8"><body><script>var createEl=(t)=>document.createElement(t),PLM=${plm};</script><script>${js.replace(/<\/script/g, "<\\/script")}</script></body>`);

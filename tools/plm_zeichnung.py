@@ -69,15 +69,26 @@ spalte = 2 * KREIS + 2 + textb
 zwei = len(marken) > 8 or (fmt == "A3" and len(marken) > 3)
 frei_b = rechts - links - spalte * (2 if zwei else 1) - 12 * (2 if zwei else 1)
 m_ = min(frei_b / job["breite"], (unten - oben) / job["hoehe"])
+# Andere Anordnung: Hinweise in je einer Reihe über und unter dem Bild. Lohnt sich bei langen Namen und breiten Bildern
+reihe = (len(marken) + 1) // 2
+platz = min(52.0, (rechts - links) / max(1, reihe))
+zeil = {id(m): pb.umbruch(m["name"], TXT, platz - 2) for m in marken}
+block = 3.6 * (1 + max([len(v) for v in zeil.values()] or [1]) + any(m["offen"] for m in marken)) + 1  # Höhe des Textes
+rand = block + 2 * KREIS + 8
+m_r = min((rechts - links) / job["breite"], (unten - oben - 2 * rand) / job["hoehe"]) if len(marken) > 1 and platz >= 26 else 0
+reihen = m_r > 1.25 * m_
+m_ = m_r if reihen else m_
 bw, bh = job["breite"] * m_, job["hoehe"] * m_
-bx = links + (spalte + 12 if zwei else 0) + (frei_b - bw) / 2
+bx = (links + rechts - bw) / 2 if reihen else links + (spalte + 12 if zwei else 0) + (frei_b - bw) / 2
 by = oben + (unten - oben - bh) / 2
 svg = ['<image x="%.2f" y="%.2f" width="%.2f" height="%.2f" href="data:image/png;base64,%s"/>' % (
     bx, by, bw, bh, base64.b64encode(open(job["bild"], "rb").read()).decode())]
 
 for m in marken:
     m["ax"], m["ay"] = bx + m["x"] * bw, by + m["y"] * bh
-if zwei:  # linke und rechte Spalte gleich voll
+if reihen:
+    nach_y = sorted(marken, key=lambda m: m["ay"]); seiten = [("o", nach_y[:len(marken) // 2]), ("u", nach_y[len(marken) // 2:])]
+elif zwei:  # linke und rechte Spalte gleich voll
     nach_x = sorted(marken, key=lambda m: m["ax"]); h = len(nach_x) // 2
     seiten = [("l", nach_x[:h]), ("r", nach_x[h:])]
 else:
@@ -90,27 +101,34 @@ def kreuzt(a, b):
     return f(p1, p2, p3) * f(p1, p2, p4) < 0 and f(p3, p4, p1) * f(p3, p4, p2) < 0
 
 
+def verteilen(werte, von, bis, abst):
+    """Eng beieinander liegende Hinweise auseinanderrücken, in der Fläche halten."""
+    p = [min(max(w, von), bis) for w in werte]
+    for i in range(1, len(p)):
+        p[i] = max(p[i], p[i - 1] + abst)
+    if p[-1] > bis:
+        p[-1] = bis
+        for i in range(len(p) - 2, -1, -1):
+            p[i] = min(p[i], p[i + 1] - abst)
+    return p
+
+
 for seite, liste in seiten:
     if not liste:
         continue
-    liste.sort(key=lambda m: m["ay"])
-    abst = min(16.0, (unten - oben - 2 * KREIS) / max(1, len(liste) - 1))
-    # eng beieinander liegende Hinweise auseinanderrücken, in der Fläche halten
-    ys = [min(max(m["ay"], oben + KREIS), unten - KREIS) for m in liste]
-    for i in range(1, len(ys)):
-        ys[i] = max(ys[i], ys[i - 1] + abst)
-    if ys[-1] > unten - KREIS:
-        ys[-1] = unten - KREIS
-        for i in range(len(ys) - 2, -1, -1):
-            ys[i] = min(ys[i], ys[i + 1] - abst)
-    kx = rechts - textb - 2 - KREIS if seite == "r" else links + textb + 2 + KREIS
-    for m, ky in zip(liste, ys):
-        m["kx"], m["ky"] = kx, ky
+    quer = "kx" if reihen else "ky"  # längs dieser Richtung liegen die Hinweise nebeneinander
+    liste.sort(key=lambda m: m["ax" if reihen else "ay"])
+    if reihen:
+        for m, kx in zip(liste, verteilen([m["ax"] for m in liste], links + platz / 2, rechts - platz / 2, platz)):
+            m["kx"], m["ky"] = kx, oben + block + KREIS if seite == "o" else unten - block - KREIS
+    else:
+        for m, ky in zip(liste, verteilen([m["ay"] for m in liste], oben + KREIS, unten - KREIS, min(16.0, (unten - oben - 2 * KREIS) / max(1, len(liste) - 1)))):
+            m["kx"], m["ky"] = rechts - textb - 2 - KREIS if seite == "r" else links + textb + 2 + KREIS, ky
     for _ in range(50):  # Hinweislinien dürfen sich nicht kreuzen
         paar = next(((a, b) for i, a in enumerate(liste) for b in liste[i + 1:] if kreuzt(a, b)), None)
         if not paar:
             break
-        paar[0]["ky"], paar[1]["ky"] = paar[1]["ky"], paar[0]["ky"]
+        paar[0][quer], paar[1][quer] = paar[1][quer], paar[0][quer]
     for m in liste:
         dx, dy = m["ax"] - m["kx"], m["ay"] - m["ky"]
         l = (dx * dx + dy * dy) ** 0.5 or 1
@@ -120,6 +138,11 @@ for seite, liste in seiten:
         svg.append('<circle cx="%.2f" cy="%.2f" r="0.7" stroke="#fff" stroke-width="0.25"/>' % (m["ax"], m["ay"]))
         svg.append('<circle cx="%.2f" cy="%.2f" r="%s" fill="#fff" stroke="#000" stroke-width="0.25"/>' % (m["kx"], m["ky"], KREIS))
         svg.append(pb.text(m["kx"], m["ky"] + 2.5, m["pos"], 5, "middle", max_b=2 * KREIS - 2.4))
+        if reihen:  # Text über bzw. unter dem Kreis
+            z = [m["nummer"]] + zeil[id(m)] + ([tr("Zuordnung offen")] if m["offen"] else [])
+            ty = m["ky"] - KREIS - 2 - 3.6 * (len(z) - 1) if seite == "o" else m["ky"] + KREIS + 4
+            svg += [pb.text(m["kx"], ty + 3.6 * i, t, TXT, "middle", i == 0, max_b=platz - 1) for i, t in enumerate(z)]
+            continue
         tx, an = (m["kx"] + KREIS + 2, "start") if seite == "r" else (m["kx"] - KREIS - 2, "end")
         svg.append(pb.text(tx, m["ky"] - 0.7, m["nummer"], TXT, an, True, max_b=textb))
         svg.append(pb.text(tx, m["ky"] + 3.4, m["name"], TXT, an, max_b=textb))

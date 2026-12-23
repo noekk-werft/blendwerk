@@ -7,7 +7,7 @@ import { pruefe, markierung, Paar } from "./collision";
 import { Marken, MarkenText, AnsichtSpeichern } from "./snapshot";
 import { starte } from "./python";
 import { BomSettings } from "./bom";
-import { explosionslage } from "./explosion";
+import { explosionslage, type ExplosionsArt } from "./explosion";
 import { ZeichnungModal } from "./drawing-modal";
 import { Masse } from "./measure";
 import { einbauen } from "./placement";
@@ -36,7 +36,7 @@ export class AssemblyView extends ItemView {
   kompass = new Kompass(); raster: THREE.GridHelper | null = null;
   koll!: HTMLElement; bisMm = 2; marke: THREE.Object3D | null = null;
   marken = new Marken(0.001); markieren = false; markBtn!: HTMLButtonElement;
-  explosion = 0; explArt: "montage" | "radial" = "montage"; explRegler!: HTMLInputElement;
+  explosion = 0; explArt: ExplosionsArt = "stecken"; explRegler!: HTMLInputElement;
   masse = new Masse(this.app); massBtn!: HTMLButtonElement; massFeld!: HTMLElement; massHinweis = "";
 
   constructor(leaf: WorkspaceLeaf) { super(leaf); }
@@ -56,8 +56,8 @@ export class AssemblyView extends ItemView {
     this.explRegler = ex.createEl("input", { type: "range", attr: { min: "0", max: "1", step: "0.01", value: "0", title: tr("Teile auseinanderziehen") } });
     this.explRegler.oninput = () => { this.explosion = parseFloat(this.explRegler.value); if (this.explosion && this.masse.an) void this.massModus(false); this.explodieren(); };
     const art = ex.createEl("select");
-    art.createEl("option", { value: "montage", text: tr("Montage (nach oben)") }); art.createEl("option", { value: "radial", text: tr("Radial (von der Mitte)") });
-    art.onchange = () => { this.explArt = art.value as typeof this.explArt; this.explodieren(); };
+    art.createEl("option", { value: "stecken", text: tr("Automatisch (Steckrichtung)") }); art.createEl("option", { value: "montage", text: tr("Montage (nach oben)") }); art.createEl("option", { value: "radial", text: tr("Radial (von der Mitte)") });
+    art.onchange = () => { this.explArt = art.value as ExplosionsArt; this.explodieren(); };
     const kb = bar.createEl("button", { text: tr("Kollision prüfen"), attr: { title: tr("Sichtbare Teile paarweise prüfen: Überschneidung, Einschluss, kleinster Abstand") } });
     kb.onclick = () => this.kollision();
     const bis = bar.createEl("input", { type: "number", attr: { min: "0", step: "0.5", value: String(this.bisMm), title: tr("Abstände bis zu diesem Wert (mm) anzeigen") } });

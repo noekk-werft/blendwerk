@@ -215,7 +215,7 @@ Click a name or the model to select a part, double-click the name to open its no
 |---|---|
 | **Show all**, **Selection only** | Show and hide parts |
 | **Iso**, **Front**, **Back**, **Left**, **Right**, **Top**, **Fit** | Direction and framing |
-| **Explode** | Pull the parts apart, upwards or radially |
+| **Explode** | Pull the parts apart: automatically in the direction each part comes out, upwards or radially |
 | **Check clashes** | Overlaps and smallest clearances of the visible parts |
 | **Add marker** | Text marker at a point of the model |
 | **Save view** | Put the picture with its markers into a note |

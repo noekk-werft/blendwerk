@@ -100,7 +100,7 @@ def zusammenfassen(kinder):
     return list(aus.values())
 
 
-def aufloesen(name, faktor, prefix, ebene, pfad):
+def aufloesen(name, faktor, prefix, ebene, pfad, im_kauf=False):
     kinder = zusammenfassen([lo for lo in los if link(lo.get("ci")) == name])
     kinder.sort(key=lambda lo: (notes.get(link(lo.get("ds")), {}).get("teilenummer", "~"), link(lo.get("ds")) or ""))
     pos = 0
@@ -117,12 +117,14 @@ def aufloesen(name, faktor, prefix, ebene, pfad):
                        "material": n.get("material") or n.get("hersteller") or "", "revision": lo.get("revision") or n.get("revision", ""), "gerechnet": menge(n.get("preis")) is None,
                        "status": lo.get("status") or "", "hinweis": lo.get("hinweis") or "",
                        "masse": None if menge(n.get("masse_g")) is None or ges is None or (lo.get("einheit") or "Stück") != "Stück" else menge(n.get("masse_g")) * ges,
-                       "preis": preis(n, ges, lo.get("einheit") or "Stück")})
+                       "preis": None if im_kauf else preis(n, ges, lo.get("einheit") or "Stück"),
+                       "kauf": str(n.get("art") or "") == "Kaufteil", "im_kauf": im_kauf})  # Kaufteil mit Unterteilen: wird als Ganzes gekauft und gezählt
         if ds in pfad:
             zeilen[-1]["hinweis"] = tr("Zyklus, nicht weiter aufgelöst"); continue
-        if any(link(x.get("ci")) == ds for x in los):  # Unterbaugruppe
-            aufloesen(ds, ges, p + ".", ebene + 1, pfad | {ds})
-        else:
+        kauf, unter = zeilen[-1]["kauf"], any(link(x.get("ci")) == ds for x in los)
+        if unter:  # Unterbaugruppe
+            aufloesen(ds, ges, p + ".", ebene + 1, pfad | {ds}, im_kauf or kauf)
+        if not im_kauf and (kauf or not unter):
             k = (n.get("teilenummer", ""), n["_name"], lo.get("einheit") or "Stück")
             if k not in summe:
                 summe[k] = 0.0
@@ -151,7 +153,7 @@ if "--nur-csv" in sys.argv:
 
 import plm_blatt as pb
 
-teile = [z for z in zeilen if not any(y["pos"].startswith(z["pos"] + ".") for y in zeilen)]  # nur Teile, keine Unterbaugruppen doppelt
+teile = [z for z in zeilen if not z["im_kauf"] and (z["kauf"] or not any(y["pos"].startswith(z["pos"] + ".") for y in zeilen))]  # nur Teile, keine Unterbaugruppen doppelt
 gm = [z["masse"] for z in teile if z["masse"] is not None]; pr = [z["preis"] for z in teile if z["preis"] is not None]
 geld = lambda v: "" if v is None else ("%.2f" % v).replace(".", KOMMA)
 

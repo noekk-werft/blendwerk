@@ -212,7 +212,7 @@ Klick auf einen Namen oder ins Bild wählt ein Teil aus, Doppelklick auf den Nam
 |---|---|
 | **Alles zeigen**, **Nur Auswahl** | Teile ein- und ausblenden |
 | **Iso**, **Vorne**, **Hinten**, **Links**, **Rechts**, **Oben**, **Einpassen** | Blickrichtung und Bildausschnitt |
-| **Explosion** | Teile auseinanderziehen, nach oben oder radial |
+| **Explosion** | Teile auseinanderziehen: automatisch in die Richtung, in die sich jedes Teil herausziehen lässt, nach oben oder radial |
 | **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile |
 | **Marke setzen** | Textmarke an einer Stelle im Modell |
 | **Ansicht speichern** | Bild samt Marken in eine Notiz übernehmen |

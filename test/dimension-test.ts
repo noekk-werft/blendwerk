@@ -66,4 +66,14 @@ ok("Einbaulage in der Hülle", Math.abs(s1.userData.huelle.min.x - 0.2) < 1e-6, 
 ok("eigene Lage nur vorübergehend", inLage([s1], true, () => new THREE.Box3().setFromObject(s1).min.x) < 1e-6 && Math.abs(new THREE.Box3().setFromObject(s1).min.x - 0.2) < 1e-6);
 explosionslage([s1, s2, s3], "montage", 1);
 ok("gleiche Teile gehen gemeinsam hoch", s1.position.z === s2.position.z && s3.position.z > s1.position.z, [s1.position.z, s2.position.z, s3.position.z]);
+// Steckrichtung: Stift steckt von links in einer Buchse, Kappe sitzt davor, zwei Füße unten
+const koerper = (geo: THREE.BufferGeometry, x: number, y: number, z: number, nr: string) => { const o = einbauen(new THREE.Mesh(geo), new THREE.Matrix4().makeTranslation(x, y, z).transpose().elements); o.userData.nummer = nr; return o; };
+const ring = new THREE.Shape().absarc(0, 0, 0.03, 0, Math.PI * 2); ring.holes.push(new THREE.Path().absarc(0, 0, 0.01, 0, Math.PI * 2, true));
+const buchse = koerper(new THREE.ExtrudeGeometry(ring, { depth: 0.06, bevelEnabled: false }).rotateY(Math.PI / 2), 0, 0, 0, "BUCHSE");
+const stift = koerper(new THREE.CylinderGeometry(0.009, 0.009, 0.04, 32).rotateZ(Math.PI / 2), 0.015, 0, 0, "STIFT"), kappe = koerper(new THREE.CylinderGeometry(0.02, 0.02, 0.005, 32).rotateZ(Math.PI / 2), -0.0075, 0, 0, "KAPPE");
+const fuss = [0.01, 0.05].map((x) => koerper(new THREE.CylinderGeometry(0.005, 0.005, 0.01, 24).rotateX(Math.PI / 2), x, 0, -0.035, "FUSS"));
+explosionslage([buchse, stift, kappe, ...fuss], "stecken", 1);
+const wo = [buchse, stift, kappe, ...fuss].map((o) => o.position.toArray().map((v) => +v.toFixed(3)));
+ok("Basis bleibt, Stift und Kappe nach links, Kappe weiter außen", wo[0].every((v) => !v) && stift.position.x < -0.03 && kappe.position.x < stift.position.x && !stift.position.y && !stift.position.z, wo);
+ok("Füße gemeinsam nach unten", fuss[0].position.z < -0.005 && fuss[0].position.z === fuss[1].position.z && !fuss[0].position.x, wo);
 process.exit(fehler ? 1 : 0);

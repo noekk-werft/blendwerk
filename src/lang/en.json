@@ -9,6 +9,7 @@
 "Teile auseinanderziehen": "Pull the parts apart",
 "Montage (nach oben)": "Assembly direction (upwards)",
 "Radial (von der Mitte)": "Radial (from the centre)",
+"Automatisch (Steckrichtung)": "Automatic (pull direction)",
 "Kollision prüfen": "Check clashes",
 "Sichtbare Teile paarweise prüfen: Überschneidung, Einschluss, kleinster Abstand": "Check visible parts in pairs: clash, enclosure, smallest clearance",
 "Abstände bis zu diesem Wert (mm) anzeigen": "Show clearances up to this value (mm)",
