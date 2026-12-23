@@ -121,6 +121,8 @@ if job.get("discover"):  # Teile auch an ihrer Teilenummer erkennen, ohne Eintra
     known = {i["key"] for i in job["items"]}
     for kind, coll in (("object", bpy.data.objects), ("collection", bpy.data.collections)):
         for ids in coll:
+            if ids.library:  # verlinkte Vorlage, das Teil gehört zu der anderen Datei
+                continue
             key = ids.get("teilenummer")
             if isinstance(key, str) and key.strip() and key.strip() not in known:
                 o = blender_einbau.bezug({"key": key.strip()})[0]

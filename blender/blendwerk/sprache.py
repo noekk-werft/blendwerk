@@ -40,6 +40,8 @@ WOERTER = {"en": {
     "%d gleiche Objekte: ein Teil mit %d Einbaustellen": "%d identical objects: one part with %d positions",
     "Andere Form, bleibt ohne Nummer: %s": "Different shape, gets no number: %s",
     "%s vergeben, %d Einbaustellen. Beim Speichern folgt der Abgleich.": "%s assigned, %d positions. The sync follows when you save.",
+    "Kein neues Teil: Das Objekt bekommt die Nummer des gleichen Teils": "No new part: the object gets the number of the identical part",
+    "Dieselbe Form hat schon %s": "%s already has the same shape",
     "Als weitere Einbaustelle eintragen": "Add as a further position",
     "Als weitere Einbaustelle von %s": "Add as a further position of %s",
     "Die gewählten Objekte ohne Nummer werden Einbaustellen des nummerierten Teils. Sie müssen dieselbe Form haben und teilen sich danach ein Netz": "The selected objects without a number become positions of the numbered part. They need the same shape and share one mesh afterwards",

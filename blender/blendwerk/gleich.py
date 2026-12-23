@@ -10,6 +10,7 @@ from mathutils.kdtree import KDTree
 from .sprache import tr
 
 NUMMER = ("teilenummer", "revision", "benennung")
+EIGEN = "blendwerk_eigenes_teil"  # Merker: aus der Kopie soll ein eigenes Teil werden
 
 
 def _punkte(me, m):
@@ -125,6 +126,18 @@ def sortiere(ref, objekte):
     return gleich, anders
 
 
+def bekannt(o):
+    """Ein schon nummeriertes Objekt dieser Datei mit derselben Form, sonst None"""
+    geprueft = set()
+    for x in bpy.data.objects:
+        nr = x.get("teilenummer")
+        if nr and x is not o and x.library is None and x.users_scene and x.type == o.type and (nr, x.data) not in geprueft:
+            geprueft.add((nr, x.data))
+            if lage(x, o) is not None:
+                return x
+    return None
+
+
 def verbinde(ref, o):
     """o wird zur Einbaustelle des Teils von ref und bleibt dabei an seinem Ort. False: ging nicht, nichts geändert."""
     ziel = lage(ref, o)
@@ -146,6 +159,8 @@ def verbinde(ref, o):
     for k in NUMMER:
         if k in ref:
             o[k] = ref[k]
+    if EIGEN in o:
+        del o[EIGEN]
     return True
 
 

@@ -184,6 +184,18 @@ for x in O: x.select_set(x.name in ("Vorn", "Spiegel"))
 bpy.context.view_layer.objects.active = a
 B.verbindung.zeichne = lambda l: None; P = type("P", (), {"layout": L()}); B.PLM_PT_panel.draw(P(), bpy.context); aus["knopf"] = [t for t in L.texte if "0003" in t]
 aus["abgelehnt"] = [str(bpy.ops.plm.einbaustelle()), "teilenummer" in O["Spiegel"]]
+# schon nummerierte gleiche Form: Hinweis im Fenster, nach „Eigenes Teil daraus machen“ aber eine neue Nummer
+bpy.utils.register_class(B.PLM_OT_nummer_loesen)
+def allein(o):
+    for x in O: x.select_set(x is o)
+    bpy.context.view_layer.objects.active = o
+n = neu("Nachzuegler", w, T((900, 0, 0))); bpy.context.view_layer.update(); allein(n); aus["bekannt"] = [G.bekannt(n)["teilenummer"], G.bekannt(O["Spiegel"]) is None]
+W = type("W", (), {"invoke_props_dialog": lambda s, *x, **y: {"FINISHED"}})
+def fenster():
+    s = type("S", (), {"projekt": "XX", "art": "DS", "layout": L()})(); s.baugruppe = ""; c = type("C", (), {"active_object": bpy.context.active_object, "selected_objects": bpy.context.selected_objects, "mode": "OBJECT", "window_manager": W()})()
+    B.PLM_OT_nummer_vergeben.invoke(s, c, None); L.texte.clear(); B.PLM_OT_nummer_vergeben.draw(s, c); return [s.vorhanden, any("XX-DS-0003" in t for t in L.texte)]
+aus["fenster"] = fenster(); bpy.ops.plm.nummer_vergeben(projekt="XX", art="DS", benennung="egal", vorhanden=True); aus["nachz"] = [n["teilenummer"], n.data is a.data]
+bpy.ops.plm.nummer_loesen(); aus["geloest"] = ["teilenummer" in n, n.data is a.data, fenster()]; O.remove(n)
 json.dump(aus, open(%r, "w", encoding="utf-8"))
 ''' % (os.path.join(HERE, "..", "blender"), os.path.join(D, "g.json")))
 g = json.load(open(os.path.join(D, "g.json"), encoding="utf-8"))
@@ -193,6 +205,8 @@ ok("weitere Einbaustelle zum nummerierten Teil", g["zweit"] == ["{'FINISHED'}", 
 ok("alles bleibt an seinem Ort, die Lage kommt aus der Form", not g["bleibt"] and g["ort"] == [[0, 0, 0], [100, 7, 0]] and not any(g["drehung"]) and g["kind"], g)
 ok("ein gemeinsames Netz, eigene Farbe bleibt", g["netz"] == 1 and g["farbe"] == ["rot", "blau"], g)
 ok("Knopf im Reiter, gespiegeltes Objekt wird abgelehnt", len(g["knopf"]) > 0 and g["abgelehnt"] == ["{'CANCELLED'}", False], g)
+ok("gleiches Teil mit Nummer: Hinweis und weitere Einbaustelle", g["bekannt"] == ["XX-DS-0003", True] and g["fenster"] == [True, True] and g["nachz"] == ["XX-DS-0003", True], g)
+ok("nach „Eigenes Teil daraus machen“ ist eine neue Nummer vorgewählt", g["geloest"] == [False, False, [False, True]], g)
 aus = sync(); ok("Abgleich: fünf Einbaustellen, Stückliste zählt fünf", len(da("Scheibe")) == 5 and stueck()["Scheibe"] == "5" and len({(x["lage_x"], x["lage_y"]) for x in da("Scheibe")}) == 5, (aus, da("Scheibe")))
 
 tool("plm_glb.py", "Kiste")

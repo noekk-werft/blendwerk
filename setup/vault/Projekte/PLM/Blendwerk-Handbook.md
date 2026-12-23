@@ -160,7 +160,7 @@ If the identical objects are already in the file, it takes one step:
 2. The checkbox **… identical objects: one part with … positions** is already ticked. The window names objects with a different shape, they get no number.
 3. Save.
 
-If one of the selected objects already has a number, the button is called **Add as a further position of …**. The objects stay in their place and share one shape afterwards: change one and all of them change.
+If one of the selected objects already has a number, the button is called **Add as a further position of …**. **Assign part number** also tells you if an identical part with a number already exists, and suggests a further position. The objects stay in their place and share one shape afterwards: change one and all of them change.
 
 - The structure tree shows the part once with the number of **positions**. Click it to expand them. The parts list adds them up to one item.
 - If you move a copy in Blender, saving only changes the location in its LO. The part itself does not get a new revision.

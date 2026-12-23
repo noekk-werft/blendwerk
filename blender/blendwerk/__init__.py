@@ -107,8 +107,9 @@ def run_neu(*args):
 
 
 _PROJEKTE, _BAUGRUPPEN, _ORDNER, _AUSWAHL, _ZULETZT = [], {}, {}, {}, {}
-_WAHL = [0, []]  # für das Fenster: Zahl der gleichen und Namen der abweichenden Objekte
+_WAHL = [0, [], ""]  # für das Fenster: Zahl der gleichen und Namen der abweichenden Objekte, gleiches Teil mit Nummer
 LOSE = "-"
+EIGEN = gleich.EIGEN
 
 
 def lade_listen():
@@ -159,6 +160,7 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
     benennung: bpy.props.StringProperty(name=tr("Benennung"))
     revision: bpy.props.StringProperty(name="Revision", default="v1")
     mehrere: bpy.props.BoolProperty(name=tr("Gleiche Objekte sind dasselbe Teil"), description=tr("Ein Teil mit mehreren Einbaustellen. Die Objekte teilen sich danach ein Netz"), default=True)
+    vorhanden: bpy.props.BoolProperty(name=tr("Als weitere Einbaustelle eintragen"), description=tr("Kein neues Teil: Das Objekt bekommt die Nummer des gleichen Teils"), default=False)
 
     @classmethod
     def poll(cls, context):
@@ -169,12 +171,18 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
         self.benennung = context.active_object.name.replace("_", " ")
         lade_listen()
         gleiche, anders = gleich.sortiere(context.active_object, context.selected_objects) if context.mode == "OBJECT" else ([], [])
-        _WAHL[:] = len(gleiche), [o.name for o in anders]
+        ref = gleich.bekannt(context.active_object) if context.mode == "OBJECT" else None
+        _WAHL[:] = len(gleiche), [o.name for o in anders], ref["teilenummer"] if ref else ""
+        self.vorhanden = bool(ref) and not context.active_object.get(EIGEN)  # wer gerade „Eigenes Teil daraus machen“ gewählt hat, will eine neue Nummer
         self.projekt = projekt_der_datei(bpy.data.filepath) or _PROJEKTE[0][0]; projekt_gewechselt(self, context)
         return context.window_manager.invoke_props_dialog(self, width=400)
 
     def draw(self, context):
+        if _WAHL[2]:
+            self.layout.label(text=tr("Dieselbe Form hat schon %s") % _WAHL[2], icon="INFO")
+            self.layout.prop(self, "vorhanden", text=tr("Als weitere Einbaustelle von %s") % _WAHL[2])
         col = self.layout.column(); col.use_property_split = True; col.use_property_decorate = False
+        col.enabled = not (_WAHL[2] and self.vorhanden)
         for k in ("projekt", "art", "benennung", "revision") + (("baugruppe",) if self.art == "DS" else ()):
             col.prop(self, k)
         if self.art == "DS" and _WAHL[0]:
@@ -186,12 +194,21 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
         if not bpy.data.filepath:
             self.report({"ERROR"}, tr("Datei zuerst speichern")); return {"CANCELLED"}
         o = context.active_object
+        ref = gleich.bekannt(o) if self.vorhanden and context.mode == "OBJECT" else None
+        if ref:
+            n = gleich.verbinde_alle(ref, [o] + (context.selected_objects if self.mehrere else []))[0]
+            if not n:
+                self.report({"ERROR"}, tr("Andere Form, bleibt ohne Nummer: %s") % o.name); return {"CANCELLED"}
+            self.report({"INFO"}, tr("%s: %d neue Einbaustellen. Beim Speichern folgt der Abgleich.") % (ref["teilenummer"], n))
+            return {"FINISHED"}
         ziel = self.baugruppe if self.art == "DS" and self.baugruppe not in ("", LOSE) else ""
         res = run_neu("--projekt", self.projekt, "--art", self.art, "--name", self.benennung.strip(),
                       "--revision", self.revision.strip() or "v1", "--blend", bpy.data.filepath, "--objekt", o.name, *(("--baugruppe", ziel) if ziel else ()))
         if "fehler" in res:
             self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
         o["teilenummer"], o["revision"], o["benennung"] = res["teilenummer"], res["revision"], res["benennung"]
+        if EIGEN in o:
+            del o[EIGEN]
         n = gleich.verbinde_alle(o, context.selected_objects)[0] + 1 if self.art == "DS" and self.mehrere and context.mode == "OBJECT" else 1
         if ziel:
             _ZULETZT[self.projekt] = ziel
@@ -225,6 +242,7 @@ class PLM_OT_nummer_loesen(bpy.types.Operator):
                 del o[k]
         if o.data and o.data.users > 1:
             o.data = o.data.copy()  # sonst ändert sich das Original beim Bearbeiten mit
+        o[EIGEN] = True
         self.report({"INFO"}, tr("Nummer gelöst, jetzt „Teilenummer vergeben“"))
         return {"FINISHED"}
 
