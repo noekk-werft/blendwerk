@@ -28,11 +28,14 @@
 .plm-tree-rev { color: var(--text-muted); }
 .plm-tree-status { padding: 0 6px; border-radius: 8px; font-size: 0.85em; }
 .st-ok { background: rgba(70, 167, 88, 0.2); } .st-offen { background: rgba(230, 180, 40, 0.25); } .st-alt { background: rgba(140, 140, 140, 0.25); text-decoration: line-through; }
+.plm-tree-lose { margin-top: 12px; padding: 8px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); }
+.plm-tree-lose-titel { color: var(--text-muted); margin-bottom: 4px; }
 .plm-tree-foot { margin-top: 8px; color: var(--text-faint); font-size: 0.85em; }
 
 /* PLM-07 Baugruppe 3D */
 .plm-assy { display: flex; flex-direction: column; }
 .workspace-leaf-content[data-type="plm-navigator-assembly"] .view-content.plm-assy { padding: 0; }
+.plm-assy-hinweis { display: flex; gap: 12px; align-items: center; padding: 6px 8px; background: var(--background-modifier-message, var(--background-secondary)); border-bottom: 1px solid var(--background-modifier-border); color: var(--text-warning); font-size: var(--font-ui-small); }
 .plm-assy-body { flex: 1; display: flex; min-height: 0; }
 .plm-assy-liste { width: 300px; overflow: auto; border-right: 1px solid var(--background-modifier-border); font-size: var(--font-ui-small); }
 .plm-assy-bild { flex: 1; position: relative; min-width: 0; }

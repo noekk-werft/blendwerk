@@ -168,6 +168,19 @@ def nummerieren(los, praefix):
     return n
 
 
+def anlegen(los, ordner, ci, ds, revision, projekt):
+    """LO für ein neues Teil in einer Baugruppe anlegen. Objekt und Lage trägt der Abgleich beim Speichern ein."""
+    sauber = lambda s: re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]]', " ", s)).strip()
+    name = "LO %s - %s" % (sauber(ci), sauber(ds)); os.makedirs(ordner, exist_ok=True)
+    lo = {"_pfad": os.path.join(ordner, name + ".md")}
+    with open(lo["_pfad"], "x", encoding="utf-8", newline="") as fh:
+        fh.write(tr("---\ntags: [plm-lo]\nci: \"[[%s]]\"\nds: \"[[%s]]\"\nmenge: 1\neinheit: Stück\nrevision: %s\nstatus: aktiv\nhinweis: \"\"\n---\n\n# %s\n\n[[%s]] enthält [[%s]]. Angelegt am %s beim Vergeben der Teilenummer in Blender.\n")
+                 % (ci, ds, json.dumps(str(revision), ensure_ascii=False), name, ci, ds, datetime.date.today().strftime("%d.%m.%Y")))
+    lo.update(kopf(lo["_pfad"])); los.append(lo)
+    setze(lo, {"lo_nummer": naechste(los, projekt)})
+    return lo
+
+
 def neues(los, vorbild, st, projekt):
     """LO für eine weitere Einbaustelle desselben Teils anlegen."""
     ci, ds = link(vorbild["ci"]), link(vorbild["ds"])

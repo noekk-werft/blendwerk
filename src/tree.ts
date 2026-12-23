@@ -1,25 +1,24 @@
 import { ItemView, Menu, TFile, WorkspaceLeaf, App } from "obsidian";
-import { lagetext, WUNSCH, zahl as zahlOderNull } from "./lo";
+import { lagetext, loNotizen, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
-import { PartPicker } from "./link";
+import { LinkModal, PartPicker } from "./link";
 import { openAssembly } from "./assembly";
 import { GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
-import { fm, tags, text } from "./util";
+import { fm, linkName, tags, text } from "./util";
 
 export const TREE_VIEW = "plm-navigator-tree";
 
 interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string; objekt: string; /** neue Lage wartet in Blender */ wartet: boolean }
 interface Node { file: TFile | null; name: string; lo?: Lo; menge: number | null; einheit: string; kinder: Node[]; /** Einbaustellen, wenn dasselbe Teil mehrfach vorkommt */ stellen: Lo[] }
 
-const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
 const zahl = (v: unknown) => { const n = parseFloat(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).replace(".", KOMMA));
 
 /** PLM-18: Strukturbaum einer Baugruppe aus den Verknüpfungen (LO), mit Tiefenbegrenzung. */
 export class TreeView extends ItemView {
-  ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = [];
+  ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = []; /** Pfade aller Teile mit einem LO, auch einem entfallenen */ eingehaengt = new Set<string>();
   body!: HTMLElement; sel!: HTMLSelectElement;
   constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void, private s?: BomSettings) { super(leaf); }
   getViewType() { return TREE_VIEW; }
@@ -67,12 +66,12 @@ export class TreeView extends ItemView {
   }
 
   load() {
-    this.los = [];
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      if (!this.tags(f).includes("plm-lo")) continue;
-      const m = this.fm(f), dsName = linkName(m.ds);
+    this.los = []; this.eingehaengt.clear();
+    for (const f of loNotizen(this.app)) {  // dieselben wie die Skripte, sonst zeigt der Baum mehr als Stückliste und 3D-Ansicht
+      const m = this.fm(f), dsName = linkName(m.ds), ds = this.resolve(dsName, f);
+      if (ds) this.eingehaengt.add(ds.path);
       if (text(m.status).trim().toLowerCase() === "entfallen") continue;  // Kopie in Blender gelöscht
-      this.los.push({ file: f, ci: this.resolve(linkName(m.ci), f), ds: this.resolve(dsName, f), dsName: dsName ?? "?",
+      this.los.push({ file: f, ci: this.resolve(linkName(m.ci), f), ds, dsName: dsName ?? "?",
         menge: zahl(m.menge), einheit: (text(m.einheit) || "Stück"), revision: text(m.revision), status: text(m.status), hinweis: text(m.hinweis), nummer: text(m.lo_nummer), lage: lagetext(m), objekt: text(m.objekt), wartet: WUNSCH.some((k) => zahlOderNull(m[k]) !== null) });
     }
     this.los.sort((a, b) => a.nummer.localeCompare(b.nummer));
@@ -121,7 +120,26 @@ export class TreeView extends ItemView {
     const tree = this.build(this.ci, this.ci.basename, 1, "Stück", new Set());
     const ul = this.body.createEl("ul", { cls: "plm-tree-list" });
     this.node(ul, tree, 0, "");
+    this.loseTeile(this.ci);
     this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab. Rechtsklick: in Blender öffnen, Projektordner, Eigenschaften.", m.teilenummer ?? "", m.revision ?? "") });
+  }
+
+  /** PLM-45: Teile des Projekts, die noch in keiner Baugruppe hängen */
+  loseTeile(ci: TFile) {
+    const kz = text(this.fm(ci).teilenummer).split("-")[0]; if (!kz) return;
+    const lose = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ds") && text(this.fm(f).teilenummer).startsWith(kz + "-") && !this.eingehaengt.has(f.path)
+      && !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path) && this.statusCls(text(this.fm(f).status)) !== "st-alt")
+      .sort((a, b) => text(this.fm(a).teilenummer).localeCompare(text(this.fm(b).teilenummer)));
+    if (!lose.length) return;
+    const d = this.body.createDiv("plm-tree-lose");
+    d.createDiv({ cls: "plm-tree-lose-titel", text: tr("Noch in keiner Baugruppe:") });
+    for (const f of lose) {
+      const row = d.createDiv("plm-tree-row");
+      row.createSpan({ cls: "plm-tree-num", text: text(this.fm(f).teilenummer) });
+      const a = row.createEl("a", { cls: "plm-tree-name", text: f.basename }); a.onclick = (e) => this.app.workspace.getLeaf(e.ctrlKey || e.metaKey ? "tab" : false).openFile(f);
+      row.createEl("button", { text: tr("Einhängen"), attr: { title: tr("In {0} einhängen", ci.basename) } }).onclick = () => new LinkModal(this.app, ci, f).open();
+      row.oncontextmenu = (e) => this.menue(e, f, f.basename, undefined, 0);
+    }
   }
 
   node(parent: HTMLElement, n: Node, ebene: number, pos: string) {

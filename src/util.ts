@@ -7,6 +7,9 @@ export function text(v: unknown): string {
   return Array.isArray(v) ? v.map(text).join(",") : "";
 }
 
+/** Name der verlinkten Notiz aus „[[Name]]“ */
+export const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
+
 /** Eigenschaften und Schlagwörter einer Notiz */
 export const fm = (app: App, f: TFile): Record<string, unknown> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
 export const tags = (app: App, f: TFile): string[] => { const t = fm(app, f).tags; return (Array.isArray(t) ? (t as unknown[]) : [t]).filter(Boolean).map(String); };

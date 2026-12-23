@@ -112,14 +112,31 @@ If you have several versions of Blender, the extension is enabled only in the on
 
 <!-- teil: Parts and assemblies -->
 
+## Step by step to your first assembly
+
+The whole way once, using a lamp made of a foot and a shade that will later stand on a desk. The sections after this one explain each step in detail.
+
+1. **Create a folder.** Every thing gets its own folder with its Blender file, here "Lamp".
+2. **Create the project.** In Obsidian, click **New project** in the structure tree, choose the folder and click **Create project**. The assembly "Lamp" is created along with it.
+3. **Open the file.** Select the assembly "Lamp" in the structure tree and click **Open in Blender**.
+4. **Number the parts.** In Blender, select the foot, press `N` and click **Assign part number** in the tab **Blendwerk**. Enter "Lamp foot" as the name; the lamp is already selected under **Add to**. Do the same with the shade.
+5. **Save.** The sync runs by itself. After a few seconds both parts are in Obsidian with dimensions and preview.
+6. **Have a look.** Click **3D view** in the structure tree. If something has changed since last time, a message with the button **Regenerate** appears at the top.
+7. **Add purchased parts.** Cable and screws are added with **New part** in the structure tree.
+8. **Put it together.** The desk is a project of its own. Select it, click **Add part** and choose the lamp. Enter its location and click **Regenerate** in the 3D view.
+
+> [!tip] Where does a part get its number?
+> Everything you design in Blender gets it in Blender. **New part** in the structure tree is only for parts without a Blender model, otherwise you have the part twice.
+
 ## New part from Blender
 
 1. Save the Blender file and select the object.
 2. In the sidebar (key `N`) open the tab **Blendwerk** and click **Assign part number**.
-3. Enter project, type (part or assembly), name and revision. The note in Obsidian is created automatically.
-4. Save again. The sync adds dimensions, volume and preview.
+3. Enter the name and choose the assembly under **Add to**. The project is already selected if the file is in its folder. The note in Obsidian is created automatically, and the part is in the structure tree right away.
+4. Save again. The sync adds dimensions, volume, preview and the location in the assembly.
 5. Fill in `material` in the note of the part, for example `PETG`. The next sync adds the weight.
-6. In Obsidian, put the part into an assembly with **Add part** in the structure tree, see [[#Structure tree]].
+
+With **Do not add yet** the part stays loose. The structure tree then shows it under **Not in any assembly yet** with a button to add it.
 
 ## Creating a purchased part
 
@@ -199,6 +216,8 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 | **Freeze baseline** | Keep the current state |
 | **Compare baselines** | Put two baselines side by side |
 
+Below the tree you see **Not in any assembly yet** if the project has loose parts. **Add** puts them into the selected assembly.
+
 A part with the status **undecided** is noted but not settled yet. It does not count in the parts list and is listed there separately.
 
 ### Right-click on a part or an assembly
@@ -241,7 +260,7 @@ Click a name or the model to select a part, double-click the name to open its no
 | **Regenerate** | Fetch the models from Blender again |
 
 > [!important] After changes in Blender
-> The 3D view shows the models as they were last generated. After a change click **Regenerate** first, then check or draw.
+> The 3D view shows the models as they were last generated. If they no longer match the notes or the Blender files, a message appears at the top. Click **Regenerate** first, then check or draw.
 
 ## Adding dimensions
 
@@ -304,9 +323,11 @@ Open it with the cube icon in the ribbon on the left, then choose file A and B. 
 
 | What you see | Usual reason |
 |---|---|
-| A part is missing in the parts list or the tree | It is not part of the assembly: **Add part** |
+| A part is missing in the parts list or the tree | It is not part of the assembly: click **Add** under **Not in any assembly yet** in the structure tree, or **Add part** |
 | A part is missing only in the 3D view | No model with this part number in Blender, or hidden because undecided |
 | The 3D view shows an old state | Click **Regenerate** |
+| The 3D view stays empty | The parts have no model. Assign the part number to the object in Blender, save and click **Regenerate** |
+| A part was created twice by mistake | Right-click the extra one in the structure tree, **Change properties**, status **removed**. It no longer counts anywhere |
 | A copy from Blender is missing | The first one is not part of the assembly yet, or you did not click **Regenerate** after saving |
 | Your own dimension is missing on the drawing | The part has changed, no view shows the dimension at full length, or the switch **Own dimensions** is off |
 | The PDF is not created | The file is still open in another program |

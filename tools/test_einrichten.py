@@ -84,9 +84,10 @@ ok("Abgleich nach dem Speichern", "100.0 × 60.0 × 4.0 mm" in lies(notiz), lies
 if GIT:
     ok("Stand gesichert", tr("Blender gespeichert: %s").split(":")[0] in ruf("git", "-C", PROJ, "log", "--oneline")[1], ruf("git", "-C", PROJ, "log", "--oneline")[1])
 
-with open(os.path.join(PLM, "Verknüpfungen", "LO Kiste - Deckel.md"), "w", encoding="utf-8") as fh:
-    fh.write('---\ntags: [plm-lo]\nci: "[[Kiste]]"\nds: "[[Deckel]]"\nmenge: 1\neinheit: Stück\nstatus: aktiv\n---\n')
-rc, aus = tool("plm_sync.py", "--blend", blend, "--no-thumbs"); ok("LO bekommt Nummer", "KI-LO-0001" in lies(os.path.join(PLM, "Verknüpfungen", "LO Kiste - Deckel.md")), aus)
+lo = lies(os.path.join(PLM, "Verknüpfungen", "LO Kiste - Deckel.md"))
+ok("Beim Nummerieren gleich eingehängt", all(z in lo for z in ("lo_nummer: KI-LO-0001", 'ci: "[[Kiste]]"', 'ds: "[[Deckel]]"', "status: aktiv")), lo + aus)
+ok("Lage kommt beim Speichern dazu", 'objekt: "Deckel"' in lo and "lage_x: " in lo, lo)
+rc, aus = tool("plm_neu.py", "--projekt", "KI", "--name", "Lose", "--baugruppe", "KI-CI-0099"); ok("Unbekannte Baugruppe: kein halbes Teil", rc == 1 and not os.path.exists(os.path.join(PLM, "Teile", "Lose.md")), aus)
 rc, aus = tool("plm_sync.py"); ok("Abgleich ohne Datei", rc == 0, aus)
 rc, aus = tool("plm_glb.py", "Kiste"); ok("3D-Export", tr("Teile mit 3D-Modell: %d, ohne: %d%s").split("%")[0] + "1" in aus, aus)
 rc, aus = tool("plm_stueckliste.py", "KI-CI-0001"); ok("Stückliste als PDF", "PDF:" in aus, aus)

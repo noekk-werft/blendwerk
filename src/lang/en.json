@@ -376,5 +376,12 @@
 "Die Anmeldung läuft in einem eigenen Fenster. Dort steht, was zu tun ist.": "Signing in happens in a separate window. It tells you what to do.",
 "Wird zu GitHub übertragen …": "Transferring to GitHub …",
 "{0} zu GitHub sichern": "Back up {0} to GitHub",
-"Auch zu GitHub sichern ({0})": "Also back up to GitHub ({0})"
+"Auch zu GitHub sichern ({0})": "Also back up to GitHub ({0})",
+"Noch in keiner Baugruppe:": "Not in any assembly yet:",
+"Einhängen": "Add",
+"In {0} einhängen": "Add to {0}",
+"In dieser Baugruppe hängt noch kein Teil. Im Strukturbaum auf „Teil hinzufügen“ klicken.": "There is no part in this assembly yet. Click “Add part” in the structure tree.",
+"Diese Ansicht ist nicht mehr aktuell: Seit dem letzten Erzeugen hat sich etwas geändert.": "This view is out of date: something has changed since it was generated.",
+"Keins der Teile hat ein 3D-Modell. Dafür muss die Teilenummer in Blender am Objekt vergeben sein.": "None of the parts has a 3D model. For that, the part number has to be assigned to the object in Blender.",
+"Verknüpfungen aus dem Ordner der Vorlagen an den richtigen Platz geholt: {0}. Bitte in der 3D-Ansicht „Neu erzeugen“ anklicken.": "Links moved from the templates folder to the right place: {0}. Please click “Regenerate” in the 3D view."
 }

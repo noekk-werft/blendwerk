@@ -1,10 +1,9 @@
-import { DREH, LAGE, naechsteLo } from "./lo";
+import { DREH, LAGE, loNotizen, loOrdner, naechsteLo } from "./lo";
 import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
 import { tr, KOMMA, LOKAL } from "./i18n";
-import { fm, tags, text } from "./util";
+import { fm, linkName, tags, text } from "./util";
 
 /** Teil oder Unterbaugruppe per Knopf einer Baugruppe zuordnen: legt eine Verknüpfung (LO-Notiz) an. */
-const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
 const zahlAus = (v: string) => (v.trim() ? Number(v.trim().replace(",", ".")) : 0);
 const yamlStr = (s: string) => JSON.stringify(s);
 
@@ -30,8 +29,7 @@ export class LinkModal extends Modal {
   constructor(app: App, private ci: TFile, private teil: TFile) { super(app); }
 
   vorhanden(): TFile | undefined {
-    return this.app.vault.getMarkdownFiles().find((f) => tags(this.app, f).includes("plm-lo")
-      && text(fm(this.app, f).status).trim().toLowerCase() !== "entfallen"
+    return loNotizen(this.app).find((f) => text(fm(this.app, f).status).trim().toLowerCase() !== "entfallen"
       && linkName(fm(this.app, f).ci) === this.ci.basename && linkName(fm(this.app, f).ds) === this.teil.basename);
   }
 
@@ -63,7 +61,7 @@ export class LinkModal extends Modal {
     const felder = [...LAGE, ...DREH], mitLage = felder.some((k) => this.lage[k]?.trim());
     if (mitLage && felder.some((k) => !isFinite(zahlAus(this.lage[k] ?? "")))) { new Notice(tr("Die Einbaulage bitte nur mit Zahlen eintragen.")); return; }
     if (mitLage && (menge !== 1 || this.einheit !== "Stück")) { new Notice(tr("Mit Einbaulage gilt ein LO für genau ein Stück. Bitte Menge 1 eintragen.")); return; }
-    const ordnerVon = this.app.vault.getMarkdownFiles().find((f) => tags(this.app, f).includes("plm-lo"))?.parent?.path ?? "Projekte/PLM/Verknüpfungen";
+    const ordnerVon = await loOrdner(this.app);
     const sauber = (s: string) => s.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim();
     let name = `LO ${sauber(this.ci.basename)} - ${sauber(this.teil.basename)}`, pfad = normalizePath(`${ordnerVon}/${name}.md`);
     for (let i = 2; this.app.vault.getAbstractFileByPath(pfad); i++) pfad = normalizePath(`${ordnerVon}/${name} ${i}.md`);

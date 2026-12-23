@@ -10,6 +10,7 @@ import { NewPartModal } from "./new-part";
 import { NewProjectModal, projektOrdner } from "./new-project";
 import { createBom } from "./bom";
 import { FreezeModal, CompareModal } from "./baseline";
+import { loZurueckholen } from "./lo";
 import { AssemblyView, ASSY_VIEW, openAssembly, setAssySettings } from "./assembly";
 import { Kompass, ANSICHTEN, bodenraster } from "./compass";
 import { Marken, MarkenText, AnsichtSpeichern } from "./snapshot";
@@ -476,6 +477,7 @@ export default class PlmNavigator extends Plugin {
       },
     });
     this.addSettingTab(new Tab(this.app, this));
+    this.app.workspace.onLayoutReady(() => window.setTimeout(() => void loZurueckholen(this.app), 5000));  // erst muss Obsidian die Notizen gelesen haben
   }
   async sichere() {
     const auto = eingerichtet(), d: Partial<Settings> = { ...this.settings };

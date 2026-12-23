@@ -1,4 +1,5 @@
-import { App, ItemView, Notice, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
+import { App, debounce, ItemView, Notice, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
+import * as fs from "fs";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -14,7 +15,8 @@ import { einbauen } from "./placement";
 import { masstext } from "./snap";
 import { tr, KOMMA } from "./i18n";
 import { netze, freigeben } from "./meshes";
-import { fm, text, skriptfehler } from "./util";
+import { loNotizen } from "./lo";
+import { fm, linkName, text, skriptfehler } from "./util";
 
 /** PLM-07: Baugruppe in 3D (DMU-Navigator-Stil). Liest Projekte/PLM/Export/<Nummer>/baugruppe.json + GLB je Teil,
  *  erzeugt mit tools/plm_glb.py. Teile ein-/ausblenden, auswählen (Liste oder Klick ins Bild), isolieren. */
@@ -23,13 +25,13 @@ let settings: BomSettings | null = null;
 export const setAssySettings = (s: BomSettings) => (settings = s);
 
 interface Knoten { pos: string; ebene: number; name: string; nummer: string; revision: string; menge: unknown; einheit: string; offen: boolean; baugruppe: boolean; art: string; glb: string | null; lo?: string; mehrfach?: boolean; matrix?: number[] }
-interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; knoten: Knoten[] }
+interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; /** Blender-Dateien, aus denen die Modelle stammen */ dateien?: string[]; knoten: Knoten[] }
 
 const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb, 0x80cbc4, 0xc5b358, 0xf48fb1, 0x90a4ae, 0xa1887f];
 
 export class AssemblyView extends ItemView {
   ci: TFile | null = null; daten: Daten | null = null;
-  liste!: HTMLElement; bild!: HTMLElement; info!: HTMLElement;
+  liste!: HTMLElement; bild!: HTMLElement; info!: HTMLElement; hinweis!: HTMLElement;
   renderer!: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, 0.0001, 1000);
   controls!: OrbitControls; teile = new Map<string, THREE.Object3D>(); zeilen = new Map<string, HTMLElement>();
   sichtbar = new Map<string, boolean>(); auswahl: string | null = null; frame = 0; ro?: ResizeObserver;
@@ -72,6 +74,9 @@ export class AssemblyView extends ItemView {
     bar.createEl("button", { text: tr("Zeichnung (DIN)"), attr: { title: tr("Explosionszeichnung mit Stückliste oder Dreitafelprojektion eines Teils als PDF, mit Rahmen und Schriftfeld") } }).onclick = () => this.zeichnung();
     bar.createEl("button", { text: tr("Neu erzeugen"), attr: { title: tr("Teile neu aus den Blender-Dateien exportieren (dauert etwas)") } }).onclick = () => this.erzeugen();
     this.info = bar.createSpan({ cls: "plm-assy-info" });
+    this.hinweis = root.createDiv("plm-assy-hinweis"); this.hinweis.hide();
+    const spaeter = debounce(() => this.pruefeStand(), 600);
+    this.registerEvent(this.app.metadataCache.on("changed", spaeter)); this.registerEvent(this.app.metadataCache.on("resolved", spaeter));
     const body = root.createDiv("plm-assy-body");
     this.liste = body.createDiv("plm-assy-liste");
     this.bild = body.createDiv("plm-assy-bild");
@@ -199,12 +204,45 @@ export class AssemblyView extends ItemView {
 
   ordner(ci: TFile) { return normalizePath(`Projekte/PLM/Export/${text(fm(this.app, ci).teilenummer) || ci.basename}`); }
 
-  lauf = 0;
-  async zeige(ci: TFile) {
+  /** Einbaustellen laut Notizen (Name des Teils, offen ja/nein) und wann zuletzt eine davon geändert wurde */
+  soll(ci: TFile) {
+    const los = new Map<string, { ds: string; offen: boolean; zeit: number }[]>(), namen: string[] = []; let zeit = 0;
+    for (const f of loNotizen(this.app)) {
+      const m = fm(this.app, f), c = linkName(m.ci), ds = linkName(m.ds), status = text(m.status).trim().toLowerCase();
+      if (c && ds && status !== "entfallen") los.set(c, [...(los.get(c) ?? []), { ds, offen: status === "offen", zeit: f.stat.mtime }]);
+    }
+    const sammle = (name: string, pfad: string[], offen: boolean) => {
+      for (const l of los.get(name) ?? []) {
+        namen.push(`${l.ds}|${offen || l.offen}`); zeit = Math.max(zeit, l.zeit);
+        if (!pfad.includes(l.ds)) sammle(l.ds, [...pfad, l.ds], offen || l.offen);
+      }
+    };
+    sammle(ci.basename, [ci.basename], false);
+    return { namen: namen.sort(), zeit };
+  }
+
+  /** PLM-45: sagen, wenn die Ansicht leer ist oder nicht mehr zu Notizen und Blender-Dateien passt */
+  pruefeStand() {
+    const d = this.daten, h = this.hinweis; h.empty(); h.hide();
+    if (!this.ci || !d || this.exportiert) return;
+    const { namen, zeit } = this.soll(this.ci), seit = new Date(d.erzeugt).getTime() + 1000;
+    const datei = (p: string) => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
+    const alt = namen.join("\n") !== d.knoten.map((k) => `${k.name}|${k.offen}`).sort().join("\n") || zeit > seit || (d.dateien ?? []).some((p) => datei(p) > seit);
+    const was = !namen.length ? tr("In dieser Baugruppe hängt noch kein Teil. Im Strukturbaum auf „Teil hinzufügen“ klicken.")
+      : alt ? tr("Diese Ansicht ist nicht mehr aktuell: Seit dem letzten Erzeugen hat sich etwas geändert.")
+      : !this.teile.size ? tr("Keins der Teile hat ein 3D-Modell. Dafür muss die Teilenummer in Blender am Objekt vergeben sein.") : "";
+    if (!was) return;
+    h.show(); h.createSpan({ text: was });
+    if (alt && namen.length) h.createEl("button", { cls: "mod-cta", text: tr("Neu erzeugen") }).onclick = () => this.erzeugen();
+  }
+
+  lauf = 0; exportiert = false;
+  async zeige(ci: TFile, frisch = false) {
     this.ci = ci; const meinLauf = ++this.lauf;
     const json = this.ordner(ci) + "/baugruppe.json";
     if (!(await this.app.vault.adapter.exists(json))) { await this.erzeugen(); return; }
     this.daten = JSON.parse(await this.app.vault.adapter.read(json)) as typeof this.daten;
+    if (!frisch && !this.daten!.knoten.length && this.soll(ci).namen.length) { await this.erzeugen(); return; }  // leer angelegt, inzwischen hängen Teile darin
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
     for (const o of this.teile.values()) this.scene.remove(o);
     if (this.masse.an) void this.massModus(false);
@@ -232,6 +270,7 @@ export class AssemblyView extends ItemView {
     this.liste_bauen(); this.anwenden(); this.einpassen(new THREE.Vector3(1, -1.2, 0.9));
     const ohne = this.daten!.knoten.filter((k) => !k.baugruppe && !k.glb).length;
     this.info.setText(`${this.daten!.nummer} ${this.daten!.revision}${tr(" · erzeugt {0}", this.daten!.erzeugt.replace("T", " ").slice(0, 16))}${ohne ? tr(" · {0} ohne 3D-Modell", ohne) : ""}`);
+    this.pruefeStand();
   }
 
   liste_bauen() {
@@ -355,9 +394,10 @@ export class AssemblyView extends ItemView {
   }
 
   async erzeugen() {
-    if (!this.ci || !settings) return;
-    const s = settings, nr = (text(fm(this.app, this.ci).teilenummer) || this.ci.basename);
-    const busy = new Notice(tr("3D-Modelle für {0} werden aus Blender exportiert …", this.ci.basename), 0);
+    if (!this.ci || !settings || this.exportiert) return;
+    this.exportiert = true; this.hinweis.hide();
+    const ci = this.ci, s = settings, nr = text(fm(this.app, ci).teilenummer) || ci.basename;
+    const busy = new Notice(tr("3D-Modelle für {0} werden aus Blender exportiert …", ci.basename), 0);
     this.liste.setText(tr("Export läuft …"));
     await new Promise<void>((ok) => starte(s, "plm_glb.py", [nr], 900,
       (err, stdout, stderr) => {
@@ -366,7 +406,8 @@ export class AssemblyView extends ItemView {
         else new Notice(stdout.split("\n").filter((z) => z.trim() && !z.startsWith("JSON:")).join("\n"), 8000);
         ok();
       }));
-    if (await this.app.vault.adapter.exists(this.ordner(this.ci) + "/baugruppe.json")) await this.zeige(this.ci);
+    this.exportiert = false;
+    if (await this.app.vault.adapter.exists(this.ordner(ci) + "/baugruppe.json")) await this.zeige(ci, true);
   }
 }
 

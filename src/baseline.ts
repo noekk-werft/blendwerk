@@ -3,10 +3,10 @@ import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, wert } from "./i18n";
 import { starte } from "./python";
-import { fm, tags, text, skriptfehler, shell } from "./util";
+import { loNotizen } from "./lo";
+import { fm, linkName, tags, text, skriptfehler, shell } from "./util";
 
 /** PLM-12 in Obsidian: Stand einfrieren und zwei Stände vergleichen, über tools/plm_baseline.py. */
-const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
 
 function run(app: App, s: BomSettings, args: string[], busyText: string, done: (out: string) => void) {
   const busy = new Notice(busyText, 0);
@@ -39,7 +39,7 @@ export class FreezeModal extends Modal {
     c.createEl("h3", { text: tr("Stand einfrieren: {0}", this.ci.basename) });
     new Setting(c).setName("Name").setDesc(tr("z. B. „Druck 20.12.“ oder „Variante rund“")).addText((t) => { t.onChange((v) => (this.name = v)); window.setTimeout(() => t.inputEl.focus(), 0); });
     c.createEl("p", { text: tr("Positionen (Haken = gehört zu diesem Stand). Offene Zuordnungen sind abgewählt, ein Haken nimmt sie als Variante auf."), cls: "setting-item-description" });
-    const los = this.app.vault.getMarkdownFiles().filter((f) => tags(this.app, f).includes("plm-lo") && linkName(fm(this.app, f).ci) === this.ci.basename
+    const los = loNotizen(this.app).filter((f) => linkName(fm(this.app, f).ci) === this.ci.basename
       && text(fm(this.app, f).status).trim().toLowerCase() !== "entfallen");
     const seen = new Set<string>();
     for (const lo of los) {

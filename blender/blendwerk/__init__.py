@@ -106,17 +106,45 @@ def run_neu(*args):
         return {"fehler": (r.stderr or r.stdout or tr("keine Antwort"))[-300:]}
 
 
-_PROJEKTE = []
+_PROJEKTE, _BAUGRUPPEN, _ORDNER, _AUSWAHL, _ZULETZT = [], {}, {}, {}, {}
+LOSE = "-"
+
+
+def lade_listen():
+    """Projekte und Baugruppen einmal je Fenster holen, nicht bei jedem Neuzeichnen."""
+    _PROJEKTE.clear(); _BAUGRUPPEN.clear(); _ORDNER.clear(); _AUSWAHL.clear()
+    res, cis = run_neu("--projekte"), run_neu("--baugruppen")
+    for k, v in (res.items() if "fehler" not in res else []):
+        _PROJEKTE.append((k, "%s (%s)" % (v.get("name", k), k), "")); _ORDNER[k] = v.get("ordner") or ""
+    if "fehler" not in cis:
+        _BAUGRUPPEN.update(cis)
+    if not _PROJEKTE:
+        _PROJEKTE.append(("", tr("Noch kein Projekt, bitte in Obsidian anlegen"), ""))
 
 
 def projekt_items(self, context):
-    _PROJEKTE.clear()
-    res = run_neu("--projekte")
-    for k, v in (res.items() if "fehler" not in res else []):
-        _PROJEKTE.append((k, "%s (%s)" % (v.get("name", k), k), ""))
     if not _PROJEKTE:
-        _PROJEKTE.append(("", tr("Noch kein Projekt, bitte in Obsidian anlegen"), ""))
+        lade_listen()
     return _PROJEKTE
+
+
+def baugruppe_items(self, context):
+    """Baugruppen des gewählten Projekts, die zuletzt benutzte zuerst"""
+    projekt_items(self, context); k = self.projekt
+    if k not in _AUSWAHL:  # Blender braucht die Texte dauerhaft im Speicher
+        cis = sorted((nr for nr in _BAUGRUPPEN if nr.split("-")[0] == k), key=lambda nr: (nr != _ZULETZT.get(k), nr))
+        _AUSWAHL[k] = [(nr, "%s (%s)" % (_BAUGRUPPEN[nr], nr), "") for nr in cis] + [(LOSE, tr("Noch nicht einhängen"), "")]
+    return _AUSWAHL[k]
+
+
+def projekt_gewechselt(self, context):
+    self.baugruppe = baugruppe_items(self, context)[0][0]
+
+
+def projekt_der_datei(blend):
+    """Projekt, in dessen Ordner die geöffnete Datei liegt"""
+    norm = lambda p: os.path.normcase(os.path.abspath(p)).rstrip(os.sep) + os.sep
+    return next((k for k, o in _ORDNER.items() if o and blend and norm(blend).startswith(norm(o))), None)
 
 
 class PLM_OT_nummer_vergeben(bpy.types.Operator):
@@ -124,8 +152,9 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
     bl_description = tr("Nächste freie Teilenummer vergeben, Notiz in Obsidian anlegen und am aktiven Objekt eintragen")
     bl_label = tr("Teilenummer vergeben")
     bl_options = {"REGISTER", "UNDO"}
-    projekt: bpy.props.EnumProperty(name=tr("Projekt"), items=projekt_items)
+    projekt: bpy.props.EnumProperty(name=tr("Projekt"), items=projekt_items, update=projekt_gewechselt)
     art: bpy.props.EnumProperty(name=tr("Art"), items=[("DS", tr("Teil (DS)"), ""), ("CI", tr("Baugruppe (CI)"), "")])
+    baugruppe: bpy.props.EnumProperty(name=tr("Einhängen in"), description=tr("In dieser Baugruppe erscheint das Teil im Strukturbaum und in der Stückliste"), items=baugruppe_items)
     benennung: bpy.props.StringProperty(name=tr("Benennung"))
     revision: bpy.props.StringProperty(name="Revision", default="v1")
 
@@ -136,18 +165,33 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
 
     def invoke(self, context, event):
         self.benennung = context.active_object.name.replace("_", " ")
-        return context.window_manager.invoke_props_dialog(self, width=360)
+        lade_listen()
+        self.projekt = projekt_der_datei(bpy.data.filepath) or _PROJEKTE[0][0]; projekt_gewechselt(self, context)
+        return context.window_manager.invoke_props_dialog(self, width=400)
+
+    def draw(self, context):
+        col = self.layout.column(); col.use_property_split = True; col.use_property_decorate = False
+        for k in ("projekt", "art", "benennung", "revision") + (("baugruppe",) if self.art == "DS" else ()):
+            col.prop(self, k)
 
     def execute(self, context):
         if not bpy.data.filepath:
             self.report({"ERROR"}, tr("Datei zuerst speichern")); return {"CANCELLED"}
         o = context.active_object
+        ziel = self.baugruppe if self.art == "DS" and self.baugruppe not in ("", LOSE) else ""
         res = run_neu("--projekt", self.projekt, "--art", self.art, "--name", self.benennung.strip(),
-                      "--revision", self.revision.strip() or "v1", "--blend", bpy.data.filepath, "--objekt", o.name)
+                      "--revision", self.revision.strip() or "v1", "--blend", bpy.data.filepath, "--objekt", o.name, *(("--baugruppe", ziel) if ziel else ()))
         if "fehler" in res:
             self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
         o["teilenummer"], o["revision"], o["benennung"] = res["teilenummer"], res["revision"], res["benennung"]
-        self.report({"INFO"}, tr("%s vergeben, Notiz angelegt. Beim Speichern folgt der Abgleich.") % res["teilenummer"])
+        if ziel:
+            _ZULETZT[self.projekt] = ziel
+        if res.get("hinweis"):
+            self.report({"WARNING"}, res["hinweis"])
+        elif res.get("lo"):
+            self.report({"INFO"}, tr("%s vergeben und in „%s“ eingehängt. Beim Speichern folgt der Abgleich.") % (res["teilenummer"], res["baugruppe"]))
+        else:
+            self.report({"INFO"}, tr("%s vergeben, Notiz angelegt. Beim Speichern folgt der Abgleich.") % res["teilenummer"])
         return {"FINISHED"}
 
 

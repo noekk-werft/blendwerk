@@ -3,12 +3,15 @@
   python plm_neu.py --projekt KI --art DS --name "Deckel rund" [--revision v1] [--blend <datei>] [--objekt <name>]
   python plm_neu.py --projekt KI --name "Pumpe" --revision Serie --felder '{"art": "Kaufteil", "preis": "9,99"}'   weitere Felder der Notiz
   python plm_neu.py --projekt KI --art DS --naechste        nur die nächste freie Nummer zeigen
+  python plm_neu.py --projekt KI --name "Deckel" --baugruppe KI-CI-0001   Teil gleich in die Baugruppe einhängen (LO)
   python plm_neu.py --projekte                              eingetragene Projekte als JSON
+  python plm_neu.py --baugruppen                            alle Baugruppen als JSON {Nummer: Name}
   python plm_neu.py --neues-projekt XY --projektname "Regal" --ordner "G:\\...\\Regal" [--tag regal]
 
 Ausgabe immer als eine JSON-Zeile (für das Blender-Add-on). Überschreibt nie eine bestehende Notiz.
 """
 import argparse, json, os, re, sys, datetime
+import plm_lo
 from plm_sprache import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +38,18 @@ def vergeben():
     return nums
 
 
+def baugruppen():
+    """{Teilenummer: Name der Notiz} aller Baugruppen, eingefrorene Stände zählen nicht mit."""
+    aus = {}
+    for dp, ds, fs in os.walk(scan_root):
+        ds[:] = [d for d in ds if d not in ("Backlog", "Baselines", "Stücklisten", "Export", "templates", "Zeichnungen", "Vorschau")]
+        for f in fs:
+            fm = plm_lo.kopf(os.path.join(dp, f)) if f.endswith(".md") else {}; tags = fm.get("tags") or []
+            if fm.get("teilenummer") and "plm-ci" in (tags if isinstance(tags, list) else [tags]):
+                aus[str(fm["teilenummer"])] = f[:-3]
+    return dict(sorted(aus.items()))
+
+
 def naechste(projekt, art):
     pat = re.compile(r"^%s-%s-(\d{4})$" % (re.escape(projekt), re.escape(art)))
     hoch = max([int(m.group(1)) for n in vergeben() for m in [pat.match(n)] if m] or [0])
@@ -57,12 +72,15 @@ ap.add_argument("--name"); ap.add_argument("--revision", default="v1")
 ap.add_argument("--blend", default=""); ap.add_argument("--objekt", default="")
 ap.add_argument("--felder", default="", help="JSON mit weiteren Feldern fürs Frontmatter")
 ap.add_argument("--naechste", action="store_true"); ap.add_argument("--projekte", action="store_true")
+ap.add_argument("--baugruppe", default=""); ap.add_argument("--baugruppen", action="store_true")
 ap.add_argument("--neues-projekt"); ap.add_argument("--projektname"); ap.add_argument("--ordner"); ap.add_argument("--tag")
 a = ap.parse_args()
 projekte = cfg.get("projekte", {})
 
 if a.projekte:
     out(projekte)
+if a.baugruppen:
+    out(baugruppen())
 
 if a.neues_projekt:
     k = a.neues_projekt.upper()
@@ -87,6 +105,9 @@ if a.naechste:
 if not a.name:
     out({"fehler": tr("--name fehlt")}, 1)
 
+ziel = baugruppen().get(a.baugruppe) if a.baugruppe else None
+if a.baugruppe and not ziel:
+    out({"fehler": tr("Baugruppe %s nicht gefunden") % a.baugruppe}, 1)
 if a.art == "CI":  # Baugruppen liegen in einem eigenen Ordner
     teile = os.path.join(vault, cfg.get("baugruppen_dir", cfg.get("teile_dir", cfg["note_dir"])))
 pfad = os.path.join(teile, dateiname(a.name) + ".md")
@@ -120,4 +141,12 @@ if not a.blend:  # kein Modell, also auch keine Quelle
 os.makedirs(teile, exist_ok=True)
 with open(pfad, "w", encoding="utf-8", newline="") as fh:
     fh.write("---" + fm.rstrip("\n") + "\n---" + body)
-out({"teilenummer": nummer, "notiz": pfad, "revision": a.revision, "benennung": a.name})
+res = {"teilenummer": nummer, "notiz": pfad, "revision": a.revision, "benennung": a.name}
+if ziel:
+    los = plm_lo.alle_los(scan_root)
+    ordner = os.path.dirname(los[0]["_pfad"]) if los else os.path.join(scan_root, "Verknüpfungen")
+    try:
+        res["lo"] = plm_lo.anlegen(los, ordner, ziel, dateiname(a.name), a.revision, plm_lo.kuerzel(a.baugruppe))["lo_nummer"]; res["baugruppe"] = ziel
+    except OSError as ex:  # das Teil ist trotzdem angelegt
+        res["hinweis"] = tr("Nicht eingehängt: %s") % ex
+out(res)

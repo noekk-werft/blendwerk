@@ -1,6 +1,30 @@
 import { tr, KOMMA } from "./i18n";
-import { App } from "obsidian";
-import { text } from "./util";
+import { App, normalizePath, Notice, TFile } from "obsidian";
+import { fm, linkName, tags, text } from "./util";
+
+/** Hier suchen die Skripte die Verknüpfungen, alles außerhalb von Projekte/PLM sehen sie nicht. */
+export const LO_ORDNER = "Projekte/PLM/Verknüpfungen";
+/** Alle Verknüpfungen, ohne Vorlagen und eingefrorene Stände */
+export const loNotizen = (app: App) => app.vault.getMarkdownFiles().filter((f) => f.path.startsWith("Projekte/PLM/") && !/\/(Baselines|templates)\//.test(f.path) && tags(app, f).includes("plm-lo"));
+
+export async function loOrdner(app: App) {
+  if (!(await app.vault.adapter.exists(LO_ORDNER))) await app.vault.createFolder(LO_ORDNER);
+  return LO_ORDNER;
+}
+
+/** Bis 0.6.0 konnten Verknüpfungen im Ordner der Vorlagen landen. Ausgefüllte von dort zurückholen, die Vorlage selbst hat keine Links. */
+export async function loZurueckholen(app: App) {
+  const da = (f: TFile, v: unknown) => { const n = linkName(v); return !!n && !!app.metadataCache.getFirstLinkpathDest(n, f.path)?.path.startsWith("Projekte/PLM/"); };
+  const falsch = app.vault.getMarkdownFiles().filter((f) => /(^|\/)templates\/[^/]+$/.test(f.path) && tags(app, f).includes("plm-lo") && da(f, fm(app, f).ci) && da(f, fm(app, f).ds));
+  if (!falsch.length) return;
+  const ordner = await loOrdner(app); let n = 0;
+  for (const f of falsch) {
+    let ziel = normalizePath(`${ordner}/${f.name}`);
+    for (let i = 2; app.vault.getAbstractFileByPath(ziel); i++) ziel = normalizePath(`${ordner}/${f.basename} ${i}.md`);
+    try { await app.vault.rename(f, ziel); n++; } catch (e) { console.error("Blendwerk", f.path, e); }
+  }
+  if (n) new Notice(tr("Verknüpfungen aus dem Ordner der Vorlagen an den richtigen Platz geholt: {0}. Bitte in der 3D-Ansicht „Neu erzeugen“ anklicken.", n), 15000);
+}
 
 /** PLM-31: Felder der Verknüpfung (LO), wie in tools/plm_lo.py. Lage in mm, Drehung in Grad (XYZ wie in Blender). */
 export const LAGE = ["lage_x", "lage_y", "lage_z"] as const, DREH = ["dreh_x", "dreh_y", "dreh_z"] as const;

@@ -109,14 +109,31 @@ Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten ein
 
 <!-- teil: Teile und Baugruppen -->
 
+## Schritt für Schritt zur ersten Baugruppe
+
+Einmal der ganze Weg am Beispiel einer Lampe aus Fuß und Schirm, die später auf einem Schreibtisch steht. Die Einzelheiten zu jedem Schritt stehen in den Abschnitten danach.
+
+1. **Ordner anlegen.** Jedes Ding bekommt einen eigenen Ordner mit seiner Blender-Datei, hier „Lampe“.
+2. **Projekt anlegen.** In Obsidian im Strukturbaum **Neues Projekt** anklicken, den Ordner wählen und auf **Projekt anlegen** klicken. Die Baugruppe „Lampe“ entsteht gleich mit.
+3. **Datei öffnen.** Im Strukturbaum die Baugruppe „Lampe“ wählen und **In Blender öffnen** anklicken.
+4. **Teile nummerieren.** In Blender den Fuß auswählen, Taste `N` drücken und im Reiter **Blendwerk** auf **Teilenummer vergeben** klicken. Als Benennung „Lampe Fuß“ eintragen, unter **Einhängen in** steht schon die Lampe. Dasselbe mit dem Schirm.
+5. **Speichern.** Der Abgleich läuft von selbst. Nach ein paar Sekunden stehen beide Teile mit Maßen und Vorschaubild in Obsidian.
+6. **Ansehen.** Im Strukturbaum **3D-Ansicht** anklicken. Hat sich seit dem letzten Mal etwas geändert, steht oben ein Hinweis mit dem Knopf **Neu erzeugen**.
+7. **Kaufteile ergänzen.** Kabel und Schrauben kommen im Strukturbaum über **Neues Teil** dazu.
+8. **Zusammenstecken.** Beim Schreibtisch, der ein eigenes Projekt ist, **Teil hinzufügen** anklicken und die Lampe wählen. Als Einbaulage einen Ort eintragen und in der 3D-Ansicht **Neu erzeugen** anklicken.
+
+> [!tip] Wo bekommt ein Teil seine Nummer?
+> Alles, was Du in Blender konstruierst, bekommt sie in Blender. **Neues Teil** im Strukturbaum ist nur für Teile ohne Blender-Modell, sonst hast Du das Teil zweimal.
+
 ## Neues Teil aus Blender
 
 1. Blender-Datei speichern und das Objekt auswählen.
 2. In der Seitenleiste (Taste `N`) den Reiter **Blendwerk** öffnen und **Teilenummer vergeben** anklicken.
-3. Projekt, Art (Teil oder Baugruppe), Benennung und Revision eintragen. Die Notiz in Obsidian entsteht dabei automatisch.
-4. Noch einmal speichern. Der Abgleich ergänzt Maße, Volumen und Vorschaubild.
+3. Benennung eintragen und unter **Einhängen in** die Baugruppe wählen. Das Projekt ist schon richtig vorgewählt, wenn die Datei in seinem Ordner liegt. Die Notiz in Obsidian entsteht dabei automatisch, und das Teil steht gleich im Strukturbaum.
+4. Noch einmal speichern. Der Abgleich ergänzt Maße, Volumen, Vorschaubild und die Lage in der Baugruppe.
 5. In der Teil-Notiz `material` eintragen, zum Beispiel `PETG`. Beim nächsten Abgleich kommt das Gewicht dazu.
-6. Das Teil in Obsidian im Strukturbaum mit **Teil hinzufügen** in eine Baugruppe hängen, siehe [[#Strukturbaum]].
+
+Mit **Noch nicht einhängen** bleibt das Teil lose. Der Strukturbaum zeigt es dann unter **Noch in keiner Baugruppe** mit einem Knopf zum Einhängen.
 
 ## Kaufteil anlegen
 
@@ -196,6 +213,8 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 | **Stand einfrieren** | Den jetzigen Stand festhalten |
 | **Stände vergleichen** | Zwei Stände gegenüberstellen |
 
+Unter dem Baum steht **Noch in keiner Baugruppe**, wenn es im Projekt lose Teile gibt. **Einhängen** ordnet sie der gewählten Baugruppe zu.
+
 Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. Es zählt nicht in der Stückliste und steht dort getrennt.
 
 ### Rechtsklick auf ein Teil oder eine Baugruppe
@@ -238,7 +257,7 @@ Klick auf einen Namen oder ins Bild wählt ein Teil aus, Doppelklick auf den Nam
 | **Neu erzeugen** | Modelle neu aus Blender holen |
 
 > [!important] Nach Änderungen in Blender
-> Die 3D-Ansicht zeigt den zuletzt erzeugten Stand. Nach einer Änderung erst **Neu erzeugen** anklicken, dann prüfen oder zeichnen.
+> Die 3D-Ansicht zeigt den zuletzt erzeugten Stand. Passt er nicht mehr zu den Notizen oder den Blender-Dateien, steht oben ein Hinweis. Dann erst **Neu erzeugen** anklicken, danach prüfen oder zeichnen.
 
 ## Maße setzen
 
@@ -301,9 +320,11 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 
 | Was Du siehst | Woran es meist liegt |
 |---|---|
-| Teil fehlt in Stückliste oder Baum | Es hängt nicht in der Baugruppe: **Teil hinzufügen** |
+| Teil fehlt in Stückliste oder Baum | Es hängt nicht in der Baugruppe: im Strukturbaum unter **Noch in keiner Baugruppe** auf **Einhängen** klicken, oder **Teil hinzufügen** |
 | Teil fehlt nur in der 3D-Ansicht | Kein Modell mit dieser Teilenummer in Blender, oder ausgeblendet weil offen |
 | 3D-Ansicht zeigt alten Stand | **Neu erzeugen** anklicken |
+| 3D-Ansicht bleibt leer | Die Teile haben kein Modell. Die Teilenummer in Blender am Objekt vergeben, speichern und **Neu erzeugen** anklicken |
+| Teil aus Versehen doppelt angelegt | Das überzählige im Strukturbaum mit der rechten Maustaste anklicken, **Eigenschaften ändern**, Status **entfallen**. Es zählt dann nirgends mehr mit |
 | Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |
 | Eigenes Maß fehlt auf der Zeichnung | Teil hat sich geändert, Maß ist in keiner Ansicht unverkürzt, oder der Schalter **Eigene Maße** ist aus |
 | PDF wird nicht erzeugt | Die Datei ist noch in einem anderen Programm offen |
