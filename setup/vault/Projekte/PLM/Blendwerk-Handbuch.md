@@ -198,6 +198,14 @@ Die Revision steht an zwei Stellen, beide änderst Du von Hand:
 
 Exportierte Dateien tragen die Revision im Namen, zum Beispiel `Gehaeuse_v5.stl`. Fehlt sie, meldet es der [[Abgleich]].
 
+## Teil umbenennen
+
+In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigenschaften**, das Feld `benennung` ändern und speichern. Der Abgleich benennt die Notiz um und zieht alle Verknüpfungen und Verweise mit. Kommt das Teil mehrfach vor, reicht ein Objekt.
+
+- Hast Du den Namen seit dem letzten Abgleich in Blender und in Obsidian geändert, überschreibt Blendwerk nichts. Beide Namen stehen dann im [[Abgleich]]. Trage auf beiden Seiten denselben ein.
+- Benennst Du nur die Notiz in Obsidian um, bleibt es dabei. Blendwerk ändert Deine Blender-Datei nicht, sondern nennt den Unterschied im [[Abgleich]].
+- Eingefrorene Stände und fertige Stücklisten behalten den alten Namen.
+
 ## Strukturbaum
 
 Öffnen über das Baum-Symbol in der linken Leiste.
@@ -240,12 +248,15 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 | **Auch zu GitHub sichern** | Legt die private Kopie bei GitHub nachträglich an. Erscheint nur, solange das Projekt allein auf dem Rechner gesichert ist |
 | **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Menge, Status, Hinweis, Ort und Drehung. |
 | **Notiz öffnen** | Die Notiz des Teils oder der Einbaustelle |
+| **Teilenummer kopieren**, **Benennung kopieren** oder beides | Legt den Text in die Zwischenablage |
 
 Kommt ein Teil mehrfach vor, erst **Einbaustellen** aufklappen und dann die einzelne Zeile rechts anklicken.
 
 ### Teile auswählen und entfernen
 
 Ein Klick wählt ein Teil aus, ein Doppelklick öffnet seine Notiz. Mit `Strg` kommen weitere Teile dazu, mit `Umschalt` alle dazwischen. Ist die 3D-Ansicht derselben Baugruppe offen, sind die Teile dort ebenfalls markiert, und umgekehrt.
+
+`Strg+C` kopiert Teilenummer und Benennung der ausgewählten Teile, ein Teil je Zeile. In Excel eingefügt ergibt das zwei Spalten.
 
 Zum Ausbauen rechts anklicken und **Aus … entfernen** wählen oder die Taste `Entf` drücken. Blendwerk fragt vorher nach. Teil, Notiz und Blender-Datei bleiben dabei erhalten, und der nächste Abgleich holt das Teil nicht zurück. Wieder einbauen geht über **Teil hinzufügen**.
 

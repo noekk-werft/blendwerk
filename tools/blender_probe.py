@@ -40,6 +40,12 @@ def custom_props(idb):
     return {k: idb[k] for k in idb.keys() if not k.startswith("_") and isinstance(idb[k], (str, int, float, bool))}
 
 
+def benennungen(key, props):
+    """Alle Benennungen zu einer Teilenummer: Bei mehreren Einbaustellen reicht es, den Namen an einem Objekt zu ändern."""
+    ids = [i for i in list(bpy.data.objects) + list(bpy.data.collections) if not i.library and str(i.get("teilenummer", "")).strip() == key]
+    return sorted({str(n).strip() for n in [props.get("benennung")] + [i.get("benennung") for i in ids] if str(n or "").strip()})
+
+
 def probe(item):
     objs = objects_of(item)
     if not objs:
@@ -75,7 +81,7 @@ def probe(item):
     props = custom_props(objs[0]) if "object" in item else custom_props(bpy.data.collections[item["collection"]])
     return {"gefunden": True, "objekte": len(objs), "dreiecke": tris, "masse_mm": dim,
             "volumen_cm3": round(vol * to_mm ** 3 / 1000.0, 3), "offene_kanten": offen,
-            "materialien": sorted(mats), "eigenschaften": props}
+            "materialien": sorted(mats), "eigenschaften": props, "benennungen": benennungen(item["key"], props)}
 
 
 def render_thumb(item, path):

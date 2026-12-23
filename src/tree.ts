@@ -1,4 +1,4 @@
-import { ItemView, Menu, TFile, WorkspaceLeaf, App } from "obsidian";
+import { ItemView, Menu, Notice, TFile, WorkspaceLeaf, App } from "obsidian";
 import { lagetext, loNotizen, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
@@ -17,6 +17,7 @@ interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; 
 interface Knoten { file: TFile | null; name: string; lo?: Lo; menge: number | null; einheit: string; kinder: Knoten[]; /** Einbaustellen, wenn dasselbe Teil mehrfach vorkommt */ stellen: Lo[] }
 /** Zeile im Baum. wege: alle Einbaustellen, für die sie steht, siehe selection.ts */
 interface Zeile { el: HTMLElement; wege: string[]; los: Lo[] }
+interface Teil { nummer: string; name: string }
 
 const zahl = (v: unknown) => { const n = parseFloat(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).replace(".", KOMMA));
@@ -55,6 +56,7 @@ export class TreeView extends ItemView {
     this.body = root.createDiv("plm-tree-body"); this.body.tabIndex = 0;
     this.body.onkeydown = (e) => {
       if (e.key === "Delete" && this.auswahl.size) { e.preventDefault(); this.entfernen(); }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "c" && this.auswahl.size && !window.getSelection()?.toString()) { e.preventDefault(); this.kopiere(this.gewaehlteTeile()); }
       if (e.key === "Escape" && this.auswahl.size) { e.preventDefault(); this.setzeAuswahl([]); }
     };
     this.register(beiAuswahl((ci, wege, von) => { if (von !== "baum" && ci === this.ci?.path) this.zeigeAuswahl(wege); }));
@@ -126,7 +128,7 @@ export class TreeView extends ItemView {
     const ul = this.body.createEl("ul", { cls: "plm-tree-list" });
     this.node(ul, tree, 0, "", [""]);
     this.loseTeile(this.ci);
-    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, entfernen.", m.teilenummer ?? "", m.revision ?? "") });
+    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, kopieren, entfernen.", m.teilenummer ?? "", m.revision ?? "") });
     this.markiere(); this.body.scrollTop = oben;
   }
 
@@ -190,6 +192,28 @@ export class TreeView extends ItemView {
     const aus = new Map<string, Lo>();
     for (const z of this.zeilen) z.wege.forEach((w) => { if (this.auswahl.has(w)) for (const l of z.los) if (w.endsWith(glied(l.nummer, l.dsName))) aus.set(l.file.path, l); });
     return [...aus.values()];
+  }
+
+  teil(f: TFile | null, name: string): Teil { return { nummer: f ? text(this.fm(f).teilenummer) : "", name }; }
+
+  /** PLM-50: Teile der Auswahl in der Reihenfolge des Baums, mehrfach verbaute nur einmal */
+  gewaehlteTeile(): Teil[] {
+    const aus = new Map<string, Teil>();
+    const sicht = this.zeilen.filter((z) => z.los.length && z.wege.some((w) => this.auswahl.has(w))).sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    for (const z of sicht) { const l = z.los[0], k = l.ds?.path ?? l.dsName; if (!aus.has(k)) aus.set(k, this.teil(l.ds, l.ds?.basename ?? l.dsName)); }
+    return [...aus.values()];
+  }
+
+  /** Ein Teil je Zeile. Beides ist mit Tabulator getrennt, das gibt in Excel zwei Spalten. */
+  kopiere(teile: Teil[], was?: keyof Teil) {
+    const zeilen = teile.map((t) => (was ? t[was] : [t.nummer, t.name].filter(Boolean).join("\t"))).filter(Boolean); if (!zeilen.length) return;
+    navigator.clipboard.writeText(zeilen.join("\n")).then(() => new Notice(zeilen.length > 1 ? tr("{0} Zeilen kopiert", zeilen.length) : tr("Kopiert: {0}", zeilen[0].replace("\t", " "))), () => new Notice(tr("Kopieren hat nicht geklappt.")));
+  }
+
+  kopierMenue(menu: Menu, teile: Teil[]) {
+    const punkt = (name: string, was?: keyof Teil) => menu.addItem((i) => i.setTitle(name).setIcon("copy").onClick(() => this.kopiere(teile, was)));
+    if (teile.some((t) => t.nummer)) { punkt(tr("Teilenummer kopieren"), "nummer"); punkt(tr("Benennung kopieren"), "name"); punkt(tr("Teilenummer und Benennung kopieren")); }
+    else punkt(tr("Benennung kopieren"), "name");
   }
 
   entfernen() {
@@ -266,7 +290,8 @@ export class TreeView extends ItemView {
     const teile = this.zeilen.filter((z) => z.los.length && z.wege.some((w) => this.auswahl.has(w)) && !z.el.hasClass("plm-tree-stelle")).length;
     if (teile > 1) {
       e.preventDefault();
-      new Menu().addItem((i) => i.setTitle(tr("{0} Einbaustellen entfernen", this.gewaehlte().length)).setIcon("trash-2").onClick(() => this.entfernen())).showAtMouseEvent(e);
+      const menu = new Menu(); this.kopierMenue(menu, this.gewaehlteTeile());
+      menu.addSeparator().addItem((i) => i.setTitle(tr("{0} Einbaustellen entfernen", this.gewaehlte().length)).setIcon("trash-2").onClick(() => this.entfernen())).showAtMouseEvent(e);
     } else this.menue(e, f, name, lo, anzahl, true);
   }
 
@@ -281,6 +306,7 @@ export class TreeView extends ItemView {
     if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));
     if (f) menu.addItem((i) => i.setTitle(tr("Notiz öffnen")).setIcon("file-text").onClick(() => void this.app.workspace.getLeaf("tab").openFile(f)));
     if (lo) menu.addItem((i) => i.setTitle(tr("Notiz der Einbaustelle öffnen")).setIcon("link").onClick(() => void this.app.workspace.getLeaf("tab").openFile(lo.file)));
+    menu.addSeparator(); this.kopierMenue(menu, [this.teil(f, name)]);
     const weg = ausbau ? this.gewaehlte() : [];
     if (weg.length) menu.addSeparator().addItem((i) => i.setTitle(weg.length > 1 ? tr("{0} Einbaustellen entfernen", weg.length) : tr("Aus {0} entfernen", weg[0].ci?.basename ?? "")).setIcon("trash-2").onClick(() => this.entfernen()));
     menu.showAtMouseEvent(e);

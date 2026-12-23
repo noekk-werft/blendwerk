@@ -209,6 +209,33 @@ ok("gleiches Teil mit Nummer: Hinweis und weitere Einbaustelle", g["bekannt"] ==
 ok("nach „Eigenes Teil daraus machen“ ist eine neue Nummer vorgewählt", g["geloest"] == [False, False, [False, True]], g)
 aus = sync(); ok("Abgleich: fünf Einbaustellen, Stückliste zählt fünf", len(da("Scheibe")) == 5 and stueck()["Scheibe"] == "5" and len({(x["lage_x"], x["lage_y"]) for x in da("Scheibe")}) == 5, (aus, da("Scheibe")))
 
+# PLM-49: Benennung in Blender geändert
+tool("plm_baseline.py", "einfrieren", "Kiste", "--name", "Namen")
+fest = {p: open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "Baselines", "*.md"))}
+p = os.path.join(ROOT, "Teile", "Winkel.md"); t = open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(t.replace("Text bleibt.", "# Winkel (DS)\n\nText bleibt."))
+notiz("Fremd", "tags: [x]"); open(os.path.join(ROOT, "Fremd.md"), "a", encoding="utf-8").write("[[Winkel]], [[Teile/Winkel|der]], [[Winkel#Kopf]], [[Winkelprofil]]\n| [[Winkel\\|W]] |\n")
+fremd = lambda: open(os.path.join(ROOT, "Fremd.md"), encoding="utf-8").read()
+teile = lambda: sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "Teile")))
+n = len(los("Winkel")); m = stueck()["Winkel"]
+blender('for o in O:\n    if o.get("teilenummer") == "XX-DS-0002": o["benennung"] = "Winkel"'); sync()
+ok("gleiche Benennung ändert nichts", "Winkel" in teile() and "[[Winkel]]" in fremd(), teile())
+blender('O["Winkel_rechts"]["benennung"] = "Halte/winkel (90°)"'); aus = sync(); H = "Halte-winkel (90°)"
+ok("an einem Objekt geändert: Notiz heißt neu", H in teile() and "Winkel" not in teile() and "heißt jetzt" in aus and "# %s (DS)" % H in open(os.path.join(ROOT, "Teile", H + ".md"), encoding="utf-8").read(), (teile(), aus))
+ok("alle Verknüpfungen und Verweise ziehen mit", len(los(H)) == n and not los("Winkel") and stueck().get(H) == m and all(" - " + H in x["_pfad"] for x in los(H)) and "[[%s]], [[Teile/%s|der]], [[%s#Kopf]], [[Winkelprofil]]\n| [[%s\\|W]] |" % (H, H, H, H) in fremd(), (los(H), fremd()))
+ok("eingefrorene Stände bleiben, wie sie sind", fest == {p: open(p, encoding="utf-8").read() for p in fest})
+sync(); ok("zweiter Abgleich benennt nicht zurück", H in teile(), teile())
+blender('O["Winkel_rechts"]["benennung"] = "Scheibe"'); aus = sync(); ok("vergebener Name wird gemeldet", H in teile() and "gibt es schon" in aus, aus)
+os.rename(os.path.join(ROOT, "Teile", H + ".md"), os.path.join(ROOT, "Teile", "Obsidianname.md"))
+blender('O["Winkel_rechts"]["benennung"] = "Blendername"'); aus = sync()
+ok("auf beiden Seiten geändert: gemeldet, nichts überschrieben", "Obsidianname" in teile() and "nichts überschrieben" in aus and "nichts überschrieben" in sync(), aus)
+blender('for o in O:\n    if o.get("teilenummer") == "XX-DS-0002": o["benennung"] = "Obsidianname"'); aus = sync()
+ok("wieder gleich: Meldung ist weg", "Obsidianname" in teile() and "Benennung" not in aus, aus)
+os.rename(os.path.join(ROOT, "Teile", "Obsidianname.md"), os.path.join(ROOT, "Teile", H + ".md")); aus = sync()
+ok("nur in Obsidian geändert: gemeldet, bleibt", H in teile() and "weicht ab" in aus, aus)
+blender('for o in O:\n    if o.get("teilenummer") == "XX-DS-0002": o["benennung"] = %r' % H); sync()
+blender('for o in O:\n    if o.get("teilenummer") == "XX-DS-0002": o["benennung"] = %r' % H.upper()); sync()
+ok("nur Groß- und Kleinschreibung geändert", H.upper() in teile() and len(los(H.upper())) == n, teile())
+
 tool("plm_glb.py", "Kiste")
 print("%d Fehler" % fehler)
 if "--behalten" not in sys.argv:

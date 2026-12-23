@@ -231,5 +231,10 @@
 "Im neuen Ordner liegt keine Blender-Datei.": "There is no Blender file in the new folder.",
 "Der neue Ordner gehört schon zu einer anderen Git-Sicherung.": "The new folder already belongs to another Git backup.",
 "Der Git-Speicher ist nicht erreichbar: %s": "The Git storage cannot be reached: %s",
-"Notiz nicht angepasst: %s": "Note not updated: %s"
+"Notiz nicht angepasst: %s": "Note not updated: %s",
+"den Namen gibt es schon": "this name is already taken",
+"Benennung aus Blender übernommen: „%s“ heißt jetzt „%s“": "Description taken over from Blender: “%s” is now “%s”",
+"Benennung „%s“ aus Blender nicht übernommen: %s": "Description “%s” not taken over from Blender: %s",
+"Benennung in Blender und in Obsidian geändert, nichts überschrieben: Blender „%s“, Obsidian „%s“. Bitte auf beiden Seiten denselben Namen eintragen.": "Description changed in both Blender and Obsidian, nothing overwritten: Blender “%s”, Obsidian “%s”. Please enter the same name on both sides.",
+"Benennung weicht ab: Blender „%s“, Obsidian „%s“. Nichts geändert.": "Descriptions differ: Blender “%s”, Obsidian “%s”. Nothing changed."
 }

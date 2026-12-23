@@ -9,7 +9,7 @@ Löscht nichts.
 import json, os, re, shutil, subprocess, sys, datetime, tempfile
 from plm_sprache import tr, KOMMA, abschnitt
 
-import plm_lo
+import plm_lo, plm_name
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
@@ -173,6 +173,10 @@ for job in jobs:
                 report.append(tr("- `%s` steht auch in `%s`, die Notiz nennt `%s`. Nicht überschrieben (Kopie?).")
                               % (key, os.path.basename(blend), m.group(1).strip())); continue
         mm = re.search(r"^material:[ \t]*(.*)$", open(note, encoding="utf-8").read().split("\n---", 1)[0], re.M)
+        if info.get("gefunden"):  # PLM-49
+            note, was = plm_name.abgleichen(note, info.get("benennungen") or [], stand.setdefault(key, {}), note_dir, vault)
+            if was:
+                report.append("- `%s` %s" % (key, was)); los[:] = plm_lo.alle_los(note_dir)
         info["_material"] = mm.group(1).strip() if mm else ""
         changed = apply(note, block(key, info, blend, res["blend_mtime"]))
         if info.get("gefunden"):  # PLM-20: was hat sich seit dem letzten Abgleich geändert?
@@ -192,7 +196,7 @@ for job in jobs:
             offen = alt.get("offen", [])
             if diffs:
                 offen = offen + ["; ".join(diffs)]
-            stand[key] = dict(neu, offen=offen, blend=os.path.abspath(blend))
+            stand[key] = dict(alt, **neu); stand[key].update(offen=offen, blend=os.path.abspath(blend))
             bearbeitet.append((key, note, blend))
         if info.get("volumen_cm3") is not None:  # PLM-14: Masseneigenschaften für Stückliste und Ansichten
             set_fm(note, {"volumen_cm3": info["volumen_cm3"], "masse_g": info.get("_masse_g")})

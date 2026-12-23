@@ -438,5 +438,11 @@
 "„{0}“ ist aus {1} entfernt.": "“{0}” has been removed from {1}.",
 "{0} Einbaustellen entfernt.": "{0} positions removed.",
 "Die Teile, ihre Notizen und die Blender-Dateien bleiben. Wieder einbauen geht über „Teil hinzufügen“.": "The parts, their notes and the Blender files stay. Use “Add part” to put them back.",
-"{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, entfernen.": "{0} {1} · Quantities are multiplied by the quantity of the parent · Click selects, with Ctrl or Shift several. Double-click opens the note. Right-click: open in Blender, properties, remove."
+"{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, kopieren, entfernen.": "{0} {1} · Quantities are multiplied by the quantity of the parent · Click selects, with Ctrl or Shift several. Double-click opens the note. Right-click: open in Blender, properties, copy, remove.",
+"Teilenummer kopieren": "Copy part number",
+"Benennung kopieren": "Copy description",
+"Teilenummer und Benennung kopieren": "Copy part number and description",
+"{0} Zeilen kopiert": "{0} lines copied",
+"Kopiert: {0}": "Copied: {0}",
+"Kopieren hat nicht geklappt.": "Copying did not work."
 }

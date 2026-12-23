@@ -12,6 +12,7 @@ Ausgabe immer als eine JSON-Zeile (für das Blender-Add-on). Überschreibt nie e
 """
 import argparse, json, os, re, sys, datetime
 import plm_lo
+from plm_name import dateiname
 from plm_sprache import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,10 +55,6 @@ def naechste(projekt, art):
     pat = re.compile(r"^%s-%s-(\d{4})$" % (re.escape(projekt), re.escape(art)))
     hoch = max([int(m.group(1)) for n in vergeben() for m in [pat.match(n)] if m] or [0])
     return "%s-%s-%04d" % (projekt, art, hoch + 1)
-
-
-def dateiname(name):
-    return re.sub(r'[\\/:*?"<>|#^\[\]]', "-", name).strip(" .")
 
 
 def setze(fm, key, value):

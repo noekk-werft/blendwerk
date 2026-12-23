@@ -201,6 +201,14 @@ The revision is in two places, and you change both by hand:
 
 Exported files carry the revision in their name, for example `Enclosure_v5.stl`. If it is missing, [[Abgleich]] tells you.
 
+## Renaming a part
+
+In Blender, on the object under **Object Properties**, **Custom Properties**, change the field `benennung` (description) and save. The sync renames the note and updates all links to it. If the part is used several times, changing one object is enough.
+
+- If you changed the name in both Blender and Obsidian since the last sync, Blendwerk overwrites nothing. Both names are then listed in [[Abgleich]]. Enter the same name on both sides.
+- If you only rename the note in Obsidian, it stays that way. Blendwerk does not change your Blender file, it lists the difference in [[Abgleich]].
+- Frozen baselines and finished parts lists keep the old name.
+
 ## Structure tree
 
 Open it with the tree icon in the ribbon on the left.
@@ -243,12 +251,15 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 | **Also back up to GitHub** | Creates the private copy on GitHub later on. Only shown while the project is backed up on the computer alone |
 | **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: quantity, status, note, location and rotation. |
 | **Open note** | The note of the part or of the position |
+| **Copy part number**, **Copy description** or both | Puts the text on the clipboard |
 
 If a part is used several times, expand **positions** first, then right-click the single line.
 
 ### Select and remove parts
 
 A click selects a part, a double-click opens its note. Hold `Ctrl` to add more parts, or `Shift` for everything in between. If the 3D view of the same assembly is open, the parts are marked there as well, and the other way round.
+
+`Ctrl+C` copies part number and description of the selected parts, one part per line. Pasted into Excel, that gives two columns.
 
 To take parts out, right-click and choose **Remove from …**, or press `Del`. Blendwerk asks first. The part, its note and the Blender file stay, and the next sync does not bring the part back. Use **Add part** to put it back.
 
