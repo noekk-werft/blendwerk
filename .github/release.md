@@ -1,19 +1,19 @@
-Select several parts, take them out in one go.
+Number identical parts in one step.
 
-- **Structure tree:** a click selects a part, with `Ctrl` or `Shift` several. A double-click opens the note. Right-click or `Del` removes the selected parts from the assembly, after a question. The parts, their notes and the Blender files stay, and the next sync does not bring them back.
-- **One selection:** what you select in the 3D view is also marked in the structure tree, and the other way round.
-- **3D view:** one checkbox shows or hides all parts, one click collapses or expands all assemblies in the list.
-- **Fixed:** the status "removed" was missing for parts that are placed in Blender.
+- **Identical objects:** select them all in Blender and click "Assign part number" once. They become one part with several positions, and the parts list counts them correctly.
+- **Part already has a number:** Blendwerk recognises the same shape and suggests a further position instead of a new part.
+- **Different shape:** Blendwerk checks the shape first and names the objects that differ. They get no number.
+- The objects stay in their place and share one shape afterwards: change one and all of them change.
 
 **Installation and update:** download `Blendwerk.zip`, extract it and double-click **Installieren**. Restart Obsidian and Blender afterwards. Projects, settings and notes stay. The other files are for the Obsidian directory.
 
 ---
 
-Mehrere Teile auswählen und auf einmal ausbauen.
+Gleiche Teile in einem Schritt nummerieren.
 
-- **Strukturbaum:** Ein Klick wählt ein Teil aus, mit `Strg` oder `Umschalt` mehrere. Ein Doppelklick öffnet die Notiz. Rechtsklick oder `Entf` nimmt die ausgewählten Teile aus der Baugruppe, nach einer Rückfrage. Teile, Notizen und Blender-Dateien bleiben, und der nächste Abgleich holt sie nicht zurück.
-- **Eine Auswahl:** Was Du in der 3D-Ansicht auswählst, ist auch im Strukturbaum markiert, und umgekehrt.
-- **3D-Ansicht:** Ein Haken blendet alle Teile ein oder aus, ein Klick klappt alle Baugruppen der Liste zu oder auf.
-- **Behoben:** Der Status „entfallen“ fehlte bei Teilen, die in Blender stehen.
+- **Gleiche Objekte:** In Blender alle auswählen und einmal „Teilenummer vergeben“ anklicken. Daraus wird ein Teil mit mehreren Einbaustellen, und die Stückliste zählt richtig.
+- **Teil hat schon eine Nummer:** Blendwerk erkennt dieselbe Form und schlägt eine weitere Einbaustelle statt eines neuen Teils vor.
+- **Andere Form:** Blendwerk prüft vorher die Form und nennt die Objekte, die abweichen. Sie bleiben ohne Nummer.
+- Die Objekte bleiben an ihrem Ort und teilen sich danach eine Form: Änderst Du eines, ändern sich alle.
 
 **Installation und Aktualisierung:** `Blendwerk.zip` laden, entpacken und **Installieren** doppelklicken. Danach Obsidian und Blender neu starten. Projekte, Einstellungen und Notizen bleiben. Die übrigen Dateien braucht das Verzeichnis von Obsidian.
