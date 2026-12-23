@@ -1,23 +1,23 @@
-One project can now contain the assemblies of others, and project folders and assemblies open straight from the structure tree.
+Fixes parts that were missing from the 3D view and the parts list, and makes the way to the first assembly shorter.
 
-- **Assemblies across projects:** give every thing its own project and put the finished assemblies together in a higher-level one. Parts list, 3D view, drawings and baselines resolve them down to the last part, and a baseline also records the backup of the projects it contains.
-- **Project folder:** new button with a list of all projects, also available with a right-click on a part or an assembly.
-- **Open in Blender:** now works for a whole assembly, with a button or a right-click. If it consists of several Blender files, a dialog asks which one you want.
-- **New project:** the name of the first assembly can be chosen freely. Names that are already taken are reported in time, across all projects.
-- **Status "removed":** take a part or an assembly out without deleting its note.
-- **Fixed:** short codes with 3 or 4 letters now find their backup and project name, and two projects may contain Blender files with the same name.
+- **Fixed: empty 3D view and parts list.** In a new vault, "Add part" could store the link in the templates folder. The structure tree showed the part, the 3D view and the parts list did not. Links are now always stored in the right place, and Blendwerk moves misplaced ones back by itself when Obsidian starts. Click "Regenerate" in the 3D view afterwards.
+- **3D view:** says when it is empty or out of date, and why.
+- **Assign part number in Blender:** you can choose the assembly in the same dialog, the part is added right away. The project is preselected by the folder of the file.
+- **Structure tree:** lists parts that are not in any assembly yet, with a button to add them.
+- **GitHub (optional):** sign in with a button instead of a command, and back up existing projects to GitHub later with a right-click.
+- **Handbook:** new section "Step by step to your first assembly".
 
-**Installation and update:** download `Blendwerk.zip`, extract it and double-click **Installieren**. Restart Obsidian afterwards. Projects, settings and notes stay. The other files are for the Obsidian directory.
+**Installation and update:** download `Blendwerk.zip`, extract it and double-click **Installieren**. Restart Obsidian and Blender afterwards. Projects, settings and notes stay. The other files are for the Obsidian directory.
 
 ---
 
-Ein Projekt kann jetzt die Baugruppen anderer Projekte enthalten, und Projektordner und Baugruppen öffnen sich direkt aus dem Strukturbaum.
+Behebt fehlende Teile in 3D-Ansicht und Stückliste und macht den Weg zur ersten Baugruppe kürzer.
 
-- **Baugruppen über Projektgrenzen:** Gib jedem Ding ein eigenes Projekt und stecke die fertigen Baugruppen in einem übergeordneten zusammen. Stückliste, 3D-Ansicht, Zeichnungen und eingefrorene Stände lösen sie bis zum letzten Teil auf. Ein eingefrorener Stand hält auch die Sicherung der eingebauten Projekte fest.
-- **Projektordner:** Neuer Knopf mit einer Liste aller Projekte, auch per Rechtsklick auf ein Teil oder eine Baugruppe.
-- **In Blender öffnen:** Geht jetzt für eine ganze Baugruppe, per Knopf oder Rechtsklick. Besteht sie aus mehreren Blender-Dateien, fragt ein Fenster, welche es sein soll.
-- **Neues Projekt:** Der Name der ersten Baugruppe ist frei wählbar. Schon vergebene Namen werden rechtzeitig gemeldet, über alle Projekte hinweg.
-- **Status „entfallen“:** Ein Teil oder eine Baugruppe ausbauen, ohne die Notiz zu löschen.
-- **Behoben:** Kürzel mit 3 oder 4 Buchstaben finden jetzt ihre Sicherung und ihren Projektnamen, und zwei Projekte dürfen Blender-Dateien mit gleichem Namen haben.
+- **Behoben: leere 3D-Ansicht und Stückliste.** In einem neuen Vault konnte „Teil hinzufügen“ die Verknüpfung im Ordner der Vorlagen ablegen. Der Strukturbaum zeigte das Teil, 3D-Ansicht und Stückliste nicht. Verknüpfungen liegen jetzt immer am richtigen Platz, und falsch abgelegte holt Blendwerk beim Start von Obsidian selbst zurück. Danach in der 3D-Ansicht einmal „Neu erzeugen“ anklicken.
+- **3D-Ansicht:** Sagt, wenn sie leer oder veraltet ist, und warum.
+- **Teilenummer vergeben in Blender:** Die Baugruppe lässt sich im selben Fenster wählen, das Teil hängt dann sofort darin. Das Projekt ist nach dem Ordner der Datei vorgewählt.
+- **Strukturbaum:** Zeigt Teile, die noch in keiner Baugruppe sind, mit einem Knopf zum Einhängen.
+- **GitHub (freiwillig):** Anmelden per Knopf statt per Befehl, und vorhandene Projekte später per Rechtsklick zu GitHub sichern.
+- **Handbuch:** Neuer Abschnitt „Schritt für Schritt zur ersten Baugruppe“.
 
-**Installation und Aktualisierung:** `Blendwerk.zip` laden, entpacken und **Installieren** doppelklicken. Danach Obsidian neu starten. Projekte, Einstellungen und Notizen bleiben. Die übrigen Dateien braucht das Verzeichnis von Obsidian.
+**Installation und Aktualisierung:** `Blendwerk.zip` laden, entpacken und **Installieren** doppelklicken. Danach Obsidian und Blender neu starten. Projekte, Einstellungen und Notizen bleiben. Die übrigen Dateien braucht das Verzeichnis von Obsidian.
