@@ -151,6 +151,14 @@ Vier gleiche Winkel sind ein Teil mit vier Einbaustellen. Die Teilenummer bleibt
 2. Speichern. Der Abgleich legt für die Kopie ein LO an. Das erste Exemplar muss dafür schon in der Baugruppe hängen.
 3. In der 3D-Ansicht **Neu erzeugen** anklicken, dann erscheinen alle Stellen.
 
+Liegen die gleichen Objekte schon in der Datei, geht es in einem Schritt:
+
+1. Alle gleichen Objekte auswählen und **Teilenummer vergeben** anklicken.
+2. Der Haken **… gleiche Objekte: ein Teil mit … Einbaustellen** ist schon gesetzt. Objekte mit anderer Form nennt das Fenster, sie bleiben ohne Nummer.
+3. Speichern.
+
+Hat eines der ausgewählten Objekte schon eine Nummer, heißt der Knopf **Als weitere Einbaustelle von …**. Die Objekte bleiben an ihrem Ort und teilen sich danach eine Form: Änderst Du eines, ändern sich alle.
+
 - Im Strukturbaum steht das Teil einmal mit der Zahl der **Einbaustellen**, ein Klick darauf klappt sie auf. Die Stückliste zählt sie zu einer Position zusammen.
 - Verschiebst Du ein Exemplar in Blender, ändert sich beim Speichern nur die Lage an seinem LO. Das Teil selbst bekommt dadurch keine neue Revision.
 - Löschst Du ein Exemplar in Blender, bleibt sein LO mit dem Status **entfallen** stehen und zählt nirgends mehr mit.

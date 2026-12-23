@@ -140,6 +140,61 @@ ok("übernommen, auch an einem Elternobjekt", open(antwort).read() == "None" and
 plm_lo.setze(rechts(), dict(zip(plm_lo.WUNSCH, (1, 2, 3, 0, 0, 0)))); nr = rechts()["lo_nummer"]
 ok("verwerfen", json.loads(tool("plm_blender.py", "--verwerfen", nr))["verworfen"] == 1 and not wuensche() and plm_lo.gleiche_lage(rechts(), lage) and "# LO" in open(rechts()["_pfad"], encoding="utf-8").read(), rechts())
 ok("unbekannte Nummer: verständliche Meldung", "XX-DS-0099" in json.loads(tool("plm_blender.py", "--oeffnen", "XX-DS-0099"))["fehler"])
+# PLM-48: gleiche Objekte in einem Schritt nummerieren. Alle Ursprünge liegen im Nullpunkt, wie nach „Transformation anwenden“
+notiz("Teile/Scheibe", "tags: [plm-ds]", "teilenummer: XX-DS-0003", "revision: v1", "blender: Kiste.blend")
+plm_lo.anlegen(plm_lo.alle_los(ROOT), os.path.join(ROOT, "Verknüpfungen"), "Kiste", "Scheibe", "v1", "XX")
+blender('''
+import sys, json; sys.path.insert(0, %r)
+from mathutils import Matrix
+import blendwerk as B
+from blendwerk import gleich as G
+bpy.context.view_layer.update()
+def neu(name, me, m=Matrix(), reihe=None):
+    me = me.copy(); me.transform(m)
+    if reihe:  # Ecken in anderer Reihenfolge
+        n = len(me.vertices); v = [me.vertices[n - 1 - i].co[:] for i in range(n)]; f = [[n - 1 - i for i in p.vertices] for p in me.polygons]
+        me = bpy.data.meshes.new(name); me.from_pydata(v, [], f)
+    o = O.new(name, me); bpy.context.collection.objects.link(o); return o
+w = O["Winkel"].data.copy(); w.vertices[0].co.y -= 2; w.update(); T = Matrix.Translation; R = lambda g, a: Matrix.Rotation(math.radians(g), 4, a)
+a = neu("Vorn", w, T((200, 0, 0))); b = neu("Hinten", w, T((300, 7, 0))); c = neu("Quer", w, T((400, 0, 0)) @ R(37, "Z") @ R(20, "X"))
+d = neu("Sortiert", w, T((500, 0, 0)) @ R(90, "Y"), True); s = neu("Spiegel", w, T((600, 0, 0)) @ Matrix.Diagonal((-1, 1, 1, 1))); g = neu("Gross2", w, T((700, 0, 0)) @ Matrix.Scale(1.01, 4))
+e = a.copy(); e.name = "Kopie"; bpy.context.collection.objects.link(e); e.location = (0, 50, 0); e.rotation_euler = (0, 0, 1)
+m = neu("Modifiziert", w, T((800, 0, 0))); m.modifiers.new("x", "SOLIDIFY").thickness = 2
+rot = bpy.data.materials.new("rot"); blau = bpy.data.materials.new("blau"); a.data.materials.append(rot); b.data.materials.append(blau)
+kind = O.new("Kind", None); bpy.context.collection.objects.link(kind); kind.parent = b; kind.location = (1, 2, 3); bpy.context.view_layer.update()
+alle = [a, b, c, d, s, g, e, m]; vor = {o.name: G._netz(o) for o in alle}; kw = kind.matrix_world.copy()
+for x in O: x.select_set(x in alle)
+bpy.context.view_layer.objects.active = a
+aus = {"sortiert": [[o.name for o in l] for l in G.sortiere(a, alle)]}
+B.run_neu = lambda *x: {"XX": {"name": "Test"}} if "--projekte" in x else {"XX-CI-0001": "Kiste"} if "--baugruppen" in x else {"teilenummer": "XX-DS-0003", "revision": "v1", "benennung": "Scheibe", "lo": "x", "baugruppe": "Kiste"}
+for k in (B.PLM_OT_nummer_vergeben, G.PLM_OT_einbaustelle): bpy.utils.register_class(k)
+e.select_set(False); B.lade_listen()
+bpy.ops.plm.nummer_vergeben(projekt="XX", art="DS", benennung="Scheibe", baugruppe="XX-CI-0001")
+aus["erst"] = sorted(o.name for o in alle if o.get("teilenummer")); e.select_set(True)
+aus["zweit"] = [str(bpy.ops.plm.einbaustelle()), sorted(o.name for o in alle if o.get("teilenummer"))]
+bpy.context.view_layer.update()
+aus["bleibt"] = [o.name for o in alle if not G._deckt(G._netz(o), vor[o.name], 0.05)]
+aus["ort"] = [[round(v, 2) for v in o.matrix_world.translation] for o in (a, b)]; aus["drehung"] = [round(v, 4) for v in b.matrix_world.to_euler()]
+aus["netz"] = len({o.data.name for o in alle if o.get("teilenummer")}); aus["farbe"] = [o.material_slots[0].material.name for o in (a, b)]
+aus["kind"] = max(abs(kind.matrix_world[i][j] - kw[i][j]) for i in range(4) for j in range(4)) < 1e-3
+class L:  # Ersatz für die Oberfläche: das Zeichnen läuft durch, die Texte werden mitgelesen
+    texte = []
+    def __getattr__(self, k): return lambda *x, **y: (L.texte.append(y.get("text", "")), L())[1]
+for x in O: x.select_set(x.name in ("Vorn", "Spiegel"))
+bpy.context.view_layer.objects.active = a
+B.verbindung.zeichne = lambda l: None; P = type("P", (), {"layout": L()}); B.PLM_PT_panel.draw(P(), bpy.context); aus["knopf"] = [t for t in L.texte if "0003" in t]
+aus["abgelehnt"] = [str(bpy.ops.plm.einbaustelle()), "teilenummer" in O["Spiegel"]]
+json.dump(aus, open(%r, "w", encoding="utf-8"))
+''' % (os.path.join(HERE, "..", "blender"), os.path.join(D, "g.json")))
+g = json.load(open(os.path.join(D, "g.json"), encoding="utf-8"))
+ok("gleiche und abweichende Objekte erkannt", g["sortiert"] == [["Hinten", "Quer", "Sortiert", "Kopie"], ["Spiegel", "Gross2", "Modifiziert"]], g)
+ok("ein Schritt: eine Nummer für alle gleichen", g["erst"] == ["Hinten", "Quer", "Sortiert", "Vorn"], g)
+ok("weitere Einbaustelle zum nummerierten Teil", g["zweit"] == ["{'FINISHED'}", ["Hinten", "Kopie", "Quer", "Sortiert", "Vorn"]], g)
+ok("alles bleibt an seinem Ort, die Lage kommt aus der Form", not g["bleibt"] and g["ort"] == [[0, 0, 0], [100, 7, 0]] and not any(g["drehung"]) and g["kind"], g)
+ok("ein gemeinsames Netz, eigene Farbe bleibt", g["netz"] == 1 and g["farbe"] == ["rot", "blau"], g)
+ok("Knopf im Reiter, gespiegeltes Objekt wird abgelehnt", len(g["knopf"]) > 0 and g["abgelehnt"] == ["{'CANCELLED'}", False], g)
+aus = sync(); ok("Abgleich: fünf Einbaustellen, Stückliste zählt fünf", len(da("Scheibe")) == 5 and stueck()["Scheibe"] == "5" and len({(x["lage_x"], x["lage_y"]) for x in da("Scheibe")}) == 5, (aus, da("Scheibe")))
+
 tool("plm_glb.py", "Kiste")
 print("%d Fehler" % fehler)
 if "--behalten" not in sys.argv:

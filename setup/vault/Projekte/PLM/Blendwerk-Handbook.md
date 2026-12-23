@@ -154,6 +154,14 @@ Four identical brackets are one part with four positions. The part number stays 
 2. Save. The sync creates an LO for the copy. The first one must already be part of the assembly.
 3. Click **Regenerate** in the 3D view and all positions appear.
 
+If the identical objects are already in the file, it takes one step:
+
+1. Select all identical objects and click **Assign part number**.
+2. The checkbox **… identical objects: one part with … positions** is already ticked. The window names objects with a different shape, they get no number.
+3. Save.
+
+If one of the selected objects already has a number, the button is called **Add as a further position of …**. The objects stay in their place and share one shape afterwards: change one and all of them change.
+
 - The structure tree shows the part once with the number of **positions**. Click it to expand them. The parts list adds them up to one item.
 - If you move a copy in Blender, saving only changes the location in its LO. The part itself does not get a new revision.
 - If you delete a copy in Blender, its LO stays with the status **removed** and is no longer counted anywhere.

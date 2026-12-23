@@ -2,7 +2,7 @@
 startet plm_sync.py für genau diese Datei im Hintergrund. Blender wartet nicht darauf.
 Ein Sperrvermerk verhindert, dass mehrere Läufe gleichzeitig in die Notizen schreiben."""
 import bpy, json, os, shutil, subprocess, tempfile, time
-from . import verbindung
+from . import gleich, verbindung
 from .sprache import tr
 
 LOCK = os.path.join(tempfile.gettempdir(), "plm_sync.lock")
@@ -107,6 +107,7 @@ def run_neu(*args):
 
 
 _PROJEKTE, _BAUGRUPPEN, _ORDNER, _AUSWAHL, _ZULETZT = [], {}, {}, {}, {}
+_WAHL = [0, []]  # für das Fenster: Zahl der gleichen und Namen der abweichenden Objekte
 LOSE = "-"
 
 
@@ -157,6 +158,7 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
     baugruppe: bpy.props.EnumProperty(name=tr("Einhängen in"), description=tr("In dieser Baugruppe erscheint das Teil im Strukturbaum und in der Stückliste"), items=baugruppe_items)
     benennung: bpy.props.StringProperty(name=tr("Benennung"))
     revision: bpy.props.StringProperty(name="Revision", default="v1")
+    mehrere: bpy.props.BoolProperty(name=tr("Gleiche Objekte sind dasselbe Teil"), description=tr("Ein Teil mit mehreren Einbaustellen. Die Objekte teilen sich danach ein Netz"), default=True)
 
     @classmethod
     def poll(cls, context):
@@ -166,6 +168,8 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
     def invoke(self, context, event):
         self.benennung = context.active_object.name.replace("_", " ")
         lade_listen()
+        gleiche, anders = gleich.sortiere(context.active_object, context.selected_objects) if context.mode == "OBJECT" else ([], [])
+        _WAHL[:] = len(gleiche), [o.name for o in anders]
         self.projekt = projekt_der_datei(bpy.data.filepath) or _PROJEKTE[0][0]; projekt_gewechselt(self, context)
         return context.window_manager.invoke_props_dialog(self, width=400)
 
@@ -173,6 +177,10 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
         col = self.layout.column(); col.use_property_split = True; col.use_property_decorate = False
         for k in ("projekt", "art", "benennung", "revision") + (("baugruppe",) if self.art == "DS" else ()):
             col.prop(self, k)
+        if self.art == "DS" and _WAHL[0]:
+            self.layout.prop(self, "mehrere", text=tr("%d gleiche Objekte: ein Teil mit %d Einbaustellen") % (_WAHL[0] + 1, _WAHL[0] + 1))
+        if self.art == "DS" and _WAHL[1]:
+            self.layout.label(text=tr("Andere Form, bleibt ohne Nummer: %s") % gleich.namen(_WAHL[1]), icon="INFO")
 
     def execute(self, context):
         if not bpy.data.filepath:
@@ -184,10 +192,13 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
         if "fehler" in res:
             self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
         o["teilenummer"], o["revision"], o["benennung"] = res["teilenummer"], res["revision"], res["benennung"]
+        n = gleich.verbinde_alle(o, context.selected_objects)[0] + 1 if self.art == "DS" and self.mehrere and context.mode == "OBJECT" else 1
         if ziel:
             _ZULETZT[self.projekt] = ziel
         if res.get("hinweis"):
             self.report({"WARNING"}, res["hinweis"])
+        elif n > 1:
+            self.report({"INFO"}, tr("%s vergeben, %d Einbaustellen. Beim Speichern folgt der Abgleich.") % (res["teilenummer"], n))
         elif res.get("lo"):
             self.report({"INFO"}, tr("%s vergeben und in „%s“ eingehängt. Beim Speichern folgt der Abgleich.") % (res["teilenummer"], res["baugruppe"]))
         else:
@@ -240,11 +251,14 @@ class PLM_PT_panel(bpy.types.Panel):
         else:
             col.label(text=tr("%s hat keine Teilenummer") % o.name)
             col.operator("plm.nummer_vergeben", icon="ADD")
+        ref = gleich.vorbild(context)
+        if ref:
+            col.operator("plm.einbaustelle", text=tr("Als weitere Einbaustelle von %s") % ref["teilenummer"], icon="LINKED")
         col.separator()
         col.operator("plm.abgleich_jetzt", icon="FILE_REFRESH")
 
 
-CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, PLM_PT_panel)
+CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, gleich.PLM_OT_einbaustelle, PLM_PT_panel)
 
 
 def register():
