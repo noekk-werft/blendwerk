@@ -164,7 +164,7 @@ Four identical brackets are one part with four positions. The part number stays 
 
 Every thing can be its own project, with its own folder, prefix and backup. A higher-level project puts the finished assemblies together, for example a desk that contains the lamp and the drawer.
 
-1. In the structure tree, select the higher-level assembly and click **Add part**. The list shows the parts and assemblies of all projects.
+1. In the structure tree, select the higher-level assembly and click **Add part**. The dialog shows all projects as a tree: the arrow expands an assembly, a click on the name adds it. The search box at the top finds names and part numbers in all projects.
 2. Choose the other project's assembly and enter where its origin sits under **Enter the installed position by hand**. You can change the location later with a right-click, **Change properties**.
 
 - Parts list, 3D view and drawings resolve the assembly down to the last part. A change to it shows up wherever it is installed.

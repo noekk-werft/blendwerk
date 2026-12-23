@@ -2,7 +2,8 @@ import { ItemView, Menu, TFile, WorkspaceLeaf, App } from "obsidian";
 import { lagetext, loNotizen, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
-import { LinkModal, PartPicker } from "./link";
+import { LinkModal } from "./link";
+import { PartPicker } from "./part-picker";
 import { openAssembly } from "./assembly";
 import { GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
@@ -44,7 +45,7 @@ export class TreeView extends ItemView {
     bar.createEl("button", { text: tr("Aktuelle Notiz") }).onclick = () => this.fromActive();
     const bom = bar.createEl("button", { text: tr("Stückliste erstellen") }); bom.addClass("mod-cta");
     bom.onclick = () => { if (this.ci && this.onBom) this.onBom(this.ci); };
-    bar.createEl("button", { text: tr("Teil hinzufügen"), attr: { title: tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)") } }).onclick = () => { if (this.ci) new PartPicker(this.app, this.ci).open(); };
+    bar.createEl("button", { text: tr("Teil hinzufügen"), attr: { title: tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)") } }).onclick = () => { if (this.ci) new PartPicker(this.app, this.ci, this.s?.tools).open(); };
     bar.createEl("button", { text: tr("Neues Teil"), attr: { title: tr("Kaufteil oder Teil ohne Blender-Modell anlegen, mit nächster freier Teilenummer") } }).onclick = () => this.onNew?.(this.ci);
     bar.createEl("button", { text: tr("Neues Projekt"), attr: { title: tr("Ordner mit Blender-Dateien aufnehmen: Kürzel, Sicherung, Baugruppe") } }).onclick = () => this.onProject?.();
     bar.createEl("button", { text: tr("Projektordner"), attr: { title: tr("Ordner eines Projekts im Explorer öffnen") } }).onclick = (e) => this.ordnerMenue(e);

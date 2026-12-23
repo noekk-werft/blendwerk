@@ -1,28 +1,11 @@
 import { DREH, LAGE, loNotizen, loOrdner, naechsteLo } from "./lo";
-import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
+import { App, Modal, Notice, Setting, TFile, normalizePath } from "obsidian";
 import { tr, KOMMA, LOKAL } from "./i18n";
-import { fm, linkName, tags, text } from "./util";
+import { fm, linkName, text } from "./util";
 
 /** Teil oder Unterbaugruppe per Knopf einer Baugruppe zuordnen: legt eine Verknüpfung (LO-Notiz) an. */
 const zahlAus = (v: string) => (v.trim() ? Number(v.trim().replace(",", ".")) : 0);
 const yamlStr = (s: string) => JSON.stringify(s);
-
-export class PartPicker extends FuzzySuggestModal<TFile> {
-  constructor(app: App, private ci: TFile) {
-    super(app);
-    this.setPlaceholder(tr("Welches Teil kommt in {0}? Name oder Teilenummer tippen", ci.basename));
-  }
-  getItems() {
-    return this.app.vault.getMarkdownFiles().filter((f) => f.path !== this.ci.path && !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)
-      && (tags(this.app, f).includes("plm-ds") || tags(this.app, f).includes("plm-ci")))
-      .sort((a, b) => a.basename.localeCompare(b.basename));
-  }
-  getItemText(f: TFile) {
-    const m = fm(this.app, f);
-    return `${text(m.teilenummer) || "–"}  ${f.basename}${tags(this.app, f).includes("plm-ci") ? tr("  (Baugruppe)") : ""}`;
-  }
-  onChooseItem(f: TFile) { new LinkModal(this.app, this.ci, f).open(); }
-}
 
 export class LinkModal extends Modal {
   menge = "1"; einheit = "Stück"; status = "aktiv"; hinweis = ""; lage: Record<string, string> = {};

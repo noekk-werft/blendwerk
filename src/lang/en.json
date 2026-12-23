@@ -129,8 +129,6 @@
 "Nicht eingetragen, weil sich das Teil dort geändert hat: {0}. Bitte neu setzen.": "Left out because the part has changed there: {0}. Please add it again.",
 "Nicht eingetragen, weil das Maß in keiner der drei Ansichten unverkürzt liegt oder weggeschnitten ist: {0}": "Left out because the dimension is not true to length in any of the three views, or has been cut away: {0}",
 "keine sichtbare Geometrie": "no visible geometry",
-"Welches Teil kommt in {0}? Name oder Teilenummer tippen": "Which part goes into {0}? Type a name or part number",
-"  (Baugruppe)": "  (assembly)",
 "Stück": "pcs",
 "{0} {1} · legt eine Verknüpfung (LO) an, die Stückliste und Strukturbaum lesen.": "{0} {1} · creates a link (LO) that the parts list and the structure tree read.",
 "Das Teil hängt schon in dieser Baugruppe ({0}). Hier kommt eine weitere Einbaustelle dazu. Steht das Teil in Blender, setze dort lieber eine verknüpfte Kopie (Alt+D), dann entsteht das LO beim Speichern von selbst.": "The part is already in this assembly ({0}). This adds one more position. If the part is modelled in Blender, better place a linked duplicate (Alt+D) there; the LO is then created by itself when you save.",
@@ -383,5 +381,16 @@
 "In dieser Baugruppe hängt noch kein Teil. Im Strukturbaum auf „Teil hinzufügen“ klicken.": "There is no part in this assembly yet. Click “Add part” in the structure tree.",
 "Diese Ansicht ist nicht mehr aktuell: Seit dem letzten Erzeugen hat sich etwas geändert.": "This view is out of date: something has changed since it was generated.",
 "Keins der Teile hat ein 3D-Modell. Dafür muss die Teilenummer in Blender am Objekt vergeben sein.": "None of the parts has a 3D model. For that, the part number has to be assigned to the object in Blender.",
-"Verknüpfungen aus dem Ordner der Vorlagen an den richtigen Platz geholt: {0}. Bitte in der 3D-Ansicht „Neu erzeugen“ anklicken.": "Links moved from the templates folder to the right place: {0}. Please click “Regenerate” in the 3D view."
+"Verknüpfungen aus dem Ordner der Vorlagen an den richtigen Platz geholt: {0}. Bitte in der 3D-Ansicht „Neu erzeugen“ anklicken.": "Links moved from the templates folder to the right place: {0}. Please click “Regenerate” in the 3D view.",
+"Was kommt in {0}?": "What goes into {0}?",
+"Name oder Teilenummer suchen": "Search by name or part number",
+"Klick auf den Namen hängt das Teil ein, der Pfeil davor klappt eine Baugruppe auf.": "Click a name to add the part, click the arrow in front to expand an assembly.",
+"Nichts gefunden.": "Nothing found.",
+"Ohne Teilenummer": "Without part number",
+"diese hier": "this one",
+"enthält {0}": "contains {0}",
+"schon eingebaut": "already added",
+"ausgebaut": "taken out",
+"noch nicht eingebaut": "not used yet",
+"in {0}": "in {0}"
 }

@@ -161,7 +161,7 @@ Vier gleiche Winkel sind ein Teil mit vier Einbaustellen. Die Teilenummer bleibt
 
 Jedes Ding kann ein eigenes Projekt sein, mit eigenem Ordner, eigenem Kürzel und eigener Sicherung. Ein übergeordnetes Projekt baut die fertigen Baugruppen zusammen, zum Beispiel ein Schreibtisch die Lampe und die Schublade.
 
-1. Im Strukturbaum die übergeordnete Baugruppe wählen und **Teil hinzufügen** anklicken. Die Liste zeigt Teile und Baugruppen aller Projekte.
+1. Im Strukturbaum die übergeordnete Baugruppe wählen und **Teil hinzufügen** anklicken. Die Auswahl zeigt alle Projekte als Baum: Der Pfeil klappt eine Baugruppe auf, ein Klick auf den Namen hängt sie ein. Das Suchfeld oben findet Namen und Teilenummern über alle Projekte.
 2. Die fremde Baugruppe wählen und unter **Einbaulage von Hand eintragen** angeben, wo ihr Nullpunkt sitzt. Ändern kannst Du die Lage später per Rechtsklick, **Eigenschaften ändern**.
 
 - Stückliste, 3D-Ansicht und Zeichnungen lösen die Baugruppe bis zum letzten Teil auf. Eine Änderung an ihr erscheint überall, wo sie eingebaut ist.
