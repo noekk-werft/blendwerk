@@ -1,15 +1,17 @@
-Move project folders, and find parts faster when building assemblies.
+A list for your materials, and fewer buttons.
 
-- **Change project folder:** if the files of a project have moved, choose "Project folder", "Change project folder" in the structure tree. Blendwerk checks that the Blender files are in the new place and updates settings and links in the notes. The backup continues there. Blendwerk does not move any files itself. (#2)
-- **Add part:** the selection is now a tree, sorted by project, with assemblies to expand. Parts that are already used, taken out or not used yet are marked. The search finds names and part numbers in all projects.
+- **Materials:** the settings have a list with name, density and price per kg, as long as you like. You choose the material of a part from this list, and add a new one right there. Blendwerk calculates weight and material price from it and updates existing notes when a density or a name changes.
+- **Fewer buttons:** structure tree and 3D view show what you use most. Everything else is under "More". The directions of view are in one button, "View".
+- **Check clashes:** the clearance limit is now in the result window.
 
 **Installation and update:** download `Blendwerk.zip`, extract it and double-click **Installieren**. Restart Obsidian and Blender afterwards. Projects, settings and notes stay. The other files are for the Obsidian directory.
 
 ---
 
-Projektordner umziehen und Teile beim Zusammenbauen schneller finden.
+Eine Liste für Deine Materialien und weniger Knöpfe.
 
-- **Projektordner ändern:** Liegen die Dateien eines Projekts jetzt woanders, im Strukturbaum „Projektordner“ und dann „Projektordner ändern“ wählen. Blendwerk prüft, ob die Blender-Dateien am neuen Ort liegen, und passt Einstellungen und Verweise in den Notizen an. Die Sicherung läuft dort weiter. Dateien verschiebt Blendwerk selbst nicht. (#2)
-- **Teil hinzufügen:** Die Auswahl ist jetzt ein Baum, nach Projekten sortiert, mit Baugruppen zum Aufklappen. Eingebaute, ausgebaute und noch nicht eingebaute Teile sind markiert. Die Suche findet Namen und Teilenummern über alle Projekte.
+- **Materialien:** In den Einstellungen gibt es eine Liste mit Name, Dichte und Preis je kg, beliebig lang. Den Werkstoff eines Teils wählst Du daraus, ein neues Material legst Du direkt dort an. Blendwerk rechnet daraus Gewicht und Materialpreis und zieht vorhandene Notizen nach, wenn sich Dichte oder Name ändern.
+- **Weniger Knöpfe:** Strukturbaum und 3D-Ansicht zeigen, was man am häufigsten braucht. Alles andere steht unter „Mehr“. Die Blickrichtungen stecken in einem Knopf „Blick“.
+- **Kollision prüfen:** Die Grenze für die Abstände steht jetzt im Ergebnisfenster.
 
 **Installation und Aktualisierung:** `Blendwerk.zip` laden, entpacken und **Installieren** doppelklicken. Danach Obsidian und Blender neu starten. Projekte, Einstellungen und Notizen bleiben. Die übrigen Dateien braucht das Verzeichnis von Obsidian.
