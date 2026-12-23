@@ -1,7 +1,7 @@
 """PLM-33/34: Verbindung von Obsidian zu Blender. Ausgabe ist immer eine JSON-Zeile.
 
-  python plm_blender.py --oeffnen AQ-DS-0001 [--objekt Fisch_6.001]   Blender-Datei des Teils öffnen und das Teil auswählen
-  python plm_blender.py --melden AQ-DS-0001                           offenem Blender sagen, dass eine neue Lage wartet
+  python plm_blender.py --oeffnen KI-DS-0001 [--objekt Griff.001]   Blender-Datei des Teils öffnen und das Teil auswählen
+  python plm_blender.py --melden KI-DS-0001                           offenem Blender sagen, dass eine neue Lage wartet
   python plm_blender.py --wuensche <datei.blend>                      wartende Lagen für diese Datei (fragt die Erweiterung ab)
   python plm_blender.py --verwerfen AQ-LO-0009                        wartende Lage aus der LO-Notiz entfernen
 
