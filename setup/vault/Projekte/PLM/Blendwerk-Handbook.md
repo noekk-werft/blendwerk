@@ -191,6 +191,8 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 | **Add part** | Add a part or subassembly with quantity and unit |
 | **New part** | Create a purchased part or a part without a model with a new number |
 | **New project** | Add a folder with Blender files, see [[#Adding a project]] |
+| **Project folder** | Open the folder of a project in the file explorer |
+| **Open in Blender** | Open the Blender file of the selected assembly |
 | **Create parts list** | PDF and CSV |
 | **Handbook** | Opens these instructions. The settings under **Blendwerk** offer them as a PDF. |
 | **3D view** | The whole assembly in 3D |
@@ -199,11 +201,12 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 
 A part with the status **undecided** is noted but not settled yet. It does not count in the parts list and is listed there separately.
 
-### Right-click on a part
+### Right-click on a part or an assembly
 
 | Entry | Effect |
 |---|---|
-| **Open in Blender** | Opens the Blender file with the part selected. If the file is already open, the running Blender is used. |
+| **Open in Blender** | Opens the Blender file with the part selected. If the file is already open, the running Blender is used. For an assembly made of several files, a dialog asks which one you want. |
+| **Open project folder** | Shows the folder of the project in the file explorer |
 | **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: quantity, status, note, location and rotation. |
 | **Open note** | The note of the part or of the position |
 

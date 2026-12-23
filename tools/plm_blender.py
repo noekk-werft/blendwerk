@@ -1,6 +1,8 @@
 """PLM-33/34: Verbindung von Obsidian zu Blender. Ausgabe ist immer eine JSON-Zeile.
 
   python plm_blender.py --oeffnen KI-DS-0001 [--objekt Griff.001]   Blender-Datei des Teils öffnen und das Teil auswählen
+  python plm_blender.py --oeffnen KI-CI-0001 [--datei <Pfad>]         ebenso für eine Baugruppe, bei mehreren Dateien kommt erst die Auswahl zurück
+  python plm_blender.py --dateien KI-CI-0001                          nur nachsehen: Blender-Dateien einer Baugruppe
   python plm_blender.py --melden KI-DS-0001                           offenem Blender sagen, dass eine neue Lage wartet
   python plm_blender.py --wuensche <datei.blend>                      wartende Lagen für diese Datei (fragt die Erweiterung ab)
   python plm_blender.py --verwerfen AQ-LO-0009                        wartende Lage aus der LO-Notiz entfernen
@@ -8,7 +10,7 @@
 Die Blender-Erweiterung meldet in ~/Blendwerk/offen/<pid>.json, welche Datei offen ist, und holt sich dort Aufträge ab
 (<pid>.auftrag.json). So wird eine offene Datei nie ein zweites Mal geöffnet. Dieses Skript ändert keine Blender-Datei.
 """
-import argparse, glob, json, os, subprocess, sys, time
+import argparse, glob, json, os, re, subprocess, sys, time
 from plm_sprache import tr
 import plm_lo
 
@@ -143,13 +145,60 @@ def starten(blend):
         return subprocess.Popen([cfg["blender"], blend], creationflags=los, **leer).pid
 
 
-def oeffnen(nr, objekt):
-    feld = next((str(fm.get("blender") or "") for _, fm in notizen() if str(fm.get("teilenummer")) == nr), "")
-    blend = blend_von(nr, feld)
+def namen_von(nr):
+    return [i.get("object") or i.get("collection") for j in cfg.get("jobs", []) for i in j["items"] if i.get("key") == nr]
+
+
+def ist_baugruppe(fm):
+    t = fm.get("tags") or []
+    return "plm-ci" in (t if isinstance(t, list) else [t])
+
+
+def dateien(nr):
+    """Blender-Dateien einer Baugruppe, das eigene Projekt zuerst: [{"blend", "teile": [Benennungen], "namen": [Objekte in Blender]}]
+    Hängt noch kein Teil mit Modell darin, sind es die Dateien im Projektordner."""
+    alle = {os.path.basename(p)[:-3]: fm for p, fm in notizen() if fm.get("teilenummer")}
+    los = [l for l in plm_lo.alle_los(os.path.join(cfg["vault"], cfg["note_dir"])) if not plm_lo.entfallen(l)]
+    aus, rang = {}, {}
+
+    def rek(name, ebene, pfad, war_offen=False):
+        for l in los:
+            ds = plm_lo.link(l.get("ds"))
+            if plm_lo.link(l.get("ci")) != name or ds in pfad:
+                continue
+            offen = war_offen or str(l.get("status") or "").strip().lower() == "offen"  # noch nicht entschiedene Teile ans Ende
+            fm = alle.get(ds) or {}; n = str(fm.get("teilenummer") or ""); feld = str(fm.get("blender") or "")
+            b = None if not n or ist_baugruppe(fm) else blend_von(n, feld)
+            if not b:
+                rek(ds, ebene + 1, pfad | {ds}, offen); continue
+            k = os.path.normcase(os.path.abspath(b))
+            d = aus.setdefault(k, {"blend": b, "teile": [], "namen": []})
+            rang[k] = min(rang.get(k, (True, True, 99)), (plm_lo.kuerzel(n) != plm_lo.kuerzel(nr), offen, ebene))
+            objekt = re.search(r", (?:Objekt|object) (.+)$", feld)
+            for liste, werte in ((d["teile"], [ds]), (d["namen"], [l.get("objekt"), objekt and objekt.group(1).strip()] + namen_von(n))):
+                liste.extend(w for w in dict.fromkeys(werte) if w and w not in liste)
+    start = next((name for name, fm in alle.items() if str(fm["teilenummer"]) == nr), None)
+    rek(start, 0, {start})
+    if aus:
+        return [aus[k] for k in sorted(aus, key=lambda k: (rang[k], -len(aus[k]["teile"]), k))]
+    ordner = (cfg.get("projekte", {}).get(plm_lo.kuerzel(nr)) or {}).get("ordner")
+    gefunden = [p for p in glob.glob(os.path.join(glob.escape(ordner), "**", "*.blend"), recursive=True) if "archiv" not in p.lower()] if ordner else []
+    return [{"blend": p, "teile": [], "namen": []} for p in sorted(gefunden, key=lambda p: (p.count(os.sep), p.lower()))]
+
+
+def oeffnen(nr, objekt, datei=None):
+    fm = next((fm for _, fm in notizen() if str(fm.get("teilenummer")) == nr), {})
+    if ist_baugruppe(fm):
+        wahl = [d for d in dateien(nr) if not datei or gleich(d["blend"], datei)]
+        if len(wahl) > 1:
+            return {"dateien": [{"blend": d["blend"], "teile": d["teile"]} for d in wahl]}
+        blend, namen = (wahl[0]["blend"], wahl[0]["namen"]) if wahl else (None, [])
+    else:
+        blend, namen = blend_von(nr, str(fm.get("blender") or "")), namen_von(nr)
     if not blend:
         return {"fehler": tr("Zu %s ist keine Blender-Datei bekannt oder sie ist nicht erreichbar.") % nr}
-    namen = [i.get("object") or i.get("collection") for j in cfg.get("jobs", []) for i in j["items"] if i.get("key") == nr]
-    was = dict(art="waehle", nummer=nr, objekt=objekt or "", namen=namen)
+    # Baugruppe ohne bekannte Objekte: nur öffnen, nichts auswählen
+    was = dict(art="waehle" if namen or not ist_baugruppe(fm) else "wuensche", nummer=nr, objekt=objekt or "", namen=namen)
     pids = offene(blend)
     if not pids:
         pid = ohne_erweiterung(blend)
@@ -185,12 +234,14 @@ def wuensche(blend):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    for a in ("--oeffnen", "--objekt", "--melden", "--wuensche", "--verwerfen"):
+    for a in ("--oeffnen", "--objekt", "--datei", "--dateien", "--melden", "--wuensche", "--verwerfen"):
         ap.add_argument(a)
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if a.oeffnen:
-        aus = oeffnen(a.oeffnen, a.objekt)
+        aus = oeffnen(a.oeffnen, a.objekt, a.datei)
+    elif a.dateien:
+        aus = {"dateien": dateien(a.dateien)}
     elif a.melden:
         b = blend_von(a.melden); aus = {"offen": melde(b) if b else 0}
     elif a.wuensche:
@@ -202,5 +253,5 @@ if __name__ == "__main__":
                 n += plm_lo.loesche(lo, plm_lo.WUNSCH)
         aus = {"verworfen": n}
     else:
-        aus = {"fehler": "--oeffnen, --melden, --wuensche oder --verwerfen"}
+        aus = {"fehler": "--oeffnen, --dateien, --melden, --wuensche oder --verwerfen"}
     print(json.dumps(aus, ensure_ascii=False))

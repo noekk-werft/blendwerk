@@ -320,7 +320,6 @@
 "Stand einfrieren": "Freeze baseline",
 "Stände vergleichen": "Compare baselines",
 "Keine Baugruppe (Tag plm-ci) gefunden.": "No assembly (tag plm-ci) found.",
-"{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab.": "{0} {1} · Quantities are multiplied by the quantity of the parent · Click a name to open the note, Ctrl-click for a new tab.",
 "Lage {0}": "Position {0}",
 "ohne Lage": "no position",
 "Gilt für Obsidian, Blender und die Ausgaben (Stückliste, Zeichnung). Obsidian wird dafür neu geladen, Blender bitte neu starten.": "Applies to Obsidian, Blender and the output (parts list, drawing). Obsidian is reloaded for this; please restart Blender.",
@@ -360,5 +359,15 @@
 "Notiz der Einbaustelle öffnen": "Open note of the position",
 "In sie hängst Du die Teile. Den Namen darf es in keinem Projekt schon geben.": "You attach the parts to it. The name must not exist in any project yet.",
 "Den Namen „{0}“ gibt es schon ({1}). Bitte der Baugruppe einen anderen Namen geben.": "The name “{0}” is already taken ({1}). Please give the assembly another name.",
-"; entfallen = ausgebaut, zählt nirgends mehr mit": "; removed = taken out, no longer counted anywhere"
+"; entfallen = ausgebaut, zählt nirgends mehr mit": "; removed = taken out, no longer counted anywhere",
+"{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab. Rechtsklick: in Blender öffnen, Projektordner, Eigenschaften.": "{0} {1} · Quantities are multiplied by the quantity of the parent · Click a name to open the note, Ctrl-click for a new tab. Right-click: open in Blender, project folder, properties.",
+"Der Ordner ist nicht erreichbar: {0}": "The folder is not reachable: {0}",
+"„{0}“ besteht aus mehreren Blender-Dateien. Welche öffnen?": "“{0}” consists of several Blender files. Which one to open?",
+" und {0} weitere": " and {0} more",
+"Projektordner": "Project folder",
+"Ordner eines Projekts im Explorer öffnen": "Open the folder of a project in the file explorer",
+"In Blender öffnen": "Open in Blender",
+"Blender-Datei dieser Baugruppe öffnen": "Open the Blender file of this assembly",
+"Noch kein Projekt angelegt": "No project created yet",
+"Projektordner öffnen ({0})": "Open project folder ({0})"
 }

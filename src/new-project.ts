@@ -6,12 +6,21 @@ import { tr, KOMMA } from "./i18n";
 import { starte } from "./python";
 import { fm, json, skriptfehler, electron, text, vaultOrdner } from "./util";
 
-/** Projektordner aus plm_config.json, damit neue Projekte ohne Plugin-Einstellung gefunden werden. */
-export function projektOrdner(tools: string): string[] {
+export interface Projekt { kuerzel: string; name: string; ordner: string }
+/** Projekte aus plm_config.json, damit neue ohne Plugin-Einstellung gefunden werden. */
+export function projekte(tools: string): Projekt[] {
   try {
-    const c = json<{ projekte?: Record<string, { ordner?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
-    return Object.values(c.projekte ?? {}).map((p) => p.ordner ?? "").filter(Boolean);
+    const c = json<{ projekte?: Record<string, { name?: string; ordner?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
+    return Object.entries(c.projekte ?? {}).map(([k, p]) => ({ kuerzel: k, name: p.name || k, ordner: p.ordner ?? "" })).filter((p) => p.ordner);
   } catch { return []; }
+}
+export const projektOrdner = (tools: string) => projekte(tools).map((p) => p.ordner);
+export const projektVon = (tools: string, nummer: string) => projekte(tools).find((p) => p.kuerzel === nummer.split("-")[0]);
+
+/** PLM-40: Projektordner im Explorer zeigen */
+export function ordnerOeffnen(p: Projekt) {
+  if (fs.existsSync(p.ordner)) void electron().shell.openPath(p.ordner);
+  else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner), 8000);
 }
 
 const kuerzelAus = (name: string) => name.toUpperCase().replace(/Ä/g, "A").replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/[^A-Z]/g, "").slice(0, 2);

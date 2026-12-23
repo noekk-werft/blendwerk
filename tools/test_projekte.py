@@ -87,6 +87,11 @@ aus = tool("plm_baseline.py", "vergleich", "GRO-CI-0001 Eins", "aktuell")
 t = open(glob.glob(os.path.join(ROOT, "Baselines", "Vergleich*.md"))[0], encoding="utf-8").read()
 ok("Vergleich nennt die neue Lage der fremden Baugruppe", "geändert 1" in aus and "Lage: 200 / 30 / 0" in t, aus)
 ok("Vergleich nennt geänderte Dateien im eingebauten Projekt", "`M` `Modell.blend`" in t, t[-500:])
+d = json.loads(tool("plm_blender.py", "--oeffnen", "GRO-CI-0001"))["dateien"]
+ok("Baugruppe mit zwei Blender-Dateien: Auswahl, eigenes Projekt zuerst", [(os.path.basename(os.path.dirname(x["blend"])), x["teile"]) for x in d] == [("Gross", ["Platte"]), ("Klein mit langem Ordnernamen", ["Schirm"])], d)
+notiz("Baugruppen/Leer", "tags: [plm-ci]", "teilenummer: KL-CI-0002", "revision: v1")
+d = json.loads(tool("plm_blender.py", "--dateien", "KL-CI-0002"))["dateien"]
+ok("Leere Baugruppe: Datei aus dem Projektordner", [x["blend"] for x in d] == [os.path.join(P["KL"]["ordner"], "Modell.blend")], d)
 p = subprocess.run([sys.executable, os.path.join(TOOLS, "plm_neu.py"), "--projekt", "KL", "--name", "tisch"], capture_output=True, text=True, encoding="utf-8")
 ok("Name aus einem anderen Projekt wird abgelehnt", "GRO-CI-0001" in json.loads(p.stdout).get("fehler", ""), p.stdout + p.stderr)
 print("%d Fehler" % fehler)

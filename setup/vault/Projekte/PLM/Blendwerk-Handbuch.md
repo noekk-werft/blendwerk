@@ -188,6 +188,8 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 | **Teil hinzufügen** | Teil oder Unterbaugruppe mit Menge und Einheit einhängen |
 | **Neues Teil** | Kaufteil oder Teil ohne Modell mit neuer Nummer anlegen |
 | **Neues Projekt** | Ordner mit Blender-Dateien aufnehmen, siehe [[#Neues Projekt aufnehmen]] |
+| **Projektordner** | Den Ordner eines Projekts im Explorer öffnen |
+| **In Blender öffnen** | Die Blender-Datei der gewählten Baugruppe öffnen |
 | **Stückliste erstellen** | PDF und CSV |
 | **Handbuch** | Öffnet diese Anleitung. Als PDF gibt es sie in den Einstellungen unter **Blendwerk**. |
 | **3D-Ansicht** | Die ganze Baugruppe in 3D |
@@ -196,11 +198,12 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 
 Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. Es zählt nicht in der Stückliste und steht dort getrennt.
 
-### Rechtsklick auf ein Teil
+### Rechtsklick auf ein Teil oder eine Baugruppe
 
 | Eintrag | Wirkung |
 |---|---|
-| **In Blender öffnen** | Öffnet die Blender-Datei, das Teil ist ausgewählt. Ist die Datei schon offen, wird das laufende Blender benutzt. |
+| **In Blender öffnen** | Öffnet die Blender-Datei, das Teil ist ausgewählt. Ist die Datei schon offen, wird das laufende Blender benutzt. Bei einer Baugruppe aus mehreren Dateien fragt ein Fenster, welche es sein soll. |
+| **Projektordner öffnen** | Zeigt den Ordner des Projekts im Explorer |
 | **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Menge, Status, Hinweis, Ort und Drehung. |
 | **Notiz öffnen** | Die Notiz des Teils oder der Einbaustelle |
 

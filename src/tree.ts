@@ -4,6 +4,7 @@ import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
 import { PartPicker } from "./link";
 import { openAssembly } from "./assembly";
+import { ordnerOeffnen, projekte, projektVon } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
 import { fm, tags, text } from "./util";
 
@@ -47,6 +48,8 @@ export class TreeView extends ItemView {
     bar.createEl("button", { text: tr("Teil hinzufügen"), attr: { title: tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)") } }).onclick = () => { if (this.ci) new PartPicker(this.app, this.ci).open(); };
     bar.createEl("button", { text: tr("Neues Teil"), attr: { title: tr("Kaufteil oder Teil ohne Blender-Modell anlegen, mit nächster freier Teilenummer") } }).onclick = () => this.onNew?.(this.ci);
     bar.createEl("button", { text: tr("Neues Projekt"), attr: { title: tr("Ordner mit Blender-Dateien aufnehmen: Kürzel, Sicherung, Baugruppe") } }).onclick = () => this.onProject?.();
+    bar.createEl("button", { text: tr("Projektordner"), attr: { title: tr("Ordner eines Projekts im Explorer öffnen") } }).onclick = (e) => this.ordnerMenue(e);
+    bar.createEl("button", { text: tr("In Blender öffnen"), attr: { title: tr("Blender-Datei dieser Baugruppe öffnen") } }).onclick = () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); };
     bar.createEl("button", { text: tr("3D-Ansicht"), attr: { title: tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden") } }).onclick = () => { if (this.ci) void openAssembly(this.app, this.ci); };
     bar.createEl("button", { text: tr("Stand einfrieren") }).onclick = () => { if (this.ci && this.onFreeze) this.onFreeze(this.ci); };
     bar.createEl("button", { text: tr("Stände vergleichen") }).onclick = () => { if (this.ci && this.onCompare) this.onCompare(this.ci); };
@@ -118,7 +121,7 @@ export class TreeView extends ItemView {
     const tree = this.build(this.ci, this.ci.basename, 1, "Stück", new Set());
     const ul = this.body.createEl("ul", { cls: "plm-tree-list" });
     this.node(ul, tree, 0, "");
-    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab.", m.teilenummer ?? "", m.revision ?? "") });
+    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab. Rechtsklick: in Blender öffnen, Projektordner, Eigenschaften.", m.teilenummer ?? "", m.revision ?? "") });
   }
 
   node(parent: HTMLElement, n: Node, ebene: number, pos: string) {
@@ -155,11 +158,22 @@ export class TreeView extends ItemView {
 
   wartet(row: HTMLElement) { row.createSpan({ cls: "plm-tree-status st-offen", text: tr("neue Lage"), attr: { title: tr("Wartet in Blender auf „Übernehmen“ (Taste N, Reiter Blendwerk)") } }); }
 
-  /** PLM-33/34: Rechtsklick auf ein Teil oder eine Einbaustelle */
+  /** PLM-40: alle Projekte, das der gewählten Baugruppe zuerst */
+  ordnerMenue(e: MouseEvent) {
+    const alle = this.s ? projekte(this.s.tools) : [], hier = this.ci && this.s ? projektVon(this.s.tools, text(this.fm(this.ci).teilenummer))?.kuerzel : "", menu = new Menu();
+    for (const p of alle.sort((a, b) => Number(b.kuerzel === hier) - Number(a.kuerzel === hier) || a.name.localeCompare(b.name)))
+      menu.addItem((i) => i.setTitle(`${p.name} (${p.kuerzel})`).setIcon("folder-open").onClick(() => ordnerOeffnen(p)));
+    if (!alle.length) menu.addItem((i) => i.setTitle(tr("Noch kein Projekt angelegt")).setDisabled(true));
+    menu.showAtMouseEvent(e);
+  }
+
+  /** PLM-33/34/40: Rechtsklick auf ein Teil, eine Baugruppe oder eine Einbaustelle */
   menue(e: MouseEvent, f: TFile | null, name: string, lo: Lo | undefined, anzahl: number) {
     const s = this.s, m = f ? this.fm(f) : {}, nr = text(m.teilenummer), menu = new Menu(); if (!s) return;
     e.preventDefault();
-    if (nr && text(m.blender)) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(s, name, nr, lo?.objekt ?? "")));
+    const ci = !!f && this.tags(f).includes("plm-ci"), projekt = nr ? projektVon(s.tools, nr) : undefined;
+    if (nr && (ci || text(m.blender))) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(this.app, s, name, nr, ci ? "" : lo?.objekt ?? "")));
+    if (projekt) menu.addItem((i) => i.setTitle(tr("Projektordner öffnen ({0})", projekt.name)).setIcon("folder-open").onClick(() => ordnerOeffnen(projekt)));
     if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));
     if (f) menu.addItem((i) => i.setTitle(tr("Notiz öffnen")).setIcon("file-text").onClick(() => void this.app.workspace.getLeaf("tab").openFile(f)));
     if (lo) menu.addItem((i) => i.setTitle(tr("Notiz der Einbaustelle öffnen")).setIcon("link").onClick(() => void this.app.workspace.getLeaf("tab").openFile(lo.file)));

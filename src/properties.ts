@@ -1,4 +1,4 @@
-import { App, Modal, Notice, Setting, TFile } from "obsidian";
+import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
 import { BomSettings } from "./bom";
@@ -7,14 +7,27 @@ import { KOMMA, tr } from "./i18n";
 import { starte } from "./python";
 import { fm, json, skriptfehler, tags, text } from "./util";
 
-/** PLM-33: Blender-Datei des Teils öffnen, das Teil ist dort ausgewählt. Ist sie schon offen, wird das laufende Blender benutzt. */
-export function inBlenderOeffnen(s: BomSettings, name: string, nummer: string, objekt: string) {
+interface Datei { blend: string; teile: string[] }
+/** PLM-40: Eine Baugruppe kann aus mehreren Blender-Dateien bestehen, welche soll es sein? */
+class DateiWahl extends FuzzySuggestModal<Datei> {
+  constructor(app: App, name: string, private dateien: Datei[], private weiter: (d: Datei) => void) { super(app); this.setPlaceholder(tr("„{0}“ besteht aus mehreren Blender-Dateien. Welche öffnen?", name)); }
+  getItems() { return this.dateien; }
+  getItemText(d: Datei) {
+    const t = d.teile, rest = t.length - 3;
+    return path.basename(d.blend) + (t.length ? "  ·  " + t.slice(0, 3).join(", ") + (rest > 0 ? tr(" und {0} weitere", rest) : "") : "");
+  }
+  onChooseItem(d: Datei) { this.weiter(d); }
+}
+
+/** PLM-33/40: Blender-Datei des Teils oder der Baugruppe öffnen, die Teile sind dort ausgewählt. Ist sie schon offen, wird das laufende Blender benutzt. */
+export function inBlenderOeffnen(app: App, s: BomSettings, name: string, nummer: string, objekt = "", datei = "") {
   const busy = new Notice(tr("„{0}“ wird in Blender geöffnet …", name), 0);
-  starte(s, "plm_blender.py", ["--oeffnen", nummer, ...(objekt ? ["--objekt", objekt] : [])], 60, (err, stdout, stderr) => {
+  starte(s, "plm_blender.py", ["--oeffnen", nummer, ...(objekt ? ["--objekt", objekt] : []), ...(datei ? ["--datei", datei] : [])], 60, (err, stdout, stderr) => {
     busy.hide();
-    let r: { ergebnis?: string; datei?: string; fehler?: string };
+    let r: { ergebnis?: string; datei?: string; dateien?: Datei[]; fehler?: string };
     try { r = json(stdout.trim().split("\n").pop()!); } catch { r = { fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) }; }
     if (r.fehler) new Notice(r.fehler, 10000);
+    else if (r.dateien) new DateiWahl(app, name, r.dateien, (d) => inBlenderOeffnen(app, s, name, nummer, objekt, d.blend)).open();
     else if (r.ergebnis === "neu") new Notice(tr("Blender startet mit {0}.", r.datei), 5000);
   });
 }
