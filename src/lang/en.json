@@ -369,5 +369,12 @@
 "In Blender öffnen": "Open in Blender",
 "Blender-Datei dieser Baugruppe öffnen": "Open the Blender file of this assembly",
 "Noch kein Projekt angelegt": "No project created yet",
-"Projektordner öffnen ({0})": "Open project folder ({0})"
+"Projektordner öffnen ({0})": "Open project folder ({0})",
+"Die Anmeldung ist nur einmal nötig. Danach legt Blendwerk das private Repository an und überträgt die Sicherung.": "You only need to sign in once. Blendwerk then creates the private repository and transfers the backup.",
+"Bei GitHub anmelden": "Sign in to GitHub",
+"Noch einmal versuchen": "Try again",
+"Die Anmeldung läuft in einem eigenen Fenster. Dort steht, was zu tun ist.": "Signing in happens in a separate window. It tells you what to do.",
+"Wird zu GitHub übertragen …": "Transferring to GitHub …",
+"{0} zu GitHub sichern": "Back up {0} to GitHub",
+"Auch zu GitHub sichern ({0})": "Also back up to GitHub ({0})"
 }

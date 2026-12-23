@@ -71,7 +71,7 @@ Links in der Leiste erscheinen das Baum-Symbol und das Würfel-Symbol. Damit ist
 > Blendwerk gibt es auf Deutsch und Englisch: in Obsidian unter Einstellungen, Blendwerk, **Sprache / Language**. Das gilt auch für Blender (dort neu starten), Stücklisten und Zeichnungen. Bestehende Notizen bleiben, wie sie sind.
 
 > [!note]- GitHub anmelden
-> Nur nötig, wenn die Sicherung auch zu GitHub soll. Die Eingabeaufforderung öffnen, `gh auth login` eingeben und den Fragen folgen. Die Anmeldung läuft über den Browser.
+> Nur nötig, wenn die Sicherung auch zu GitHub soll, und nur einmal je Rechner. Blendwerk zeigt den Knopf **Bei GitHub anmelden**, sobald die Anmeldung gebraucht wird: beim neuen Projekt oder über den Rechtsklick **Auch zu GitHub sichern**. Es öffnet sich ein Fenster, das Schritt für Schritt sagt, was zu tun ist. Die Anmeldung selbst läuft im Browser.
 
 ## Blender anbinden
 
@@ -98,7 +98,7 @@ Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten ein
 |---|---|
 | **Baugruppe anlegen** | Legt eine Baugruppe an. Den Namen schlägt das Fenster vor, es darf ihn noch in keinem Projekt geben. |
 | **Bei jedem Speichern in Blender sichern** | Hebt jeden Stand der Blender-Dateien auf, sobald sie Teilenummern enthalten. Andere Dateien im Ordner werden nur einmal beim Anlegen gesichert. |
-| **Sicherung auch zu GitHub übertragen** | Zusätzlich in ein privates Repository. Dafür muss GitHub auf dem Rechner angemeldet sein, sonst bleibt es bei der Sicherung auf dem Rechner. |
+| **Sicherung auch zu GitHub übertragen** | Zusätzlich in ein privates Repository. Fehlt die Anmeldung, führt ein Knopf hindurch. Bis dahin liegt die Sicherung nur auf dem Rechner. Nachholen geht jederzeit per Rechtsklick im Strukturbaum, **Auch zu GitHub sichern**. |
 
 > [!note]- Für Fortgeschrittene: dasselbe in der PowerShell
 > Im Ordner der Skripte, siehe [[#Wo was liegt]]:
@@ -204,6 +204,7 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 |---|---|
 | **In Blender öffnen** | Öffnet die Blender-Datei, das Teil ist ausgewählt. Ist die Datei schon offen, wird das laufende Blender benutzt. Bei einer Baugruppe aus mehreren Dateien fragt ein Fenster, welche es sein soll. |
 | **Projektordner öffnen** | Zeigt den Ordner des Projekts im Explorer |
+| **Auch zu GitHub sichern** | Legt die private Kopie bei GitHub nachträglich an. Erscheint nur, solange das Projekt allein auf dem Rechner gesichert ist |
 | **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Menge, Status, Hinweis, Ort und Drehung. |
 | **Notiz öffnen** | Die Notiz des Teils oder der Einbaustelle |
 

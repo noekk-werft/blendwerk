@@ -166,7 +166,6 @@
 "Sicherung nicht eingerichtet: %s gibt es schon.": "Backup not set up: %s already exists.",
 "Sicherung nicht eingerichtet: ": "Backup not set up: ",
 "Erster Stand nicht eingecheckt: ": "First version not committed: ",
-"Nur lokal gesichert, GitHub-Repository nicht angelegt: ": "Backed up locally only, GitHub repository not created: ",
 "Repository angelegt, Übertragung fehlgeschlagen: ": "Repository created, transfer failed: ",
 "Der Ordner überschneidet sich mit dem Projekt %s.": "The folder overlaps with the project %s.",
 "Python-Umgebung ist bereit": "Python environment is ready",
@@ -208,5 +207,18 @@
 "%s: neue Lage aus Obsidian ist in Blender übernommen.": "%s: new location from Obsidian has been applied in Blender.",
 "Zu %s ist keine Blender-Datei bekannt oder sie ist nicht erreichbar.": "No Blender file is known for %s, or it cannot be reached.",
 "%s ist schon offen, aber die Blender-Erweiterung meldet sich nicht. Bitte speichern und Blender einmal neu starten.": "%s is already open, but the Blender extension does not respond. Please save and restart Blender once.",
-"Den Namen „%s“ gibt es schon (%s). Bitte einen anderen wählen, zum Beispiel mit dem Namen der Baugruppe davor.": "The name “%s” is already taken (%s). Please choose another one, for example with the name of the assembly in front."
+"Den Namen „%s“ gibt es schon (%s). Bitte einen anderen wählen, zum Beispiel mit dem Namen der Baugruppe davor.": "The name “%s” is already taken (%s). Please choose another one, for example with the name of the assembly in front.",
+"Bei GitHub anmelden": "Sign in to GitHub",
+"1. Bei jeder Frage hier unten einfach Enter drücken. Danach geht der Browser auf.": "1. Just press Enter at every question below. Then the browser opens.",
+"2. Im Browser den Code mit Strg+V einfügen, er ist schon kopiert.": "2. Paste the code in the browser with Ctrl+V, it is already copied.",
+"2. Im Browser den Code eintippen, der hier unten steht.": "2. Type the code shown below into the browser.",
+"3. Die grüne Schaltfläche „Authorize“ anklicken.": "3. Click the green button \"Authorize\".",
+"Danach schließt sich dieses Fenster von selbst.": "After that this window closes by itself.",
+"Die Anmeldung hat nicht geklappt. Enter schließt das Fenster.": "Signing in did not work. Press Enter to close this window.",
+"Die Sicherung liegt vorerst nur auf diesem Rechner.": "For now the backup is only on this computer.",
+"Für die Kopie bei GitHub fehlt das GitHub-Programm. Starte „Installieren“ aus dem Blendwerk-Paket noch einmal und setz dort den Haken dafür.": "The copy on GitHub needs the GitHub program. Run \"Installieren\" from the Blendwerk package again and tick the box for it.",
+"Für die Kopie bei GitHub fehlt noch die Anmeldung.": "The copy on GitHub still needs you to sign in.",
+"Bei GitHub gibt es schon ein Repository „%s“.": "There is already a repository \"%s\" on GitHub.",
+"GitHub meldet: ": "GitHub says: ",
+"Dieses Projekt hat noch keine Sicherung auf diesem Rechner.": "This project has no backup on this computer yet."
 }

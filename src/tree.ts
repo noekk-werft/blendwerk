@@ -4,7 +4,7 @@ import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
 import { PartPicker } from "./link";
 import { openAssembly } from "./assembly";
-import { ordnerOeffnen, projekte, projektVon } from "./new-project";
+import { GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
 import { fm, tags, text } from "./util";
 
@@ -174,6 +174,7 @@ export class TreeView extends ItemView {
     const ci = !!f && this.tags(f).includes("plm-ci"), projekt = nr ? projektVon(s.tools, nr) : undefined;
     if (nr && (ci || text(m.blender))) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(this.app, s, name, nr, ci ? "" : lo?.objekt ?? "")));
     if (projekt) menu.addItem((i) => i.setTitle(tr("Projektordner öffnen ({0})", projekt.name)).setIcon("folder-open").onClick(() => ordnerOeffnen(projekt)));
+    if (projekt && nurLokal(projekt)) menu.addItem((i) => i.setTitle(tr("Auch zu GitHub sichern ({0})", projekt.name)).setIcon("upload-cloud").onClick(() => new GithubModal(this.app, s, projekt).open()));
     if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));
     if (f) menu.addItem((i) => i.setTitle(tr("Notiz öffnen")).setIcon("file-text").onClick(() => void this.app.workspace.getLeaf("tab").openFile(f)));
     if (lo) menu.addItem((i) => i.setTitle(tr("Notiz der Einbaustelle öffnen")).setIcon("link").onClick(() => void this.app.workspace.getLeaf("tab").openFile(lo.file)));

@@ -74,7 +74,7 @@ The tree icon and the cube icon appear in the ribbon on the left. Obsidian is re
 > Blendwerk is available in English and German: in Obsidian under Settings, Blendwerk, **Sprache / Language**. This also applies to Blender (restart it), parts lists and drawings. Existing notes stay as they are.
 
 > [!note]- Signing in to GitHub
-> Only needed if the backup should go to GitHub as well. Open the command prompt, enter `gh auth login` and follow the questions. You sign in through the browser.
+> Only needed if the backup should go to GitHub as well, and only once per computer. Blendwerk shows the button **Sign in to GitHub** as soon as it is needed: when you create a project, or after a right-click and **Also back up to GitHub**. A window opens and tells you step by step what to do. Signing in itself happens in the browser.
 
 ## Connecting Blender
 
@@ -101,7 +101,7 @@ If you have several versions of Blender, the extension is enabled only in the on
 |---|---|
 | **Create assembly** | Creates an assembly. The dialog suggests the name, which must not exist in any project yet. |
 | **Back up on every save in Blender** | Keeps every version of the Blender files as soon as they contain part numbers. Other files in the folder are backed up only once, when the project is created. |
-| **Also send the backup to GitHub** | In addition, to a private repository. You have to be signed in to GitHub on this computer, otherwise the backup stays on the computer. |
+| **Also send the backup to GitHub** | In addition, to a private repository. If you are not signed in yet, a button takes you through it. Until then the backup is only on the computer. You can catch up at any time with a right-click in the structure tree, **Also back up to GitHub**. |
 
 > [!note]- For advanced users: the same in PowerShell
 > In the folder with the scripts, see [[#Where things are]]:
@@ -207,6 +207,7 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 |---|---|
 | **Open in Blender** | Opens the Blender file with the part selected. If the file is already open, the running Blender is used. For an assembly made of several files, a dialog asks which one you want. |
 | **Open project folder** | Shows the folder of the project in the file explorer |
+| **Also back up to GitHub** | Creates the private copy on GitHub later on. Only shown while the project is backed up on the computer alone |
 | **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: quantity, status, note, location and rotation. |
 | **Open note** | The note of the part or of the position |
 

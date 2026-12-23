@@ -162,7 +162,7 @@ def pruefen(cfgp, nur_sicherung=False):
     da = ruf("git", "lfs", "version")[0] == 0
     sag("OK" if da else "HINWEIS", tr("Git für die Sicherung gefunden") if da else tr("Git fehlt. Alles läuft, nur die Sicherung der Blender-Stände nicht."))
     if da:
-        hub = ruf("gh", "auth", "token")[0] == 0
+        hub = ruf("gh", "api", "user")[0] not in (4, 127)  # 4 heißt bei gh: nicht angemeldet
         sag("OK" if hub else "HINWEIS", tr("GitHub ist angemeldet") if hub else tr("GitHub ist nicht angemeldet. Die Sicherung bleibt damit auf diesem Rechner."))
 
 

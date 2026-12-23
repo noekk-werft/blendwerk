@@ -17,7 +17,7 @@ PAKET, VAULT, PROJ = os.path.join(HERE, "..", "out", "Blendwerk", "daten"), os.p
 APP = os.path.join(D, "AppData"); BASIS = os.path.join(APP, "Blendwerk"); PLM = os.path.join(VAULT, "Projekte", "PLM")
 for o in (APP, VAULT, PROJ, os.path.join(D, "blender"), os.path.join(D, "tmp")):
     os.makedirs(o)
-UMG = dict(os.environ, USERPROFILE=APP, GIT_CONFIG_GLOBAL=os.path.join(APP, "gitconfig"), BLENDER_USER_RESOURCES=os.path.join(D, "blender"), TEMP=os.path.join(D, "tmp"), TMP=os.path.join(D, "tmp"), PYTHONIOENCODING="utf-8")
+UMG = dict(os.environ, USERPROFILE=APP, GIT_CONFIG_GLOBAL=os.path.join(APP, "gitconfig"), BLENDER_USER_RESOURCES=os.path.join(D, "blender"), TEMP=os.path.join(D, "tmp"), TMP=os.path.join(D, "tmp"), PYTHONIOENCODING="utf-8", GH_CONFIG_DIR=os.path.join(D, "gh"))
 SPRACHE = sys.argv[sys.argv.index("--sprache") + 1] if "--sprache" in sys.argv else "de"
 GIT = "--ohne-git" not in sys.argv
 if not GIT:  # ein Rechner ohne Git und GitHub-Programm
@@ -54,9 +54,12 @@ tool = lambda s, *a: ruf(PY, os.path.join(T, s), *a)
 ok("Plugin eingetragen", "blendwerk" in lies(os.path.join(VAULT, ".obsidian", "community-plugins.json")) and os.path.exists(os.path.join(VAULT, ".obsidian", "plugins", "blendwerk", "main.js")))
 rc, aus = tool("plm_einrichten.py", "--pruefen"); ok("Prüfung ohne Befund", rc == 0, aus)
 
-rc, aus = tool("plm_projekt.py", "--kuerzel", "KI", "--name", "Kiste", "--ordner", PROJ, "--sichern", "--baugruppe", "Kiste")
+rc, aus = tool("plm_projekt.py", "--kuerzel", "KI", "--name", "Kiste", "--ordner", PROJ, "--sichern", "--github", "--baugruppe", "Kiste")
 if GIT:
     ok("Projekt mit Sicherung und Baugruppe", rc == 0 and '"baugruppe"' in aus and '"hinweise": []' in aus, aus)
+    if shutil.which("gh"):
+        ok("GitHub ohne Anmeldung: Hinweis statt Fehler", '"anmelden": true' in aus and tr("Für die Kopie bei GitHub fehlt noch die Anmeldung.") in aus, aus)
+        rc, aus = tool("plm_projekt.py", "--github-nachholen", "KI"); ok("Nachholen ohne Anmeldung", rc == 0 and '"anmelden": true' in aus, aus)
 else:
     ok("Projekt ohne Git: angelegt, mit Hinweis", rc == 0 and '"baugruppe"' in aus and tr("Sicherung nicht eingerichtet: Git oder Git LFS ist nicht installiert.") in aus, aus)
     ok("Wirklich kein Git", ruf("cmd", "/c", "git --version")[0] != 0)

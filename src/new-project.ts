@@ -6,12 +6,12 @@ import { tr, KOMMA } from "./i18n";
 import { starte } from "./python";
 import { fm, json, skriptfehler, electron, shell, text, vaultOrdner } from "./util";
 
-export interface Projekt { kuerzel: string; name: string; ordner: string }
+export interface Projekt { kuerzel: string; name: string; ordner: string; gitDir: string }
 /** Projekte aus plm_config.json, damit neue ohne Plugin-Einstellung gefunden werden. */
 export function projekte(tools: string): Projekt[] {
   try {
-    const c = json<{ projekte?: Record<string, { name?: string; ordner?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
-    return Object.entries(c.projekte ?? {}).map(([k, p]) => ({ kuerzel: k, name: p.name || k, ordner: p.ordner ?? "" })).filter((p) => p.ordner);
+    const c = json<{ projekte?: Record<string, { name?: string; ordner?: string; git_dir?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
+    return Object.entries(c.projekte ?? {}).map(([k, p]) => ({ kuerzel: k, name: p.name || k, ordner: p.ordner ?? "", gitDir: p.git_dir ?? "" })).filter((p) => p.ordner);
   } catch { return []; }
 }
 export const projektOrdner = (tools: string) => projekte(tools).map((p) => p.ordner);
@@ -25,22 +25,49 @@ export function ordnerOeffnen(p: Projekt) {
   else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner), 8000);
 }
 
+/** Gesichert wird auf dem Rechner, aber nicht zu GitHub */
+export function nurLokal(p: Projekt): boolean {
+  try { return !!p.gitDir && !fs.readFileSync(path.join(p.gitDir, "config"), "utf-8").includes('[remote "origin"]'); } catch { return false; }
+}
+
+const rufProjekt = <T>(s: BomSettings, args: string[]) => new Promise<T & { fehler?: string }>((ok) => starte(s, "plm_projekt.py", args, 0,
+  (err, stdout, stderr) => { try { ok(json<T & { fehler?: string }>(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) } as T & { fehler?: string }); } }));
+
+interface Github { repo?: string; hinweise?: string[]; anmelden?: boolean; fehler?: string }
+/** Stand der Kopie bei GitHub zeigen, bei Bedarf anmelden und nachholen */
+function githubStand(d: HTMLElement, s: BomSettings, kuerzel: string, r: Github) {
+  d.empty();
+  if (r.repo) { d.createEl("p", { text: tr("Sicherung läuft, auch zu GitHub (privat)") + ": " }).createEl("a", { text: r.repo.replace("https://", ""), href: r.repo }); return; }
+  for (const h of r.fehler ? [r.fehler] : r.hinweise ?? []) d.createEl("p", { cls: "mod-warning", text: h });
+  new Setting(d).setDesc(r.anmelden ? tr("Die Anmeldung ist nur einmal nötig. Danach legt Blendwerk das private Repository an und überträgt die Sicherung.") : "")
+    .addButton((b) => b.setButtonText(r.anmelden ? tr("Bei GitHub anmelden") : tr("Noch einmal versuchen")).onClick(() => githubNachholen(d, s, kuerzel, !!r.anmelden)));
+}
+function githubNachholen(d: HTMLElement, s: BomSettings, kuerzel: string, anmelden: boolean) {
+  d.setText(anmelden ? tr("Die Anmeldung läuft in einem eigenen Fenster. Dort steht, was zu tun ist.") : tr("Wird zu GitHub übertragen …"));
+  void rufProjekt<Github>(s, ["--github-nachholen", kuerzel, ...(anmelden ? ["--anmelden"] : [])]).then((r) => githubStand(d, s, kuerzel, r));
+}
+
+/** Sicherung eines Projekts nachträglich auch zu GitHub übertragen */
+export class GithubModal extends Modal {
+  constructor(app: App, private s: BomSettings, private p: Projekt) { super(app); }
+  onOpen() {
+    this.contentEl.createEl("h3", { text: tr("{0} zu GitHub sichern", this.p.name) });
+    githubNachholen(this.contentEl.createDiv(), this.s, this.p.kuerzel, false);
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
 const kuerzelAus = (name: string) => name.toUpperCase().replace(/Ä/g, "A").replace(/Ö/g, "O").replace(/Ü/g, "U").replace(/[^A-Z]/g, "").slice(0, 2);
 
 /** PLM-29: Neues Projekt aufnehmen, ohne PowerShell. Die Arbeit macht tools/plm_projekt.py. */
 interface Befund { dateien: number; mb: number; blend: string[]; unterordner: string[]; git: boolean }
-interface Angelegt { projekt: string; name: string; git_dir?: string; repo?: string; hinweise?: string[]; baugruppe?: { teilenummer: string; benennung: string; notiz: string } }
+interface Angelegt { projekt: string; name: string; git_dir?: string; github?: Github | null; hinweise?: string[]; baugruppe?: { teilenummer: string; benennung: string; notiz: string } }
 
 export class NewProjectModal extends Modal {
   name = ""; kuerzel = ""; kuerzelEigen = false; ordner = ""; sichern = true; github = false; baugruppe = true; bgName = ""; bgEigen = false;
   ohne = new Set<string>(); laeuft = false;
   private inhalt!: HTMLElement; private knopf!: HTMLButtonElement; private kuerzelFeld!: HTMLInputElement; private bgFeld!: HTMLInputElement; private beispiel!: Setting;
   constructor(app: App, private s: BomSettings) { super(app); }
-
-  ruf<T>(args: string[]): Promise<T & { fehler?: string }> {
-    return new Promise((ok) => starte(this.s, "plm_projekt.py", args, 0,
-      (err, stdout, stderr) => { try { ok(json<T & { fehler?: string }>(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) } as T & { fehler?: string }); } }));
-  }
 
   onOpen() {
     const c = this.contentEl; c.createEl("h3", { text: tr("Neues Projekt") });
@@ -81,7 +108,7 @@ export class NewProjectModal extends Modal {
     this.ordner = o.trim().replace(/^"|"$/g, ""); this.befund = null; this.ohne.clear();
     if (!this.name && this.ordner) { const n = path.basename(this.ordner); this.nameFeld.value = n; this.setzeName(n); }
     this.inhalt.setText(tr("Ordner wird gelesen …"));
-    const gefragt = this.ordner, b = gefragt ? await this.ruf<Befund>(["--pruefen", gefragt]) : null;
+    const gefragt = this.ordner, b = gefragt ? await rufProjekt<Befund>(this.s, ["--pruefen", gefragt]) : null;
     if (gefragt !== this.ordner) return; // inzwischen anderer Ordner
     this.befund = b; this.ordnerInhalt();
   }
@@ -109,7 +136,7 @@ export class NewProjectModal extends Modal {
     const args = ["--kuerzel", this.kuerzel, "--name", this.name.trim(), "--ordner", this.ordner];
     if (bg) args.push("--baugruppe", bg);
     if (this.sichern && !this.befund?.git) { args.push("--sichern"); if (this.github) args.push("--github"); for (const o of this.ohne) args.push("--ohne", o); }
-    const r = await this.ruf<Angelegt>(args);
+    const r = await rufProjekt<Angelegt>(this.s, args);
     this.laeuft = false; this.knopf.disabled = false; this.knopf.setText(tr("Projekt anlegen"));
     if (r.fehler) { new Notice(r.fehler, 10000); return; }
     this.fertig(r);
@@ -120,8 +147,9 @@ export class NewProjectModal extends Modal {
     c.createEl("h3", { text: tr("Projekt {0} ({1}) ist angelegt", r.name, r.projekt) });
     const ul = c.createEl("ul");
     if (r.baugruppe) ul.createEl("li", { text: tr("Baugruppe {0} {1}", r.baugruppe.teilenummer, r.baugruppe.benennung) });
-    if (r.git_dir) ul.createEl("li", { text: r.repo ? tr("Sicherung läuft, auch zu GitHub (privat)") : tr("Sicherung auf diesem Rechner läuft") });
+    if (r.git_dir) ul.createEl("li", { text: tr("Sicherung auf diesem Rechner läuft") });
     for (const h of r.hinweise ?? []) ul.createEl("li", { cls: "mod-warning", text: h });
+    if (r.github) githubStand(c.createDiv(), this.s, r.projekt, r.github);
     c.createEl("p", { text: tr("So geht es weiter: Blender-Datei öffnen, Objekt auswählen, Taste N, Reiter Blendwerk, „Teilenummer vergeben“. Das neue Projekt steht dort schon zur Auswahl.") });
     const s = new Setting(c);
     if (r.baugruppe) s.addButton((b) => b.setButtonText(tr("Baugruppe öffnen")).setCta().onClick(async () => {

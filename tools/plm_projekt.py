@@ -3,6 +3,7 @@
   python plm_projekt.py --pruefen "G:\\...\\Regal"          was liegt im Ordner (Anzahl, Größe, Unterordner)
   python plm_projekt.py --kuerzel RE --name Regal --ordner "G:\\...\\Regal"
          [--sichern] [--github] [--ohne Fotos --ohne Renders] [--baugruppe "Regal"]
+  python plm_projekt.py --github-nachholen RE [--anmelden]  Sicherung eines Projekts nachträglich auch zu GitHub
 
 --sichern legt den Git-Speicher außerhalb des Projektordners an (plm_config.json "repos_dir"), im Ordner selbst
 liegt nur ein Verweis. --github legt dazu ein PRIVATES Repository plm-<name> an und überträgt den Stand.
@@ -44,6 +45,53 @@ def norm(p):
     return os.path.normcase(os.path.abspath(p)).rstrip(os.sep)
 
 
+def mailadresse():
+    """GitHub lehnt Pushes mit privater Mailadresse ab, deshalb die noreply-Adresse des angemeldeten Kontos"""
+    rc, mail, _ = ruf("gh", "api", "user", "--jq", '"\\(.id)+\\(.login)@users.noreply.github.com"')
+    return "" if rc else mail
+
+
+def anmelden():
+    """Anmeldung in einem eigenen Fenster, wartet, bis es zu ist"""
+    subprocess.run([sys.executable, "-X", "utf8", os.path.abspath(__file__), "--anmeldefenster"], creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+
+
+def anmeldefenster():
+    kopiert = "--clipboard" in ruf("gh", "auth", "login", "--help")[1]
+    print("\n  " + tr("Bei GitHub anmelden") + "\n\n  " + "\n  ".join((
+        tr("1. Bei jeder Frage hier unten einfach Enter drücken. Danach geht der Browser auf."),
+        tr("2. Im Browser den Code mit Strg+V einfügen, er ist schon kopiert.") if kopiert else tr("2. Im Browser den Code eintippen, der hier unten steht."),
+        tr("3. Die grüne Schaltfläche „Authorize“ anklicken."),
+        tr("Danach schließt sich dieses Fenster von selbst."))) + "\n", flush=True)
+    if subprocess.run(["gh", "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web", "--skip-ssh-key"] + ["--clipboard"] * kopiert).returncode:
+        input("\n  " + tr("Die Anmeldung hat nicht geklappt. Enter schließt das Fenster."))
+
+
+def zu_github(g, sl):
+    """Privates Repository anlegen, falls noch keins verbunden ist, und den Stand übertragen. „anmelden“ heißt: Die Anmeldung fehlt."""
+    def nur_lokal(text, fehlt=False):
+        return {"repo": "", "hinweise": [tr("Die Sicherung liegt vorerst nur auf diesem Rechner.") + " " + text], "anmelden": fehlt}
+    rc, _, err = ruf("gh", "api", "user")
+    if rc == 127:
+        return nur_lokal(tr("Für die Kopie bei GitHub fehlt das GitHub-Programm. Starte „Installieren“ aus dem Blendwerk-Paket noch einmal und setz dort den Haken dafür."))
+    if rc == 4 or "HTTP 401" in err:  # 4 heißt bei gh: nicht angemeldet
+        return nur_lokal(tr("Für die Kopie bei GitHub fehlt noch die Anmeldung."), True)
+    rc, url, _ = ruf(*g, "remote", "get-url", "origin")
+    if rc:
+        ruf(*g, "config", "user.email", mailadresse() or "plm@localhost")
+        rc, url, err = ruf("gh", "repo", "create", "plm-" + sl, "--private")
+        if rc:
+            return nur_lokal(tr("Bei GitHub gibt es schon ein Repository „%s“.") % ("plm-" + sl) if "already exists" in err else tr("GitHub meldet: ") + err[-200:])
+        url = url.splitlines()[-1].strip() + ".git"
+        ruf(*g, "remote", "add", "origin", url)
+    rc, _, err = ruf(*g, "push", "-q", "-u", "origin", "HEAD", timeout=1800)
+    if not rc:
+        rc, _, err = ruf(*g, "push", "-q", "origin", "--tags", timeout=1800)
+    if rc:
+        return {"repo": "", "hinweise": [tr("Repository angelegt, Übertragung fehlgeschlagen: ") + err[-200:]], "anmelden": False}
+    return {"repo": url[:-4] if url.endswith(".git") else url, "hinweise": [], "anmelden": False}
+
+
 def pruefen(ordner):
     n = groesse = 0; blends = []
     for dp, ds, fs in os.walk(ordner):
@@ -61,27 +109,22 @@ def pruefen(ordner):
             "git": ruf("git", "-C", ordner, "rev-parse", "--git-dir")[0] == 0}
 
 
-def sichern(ordner, sl, ohne, github):
-    """Git-Speicher anlegen und ersten Stand einchecken. Liefert (git_dir oder None, repo-Adresse, Hinweise)."""
+def sichern(ordner, sl, ohne):
+    """Git-Speicher anlegen und ersten Stand einchecken. Liefert (git_dir oder None, Hinweise)."""
     if ruf("git", "lfs", "version")[0]:
-        return None, "", [tr("Sicherung nicht eingerichtet: Git oder Git LFS ist nicht installiert.")]
+        return None, [tr("Sicherung nicht eingerichtet: Git oder Git LFS ist nicht installiert.")]
     if ruf("git", "-C", ordner, "rev-parse", "--git-dir")[0] == 0:
-        return None, "", [tr("Sicherung nicht eingerichtet: Der Ordner gehört schon zu einem Git-Speicher.")]
+        return None, [tr("Sicherung nicht eingerichtet: Der Ordner gehört schon zu einem Git-Speicher.")]
     gd = os.path.join(os.path.abspath(cfg.get("repos_dir") or os.path.join(HERE, "..", "repos")), sl + ".git")
     if os.path.exists(gd):
-        return None, "", [tr("Sicherung nicht eingerichtet: %s gibt es schon.") % gd]
+        return None, [tr("Sicherung nicht eingerichtet: %s gibt es schon.") % gd]
     os.makedirs(os.path.dirname(gd), exist_ok=True)
     rc, _, err = ruf("git", "init", "-q", "-b", "main", "--separate-git-dir", gd, ordner)
     if rc:
-        return None, "", [tr("Sicherung nicht eingerichtet: ") + err[-200:]]
+        return None, [tr("Sicherung nicht eingerichtet: ") + err[-200:]]
     g = ("git", "-C", ordner)
     ruf(*g, "lfs", "install", "--local")
-    # GitHub lehnt Pushes mit privater Mailadresse ab, deshalb die noreply-Adresse des angemeldeten Kontos
-    rc, mail, _ = ruf("gh", "api", "user", "--jq", '"\\(.id)+\\(.login)@users.noreply.github.com"')
-    if rc or not mail:
-        mail = ruf("git", "-C", HERE, "config", "user.email")[1] or "plm@localhost"
-    if mail:
-        ruf(*g, "config", "user.email", mail)
+    ruf(*g, "config", "user.email", mailadresse() or ruf("git", "-C", HERE, "config", "user.email")[1] or "plm@localhost")
     if not ruf(*g, "config", "user.name")[1]:
         ruf(*g, "config", "user.name", cfg.get("schriftfeld", {}).get("ersteller") or "PLM")
     for datei, zeilen in ((".gitignore", list(IGNORIEREN) + ["/%s/" % o for o in ohne]),
@@ -96,28 +139,31 @@ def sichern(ordner, sl, ohne, github):
     if not rc:
         rc, _, err = ruf(*g, "commit", "-q", "-m", tr("Erster Stand"), timeout=300)
     if rc:
-        return gd, "", [tr("Erster Stand nicht eingecheckt: ") + err[-200:]]
-    if not github:
-        return gd, "", []
-    rc, url, err = ruf("gh", "repo", "create", "plm-" + sl, "--private")
-    if rc:
-        return gd, "", [tr("Nur lokal gesichert, GitHub-Repository nicht angelegt: ") + err[-200:]]
-    url = url.splitlines()[-1].strip()
-    ruf(*g, "remote", "add", "origin", url + ".git")
-    rc, _, err = ruf(*g, "push", "-q", "-u", "origin", "main", timeout=1800)
-    return gd, url, [tr("Repository angelegt, Übertragung fehlgeschlagen: ") + err[-200:]] if rc else []
+        return gd, [tr("Erster Stand nicht eingecheckt: ") + err[-200:]]
+    return gd, []
 
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--pruefen"); ap.add_argument("--kuerzel"); ap.add_argument("--name"); ap.add_argument("--ordner")
 ap.add_argument("--sichern", action="store_true"); ap.add_argument("--github", action="store_true")
 ap.add_argument("--ohne", action="append", default=[]); ap.add_argument("--baugruppe", default="")
+ap.add_argument("--github-nachholen", dest="nachholen"); ap.add_argument("--anmelden", action="store_true"); ap.add_argument("--anmeldefenster", action="store_true")
 a = ap.parse_args()
+
+if a.anmeldefenster:
+    sys.exit(anmeldefenster())
 
 if a.pruefen:
     out(pruefen(a.pruefen) if os.path.isdir(a.pruefen) else {"fehler": tr("Ordner nicht gefunden")})
 
 projekte = cfg.setdefault("projekte", {})
+if a.nachholen:
+    p = projekte.get(a.nachholen.upper(), {})
+    if not p.get("git_dir") or not os.path.isdir(p["git_dir"]):
+        out({"fehler": tr("Dieses Projekt hat noch keine Sicherung auf diesem Rechner.")}, 1)
+    if a.anmelden:
+        anmelden()
+    out(zu_github(("git", "-C", p["ordner"]), slug(p.get("name", a.nachholen))))
 k, name, ordner = (a.kuerzel or "").strip().upper(), (a.name or "").strip(), (a.ordner or "").strip().rstrip("\\/")
 if not re.fullmatch(r"[A-Z]{2,4}", k):
     out({"fehler": tr("Das Kürzel braucht 2 bis 4 Buchstaben ohne Umlaute.")}, 1)
@@ -138,16 +184,18 @@ for p in projekte.values():
         out({"fehler": tr("Der Ordner überschneidet sich mit dem Projekt %s.") % p.get("name")}, 1)
 
 eintrag = {"name": name, "tag": slug(name), "ordner": ordner}
-hinweise, repo = [], ""
+hinweise, hub = [], None
 if a.sichern:
-    gd, repo, hinweise = sichern(ordner, slug(name), a.ohne, a.github)
+    gd, hinweise = sichern(ordner, slug(name), a.ohne)
     if gd:
         eintrag["git_dir"] = gd
+        if a.github and not hinweise:
+            hub = zu_github(("git", "-C", ordner), slug(name))
 projekte[k] = eintrag
 with open(CFG + ".neu", "w", encoding="utf-8") as fh:
     json.dump(cfg, fh, ensure_ascii=False, indent=2)
 os.replace(CFG + ".neu", CFG)
-res = {"projekt": k, **eintrag, "repo": repo, "hinweise": hinweise}
+res = {"projekt": k, **eintrag, "github": hub, "hinweise": hinweise}
 if a.baugruppe.strip():
     _, o, err = ruf(sys.executable, os.path.join(HERE, "plm_neu.py"), "--projekt", k, "--art", "CI", "--name", a.baugruppe.strip())
     try:
