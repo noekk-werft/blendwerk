@@ -160,7 +160,7 @@ export class TreeView extends ItemView {
 
   /** PLM-40: alle Projekte, das der gewählten Baugruppe zuerst */
   ordnerMenue(e: MouseEvent) {
-    const alle = this.s ? projekte(this.s.tools) : [], hier = this.ci && this.s ? projektVon(this.s.tools, text(this.fm(this.ci).teilenummer))?.kuerzel : "", menu = new Menu();
+    const alle = this.s ? projekte(this.s.tools) : [], hier = this.ci && this.s ? projektVon(this.s.tools, text(this.fm(this.ci).teilenummer))?.kuerzel : "", menu = new Menu().setUseNativeMenu(false);
     for (const p of alle.sort((a, b) => Number(b.kuerzel === hier) - Number(a.kuerzel === hier) || a.name.localeCompare(b.name)))
       menu.addItem((i) => i.setTitle(`${p.name} (${p.kuerzel})`).setIcon("folder-open").onClick(() => ordnerOeffnen(p)));
     if (!alle.length) menu.addItem((i) => i.setTitle(tr("Noch kein Projekt angelegt")).setDisabled(true));

@@ -4,7 +4,7 @@ import * as path from "path";
 import * as fs from "fs";
 import { tr } from "./i18n";
 import { starte } from "./python";
-import { fm, tags, text, json, skriptfehler, electron } from "./util";
+import { fm, tags, text, json, skriptfehler, shell } from "./util";
 
 export interface BomSettings { python: string; tools: string }
 
@@ -45,14 +45,14 @@ export class BomModal extends Modal {
         await this.app.vault.adapter.exists(rel ?? "");
         const f = rel ? this.app.vault.getAbstractFileByPath(rel) : null;
         if (f instanceof TFile) await this.app.workspace.getLeaf("tab").openFile(f);
-        else void electron().shell.openPath(this.pdf!);
+        else void shell().openPath(this.pdf!);
         new Notice(tr("Drucken: im PDF Strg+P oder das Drucksymbol, Skalierung „Tatsächliche Größe“"));
         this.close();
       })(), true);
       btn(tr("Per Mail (Entwurf)"), () => { mailDraft(this.tools, this.pdf!, this.name, this.art); this.close(); });
     }
-    btn(tr("Im Ordner zeigen"), () => { electron().shell.showItemInFolder(this.pdf ?? this.csv!); this.close(); });
-    if (this.csv) btn(tr("CSV öffnen"), () => { void electron().shell.openPath(this.csv!); this.close(); });
+    btn(tr("Im Ordner zeigen"), () => { shell().showItemInFolder(this.pdf ?? this.csv!); this.close(); });
+    if (this.csv) btn(tr("CSV öffnen"), () => { void shell().openPath(this.csv!); this.close(); });
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -70,7 +70,7 @@ function mailDraft(tools: string, pdf: string, name: string, art: string) {
     { windowsHide: true, timeout: 60000 }, (err) => {
       if (err) {
         new Notice(tr("Outlook-Entwurf ging nicht, der Ordner wird geöffnet. Bitte die Datei von Hand anhängen."), 8000);
-        electron().shell.showItemInFolder(pdf);
+        shell().showItemInFolder(pdf);
       }
     });
 }

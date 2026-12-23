@@ -4,7 +4,7 @@ import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, KOMMA } from "./i18n";
 import { starte } from "./python";
-import { fm, json, skriptfehler, electron, text, vaultOrdner } from "./util";
+import { fm, json, skriptfehler, electron, shell, text, vaultOrdner } from "./util";
 
 export interface Projekt { kuerzel: string; name: string; ordner: string }
 /** Projekte aus plm_config.json, damit neue ohne Plugin-Einstellung gefunden werden. */
@@ -19,7 +19,9 @@ export const projektVon = (tools: string, nummer: string) => projekte(tools).fin
 
 /** PLM-40: Projektordner im Explorer zeigen */
 export function ordnerOeffnen(p: Projekt) {
-  if (fs.existsSync(p.ordner)) void electron().shell.openPath(p.ordner);
+  if (fs.existsSync(p.ordner)) window.setTimeout(() => void shell().openPath(p.ordner).then(() => window.setTimeout(() => {  // erst muss das Menü zu sein
+    if (activeDocument.hasFocus()) electron().remote.getCurrentWindow().blur();  // Explorer ist dahinter aufgegangen: das nächste Fenster nach vorn
+  }, 800)), 100);
   else new Notice(tr("Der Ordner ist nicht erreichbar: {0}", p.ordner), 8000);
 }
 

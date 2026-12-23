@@ -17,10 +17,12 @@ export const json = <T>(s: string) => JSON.parse(s) as T;
 export const skriptfehler = (err: Error | null, stdout: string, stderr: string, sonst = "") => (stderr || stdout || err?.message || sonst).trim().slice(-300);
 
 interface Electron {
-  shell: { openPath(p: string): Promise<string>; showItemInFolder(p: string): void };
-  remote: { dialog: { showOpenDialog(o: { title: string; properties: string[] }): Promise<{ canceled: boolean; filePaths: string[] }> } };
+  remote: { getCurrentWindow(): { blur(): void }; shell: { openPath(p: string): Promise<string>; showItemInFolder(p: string): void }; dialog: { showOpenDialog(o: { title: string; properties: string[] }): Promise<{ canceled: boolean; filePaths: string[] }> } };
 }
 export const electron = () => (window as unknown as { require(n: string): Electron }).require("electron");
+
+/** Dateien und Ordner im Hauptprozess öffnen: Ihm gehört das Fenster, nur er darf unter Windows ein anderes nach vorn holen. */
+export const shell = () => electron().remote.shell;
 
 /** Ordner des Vaults auf der Festplatte (das Plugin läuft nur am Rechner) */
 export const vaultOrdner = (app: App) => (app.vault.adapter as FileSystemAdapter).getBasePath();

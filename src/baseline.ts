@@ -3,7 +3,7 @@ import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, wert } from "./i18n";
 import { starte } from "./python";
-import { fm, tags, text, skriptfehler, electron } from "./util";
+import { fm, tags, text, skriptfehler, shell } from "./util";
 
 /** PLM-12 in Obsidian: Stand einfrieren und zwei Stände vergleichen, über tools/plm_baseline.py. */
 const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v)); return m ? m[1].trim() : null; };
@@ -28,7 +28,7 @@ async function openAbs(app: App, abs: string) {
       await new Promise((r) => window.setTimeout(r, 150));
     }
   }
-  void electron().shell.openPath(abs);
+  void shell().openPath(abs);
 }
 
 export class FreezeModal extends Modal {
