@@ -12,6 +12,11 @@ LAGE, DREH = ("lage_x", "lage_y", "lage_z"), ("dreh_x", "dreh_y", "dreh_z")
 WUNSCH = ("wunsch_x", "wunsch_y", "wunsch_z", "wunsch_dreh_x", "wunsch_dreh_y", "wunsch_dreh_z")  # PLM-34: wartet in Blender auf „Übernehmen“
 
 
+def kuerzel(nummer):
+    """Projektkürzel einer Teilenummer: 'KI-DS-0001' gehört zu 'KI', das Kürzel hat 2 bis 4 Buchstaben."""
+    return str(nummer or "").split("-", 1)[0]
+
+
 def zahl(v):
     try:
         z = float(str(v).replace(",", "."))

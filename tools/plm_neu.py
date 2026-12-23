@@ -90,8 +90,12 @@ if not a.name:
 if a.art == "CI":  # Baugruppen liegen in einem eigenen Ordner
     teile = os.path.join(vault, cfg.get("baugruppen_dir", cfg.get("teile_dir", cfg["note_dir"])))
 pfad = os.path.join(teile, dateiname(a.name) + ".md")
-if os.path.exists(pfad):
-    out({"fehler": tr("Notiz gibt es schon: %s") % os.path.basename(pfad)}, 1)
+for dp, _, fs in os.walk(scan_root):  # Verknüpfungen nennen den Namen, er muss über alle Projekte eindeutig sein
+    for f in fs:
+        if f.lower() == os.path.basename(pfad).lower():
+            nr = re.search(r"^teilenummer:\s*(\S+)\s*$", open(os.path.join(dp, f), encoding="utf-8").read().split("\n---", 1)[0], re.M)
+            out({"fehler": tr("Den Namen „%s“ gibt es schon (%s). Bitte einen anderen wählen, zum Beispiel mit dem Namen der Baugruppe davor.")
+                 % (f[:-3], nr.group(1) if nr else os.path.relpath(os.path.join(dp, f), scan_root))}, 1)
 vorlage = os.path.join(vault, cfg.get("vorlagen", {}).get(a.art, ""))
 text = open(vorlage, encoding="utf-8").read() if os.path.isfile(vorlage) else "---\ntags: [plm-%s]\n---\n\n# Name (%s)\n" % (a.art.lower(), a.art)
 _, fm, body = text.split("---", 2)

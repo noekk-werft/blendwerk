@@ -96,7 +96,7 @@ Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten ein
 
 | Schalter | Wirkung |
 |---|---|
-| **Baugruppe anlegen** | Legt eine Baugruppe mit dem Projektnamen an |
+| **Baugruppe anlegen** | Legt eine Baugruppe an. Den Namen schlägt das Fenster vor, es darf ihn noch in keinem Projekt geben. |
 | **Bei jedem Speichern in Blender sichern** | Hebt jeden Stand der Blender-Dateien auf, sobald sie Teilenummern enthalten. Andere Dateien im Ordner werden nur einmal beim Anlegen gesichert. |
 | **Sicherung auch zu GitHub übertragen** | Zusätzlich in ein privates Repository. Dafür muss GitHub auf dem Rechner angemeldet sein, sonst bleibt es bei der Sicherung auf dem Rechner. |
 
@@ -139,6 +139,19 @@ Vier gleiche Winkel sind ein Teil mit vier Einbaustellen. Die Teilenummer bleibt
 - Löschst Du ein Exemplar in Blender, bleibt sein LO mit dem Status **entfallen** stehen und zählt nirgends mehr mit.
 - Soll aus einer Kopie ein anderes Teil werden, im Reiter **Blendwerk** auf **Eigenes Teil daraus machen** klicken und danach eine neue Teilenummer vergeben.
 - Bei Teilen ohne Blender-Datei trägst Du die Lage beim **Teil hinzufügen** von Hand ein. Das ist freiwillig. Für 15 Schrauben ohne feste Position reicht ein LO mit der Menge 15.
+
+## Baugruppe aus einem anderen Projekt einbauen
+
+Jedes Ding kann ein eigenes Projekt sein, mit eigenem Ordner, eigenem Kürzel und eigener Sicherung. Ein übergeordnetes Projekt baut die fertigen Baugruppen zusammen, zum Beispiel ein Schreibtisch die Lampe und die Schublade.
+
+1. Im Strukturbaum die übergeordnete Baugruppe wählen und **Teil hinzufügen** anklicken. Die Liste zeigt Teile und Baugruppen aller Projekte.
+2. Die fremde Baugruppe wählen und unter **Einbaulage von Hand eintragen** angeben, wo ihr Nullpunkt sitzt. Ändern kannst Du die Lage später per Rechtsklick, **Eigenschaften ändern**.
+
+- Stückliste, 3D-Ansicht und Zeichnungen lösen die Baugruppe bis zum letzten Teil auf. Eine Änderung an ihr erscheint überall, wo sie eingebaut ist.
+- **Stand einfrieren** hält auch die Sicherung der eingebauten Projekte fest.
+- Der Nullpunkt der Blender-Datei ist der Bezug. Am einfachsten liegt er unten in der Mitte.
+- Benennungen gibt es über alle Projekte nur einmal, also besser „Lampe Fuß“ als „Fuß“.
+- Baust Du etwas aus, setze die Einbaustelle per Rechtsklick auf **entfallen**.
 
 ## Speichern in Blender
 

@@ -149,7 +149,6 @@
 "Unbekanntes Projekt %r, eingetragen: %s": "Unknown project %r, registered: %s",
 "--felder ist kein gültiges JSON": "--felder is not valid JSON",
 "--name fehlt": "--name is missing",
-"Notiz gibt es schon: %s": "Note already exists: %s",
 "Kürzel %s ist schon vergeben": "Short code %s is already taken",
 "Erster Stand": "First version",
 "Das Kürzel braucht 2 bis 4 Buchstaben ohne Umlaute.": "The short code needs 2 to 4 letters, A to Z only.",
@@ -208,5 +207,6 @@
 "%s ist in Blender offen, Blender antwortet aber gerade nicht. Rechnet es noch?": "%s is open in Blender, but Blender is not responding right now. Is it still busy?",
 "%s: neue Lage aus Obsidian ist in Blender übernommen.": "%s: new location from Obsidian has been applied in Blender.",
 "Zu %s ist keine Blender-Datei bekannt oder sie ist nicht erreichbar.": "No Blender file is known for %s, or it cannot be reached.",
-"%s ist schon offen, aber die Blender-Erweiterung meldet sich nicht. Bitte speichern und Blender einmal neu starten.": "%s is already open, but the Blender extension does not respond. Please save and restart Blender once."
+"%s ist schon offen, aber die Blender-Erweiterung meldet sich nicht. Bitte speichern und Blender einmal neu starten.": "%s is already open, but the Blender extension does not respond. Please save and restart Blender once.",
+"Den Namen „%s“ gibt es schon (%s). Bitte einen anderen wählen, zum Beispiel mit dem Namen der Baugruppe davor.": "The name “%s” is already taken (%s). Please choose another one, for example with the name of the assembly in front."
 }

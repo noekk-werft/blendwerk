@@ -7,6 +7,7 @@
 
 einfrieren: schreibt Projekte/PLM/Baselines/<Nummer> <Name>.md mit jeder Position (Teilenummer, Revision, Menge)
 und setzt im Git des Projekts das Tag baseline/<Nummer>/<name> auf den aktuellen Commit (und pusht es).
+Stecken Baugruppen oder Teile aus anderen Projekten darin, bekommt auch deren Git dasselbe Tag.
 --mit nimmt offene Zuordnungen auf, --ohne lässt Positionen weg: so entstehen Varianten derselben Baugruppe.
 vergleich: schreibt "Vergleich <A> zu <B>.md" daneben, mit neuen, entfallenen und geänderten Positionen
 und den Dateien, die sich in Git zwischen den beiden Ständen geändert haben.
@@ -96,9 +97,17 @@ def positionen(ci, mit=(), ohne=()):
     return out
 
 
-def git_dir(ci):
-    p = cfg.get("projekte", {}).get(str(ci.get("teilenummer", ""))[:2], {})
+def git_dir(kz):
+    p = cfg.get("projekte", {}).get(kz, {})
     return p.get("git_dir"), p.get("ordner")
+
+
+def fremde(nr, pos):
+    """Kürzel der anderen Projekte, aus denen etwas in der Baugruppe steckt."""
+    return sorted(({plm_lo.kuerzel(p["teilenummer"]) for p in pos.values()} & set(cfg.get("projekte", {}))) - {plm_lo.kuerzel(nr)})
+
+
+projektname = lambda kz: "%s (%s)" % (cfg["projekte"][kz].get("name", kz), kz)
 
 
 def git(gd, wt, *args):
@@ -118,23 +127,30 @@ def einfrieren(a):
     if os.path.exists(pfad):
         sys.exit(tr("Baseline gibt es schon: %s") % os.path.basename(pfad))
     pos = positionen(ci, liste(a.mit), liste(a.ohne))
-    gd, wt = git_dir(ci)
-    commit, tag, warn = "", "", []
-    if gd and os.path.isdir(gd):
+    warn = []
+
+    def sichern(kz, vor=""):
+        """Commit und Tag im Git eines Projekts; vor = Projektname vor den Hinweisen, wenn es nicht das eigene ist."""
+        gd, wt = git_dir(kz)
+        if not (gd and os.path.isdir(gd)):
+            warn.append(vor + tr("Dieses Projekt hat keine Git-Sicherung, eingefroren ist deshalb nur diese Liste, nicht die Blender-Datei."))
+            return "", ""
         _, commit, _ = git(gd, wt, "rev-parse", "HEAD")
         _, dirty, _ = git(gd, wt, "status", "--porcelain")
         if dirty:
-            warn.append(tr("Im Projektordner gibt es nicht eingecheckte Änderungen (%d Dateien). Der Git-Stand unten ist der letzte Commit, nicht der Ordnerinhalt.") % len(dirty.splitlines()))
+            warn.append(vor + tr("Im Projektordner gibt es nicht eingecheckte Änderungen (%d Dateien). Der Git-Stand unten ist der letzte Commit, nicht der Ordnerinhalt.") % len(dirty.splitlines()))
         tag = "baseline/%s/%s" % (nr, slug(a.name))
         c, _, err = git(gd, None, "tag", "-a", tag, "-m", "Baseline %s" % titel, commit)
         if c:
-            warn.append(tr("Git-Tag nicht gesetzt: %s") % err); tag = ""
+            warn.append(vor + tr("Git-Tag nicht gesetzt: %s") % err); tag = ""
         elif not a.ohne_push:
             c, _, err = git(gd, None, "push", "-q", "origin", tag)
             if c:
-                warn.append(tr("Tag nicht gepusht: %s") % err[-200:])
-    else:
-        warn.append(tr("Dieses Projekt hat keine Git-Sicherung, eingefroren ist deshalb nur diese Liste, nicht die Blender-Datei."))
+                warn.append(vor + tr("Tag nicht gepusht: %s") % err[-200:])
+        return commit[:12], tag
+
+    commit, tag = sichern(plm_lo.kuerzel(nr))
+    weitere = {kz: sichern(kz, projektname(kz) + ": ") for kz in fremde(nr, pos)}
     heute = datetime.date.today().isoformat()
     zeilen = [tr("| Teilenummer | Benennung | Menge | Einheit | Rev. verbaut | Rev. Teil | Status | LO | Lage (mm, Grad) |"), "|---|---|---|---|---|---|---|---|---|"]
     for k, p in pos.items():
@@ -142,14 +158,18 @@ def einfrieren(a):
         abw = " ⚠" if p["rev_verbaut"] and p["rev_teil"] and p["rev_verbaut"] != p["rev_teil"] else ""
         zeilen.append("| %s%s | [[%s]] | %s | %s | %s | %s%s | %s | %s | %s |" % ("↳ " * tiefe, p["teilenummer"], p["name"], fmt(p["menge"]), anzeige(p["einheit"]), p["rev_verbaut"], p["rev_teil"], abw, anzeige(p["status"]), p["lo"], p["lage"]))
     fm = {"tags": ["plm-baseline"], "ci": "[[%s]]" % ci["_name"], "teilenummer": nr, "ci_revision": str(ci.get("revision", "")), "name": a.name,
-          "datum": heute, "git_commit": commit[:12], "git_tag": tag, "mit": sorted(liste(a.mit)), "ohne": sorted(liste(a.ohne))}
+          "datum": heute, "git_commit": commit, "git_tag": tag, "mit": sorted(liste(a.mit)), "ohne": sorted(liste(a.ohne))}
+    if any(c for c, _ in weitere.values()):
+        fm["git_weitere"] = ["%s %s" % (kz, c) for kz, (c, _) in weitere.items() if c]
     body = ["# Baseline %s" % titel, "", tr("Eingefroren am %s aus den Verknüpfungen von [[%s]]. Nicht von Hand ändern, ein neuer Stand bekommt eine neue Baseline.") % (heute, ci["_name"]), ""]
     if a.mit or a.ohne:
         body += [tr("Variante: mit %s, ohne %s.") % (", ".join(sorted(liste(a.mit))) or "–", ", ".join(sorted(liste(a.ohne))) or "–"), ""]
     body += ["> [!warning] " + w for w in warn] + ([""] if warn else [])
     body += zeilen + ["", tr("⚠ = Die Verknüpfung nennt eine andere Revision als die Teilenotiz."), ""]
     if commit:
-        body += ["Git: Commit `%s`%s." % (commit[:12], ", Tag `%s`" % tag if tag else ""), ""]
+        body += ["Git: Commit `%s`%s." % (commit, ", Tag `%s`" % tag if tag else ""), ""]
+    for kz, (c, tg) in weitere.items():
+        body += ["Git %s: Commit `%s`%s." % (projektname(kz), c, ", Tag `%s`" % tg if tg else ""), ""] if c else []
     body += ["## Daten", "", "```json", json.dumps(pos, ensure_ascii=False, indent=1), "```", ""]
     os.makedirs(ziel, exist_ok=True)
     with open(pfad, "w", encoding="utf-8", newline="") as fh:
@@ -240,13 +260,19 @@ def vergleich(a):
         print("Excel:", xlsx)
     except ImportError:
         pass
-    ci = finde_ci(A["fm"]["teilenummer"])
-    gd, wt = git_dir(ci)
-    ca, cb = A["fm"].get("git_commit"), B["fm"].get("git_commit")
-    if gd and ca and cb:
+    eigen = plm_lo.kuerzel(A["fm"]["teilenummer"])
+
+    def commits(s):  # Kürzel -> Commit, das eigene Projekt zuerst
+        w = dict(str(x).split(" ", 1) for x in s["fm"].get("git_weitere") or [])
+        return {eigen: s["fm"].get("git_commit"), **(w or {kz: "HEAD" for kz in fremde(A["fm"]["teilenummer"], s["pos"]) if s["fm"].get("git_commit") == "HEAD"})}
+
+    for kz, ca in commits(A).items():
+        gd, cb = git_dir(kz)[0], commits(B).get(kz)
+        if not (gd and ca and cb):
+            continue
         c, out, _ = git(gd, None, "diff", "--name-status", ca, cb)
         dateien = out.splitlines() if c == 0 else []
-        zeilen += [tr("## Dateien in Git (%s → %s)") % (ca, cb), ""] + (["- `%s`" % l.replace("\t", "` `") for l in dateien] or [tr("Keine Änderungen.")]) + [""]
+        zeilen += [tr("## Dateien in Git (%s → %s)") % (ca, cb) + ("" if kz == eigen else ", " + projektname(kz)), ""] + (["- `%s`" % l.replace("\t", "` `") for l in dateien] or [tr("Keine Änderungen.")]) + [""]
     pfad = os.path.join(ziel, re.sub(r'[\\/:*?"<>|#^\[\]]', "-", tr("Vergleich %s zu %s") % (A["titel"], B["titel"])) + ".md")
     with open(pfad, "w", encoding="utf-8", newline="") as fh:
         fh.write("---\ntags: [plm-baseline-vergleich]\n---\n\n" + "\n".join(zeilen))

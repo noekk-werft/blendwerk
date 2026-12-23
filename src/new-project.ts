@@ -4,7 +4,7 @@ import * as path from "path";
 import { BomSettings } from "./bom";
 import { tr, KOMMA } from "./i18n";
 import { starte } from "./python";
-import { json, skriptfehler, electron, vaultOrdner } from "./util";
+import { fm, json, skriptfehler, electron, text, vaultOrdner } from "./util";
 
 /** Projektordner aus plm_config.json, damit neue Projekte ohne Plugin-Einstellung gefunden werden. */
 export function projektOrdner(tools: string): string[] {
@@ -21,9 +21,9 @@ interface Befund { dateien: number; mb: number; blend: string[]; unterordner: st
 interface Angelegt { projekt: string; name: string; git_dir?: string; repo?: string; hinweise?: string[]; baugruppe?: { teilenummer: string; benennung: string; notiz: string } }
 
 export class NewProjectModal extends Modal {
-  name = ""; kuerzel = ""; kuerzelEigen = false; ordner = ""; sichern = true; github = false; baugruppe = true;
+  name = ""; kuerzel = ""; kuerzelEigen = false; ordner = ""; sichern = true; github = false; baugruppe = true; bgName = ""; bgEigen = false;
   ohne = new Set<string>(); laeuft = false;
-  private inhalt!: HTMLElement; private knopf!: HTMLButtonElement; private kuerzelFeld!: HTMLInputElement; private beispiel!: Setting;
+  private inhalt!: HTMLElement; private knopf!: HTMLButtonElement; private kuerzelFeld!: HTMLInputElement; private bgFeld!: HTMLInputElement; private beispiel!: Setting;
   constructor(app: App, private s: BomSettings) { super(app); }
 
   ruf<T>(args: string[]): Promise<T & { fehler?: string }> {
@@ -46,7 +46,9 @@ export class NewProjectModal extends Modal {
     new Setting(c).setName("Name").addText((t) => { this.nameFeld = t.inputEl; t.onChange((v) => this.setzeName(v)); });
     this.beispiel = new Setting(c).setName(tr("Kürzel")).addText((t) => { this.kuerzelFeld = t.inputEl; t.inputEl.maxLength = 4; t.onChange((v) => { this.kuerzelEigen = !!v; this.kuerzel = v.toUpperCase(); this.zeigeBeispiel(); }); });
     this.zeigeBeispiel();
-    new Setting(c).setName(tr("Baugruppe anlegen")).setDesc(tr("Eine Baugruppe mit dem Projektnamen, in die Du die Teile hängst")).addToggle((t) => t.setValue(true).onChange((v) => (this.baugruppe = v)));
+    new Setting(c).setName(tr("Baugruppe anlegen")).setDesc(tr("In sie hängst Du die Teile. Den Namen darf es in keinem Projekt schon geben."))
+      .addText((t) => { this.bgFeld = t.inputEl; t.onChange((v) => { this.bgEigen = !!v; this.bgName = v; }); })
+      .addToggle((t) => t.setValue(true).onChange((v) => (this.baugruppe = v)));
     const git = new Setting(c).setName(tr("Bei jedem Speichern in Blender sichern")).setDesc(tr("Hebt alle Stände auf (Git)"));
     const hub = new Setting(c).setName(tr("Sicherung auch zu GitHub übertragen")).setDesc(tr("Freiwillig. Ohne GitHub bleibt alles auf diesem Rechner, mit GitHub liegt zusätzlich eine Kopie in einem privaten Repository."));
     git.addToggle((t) => t.setValue(true).onChange((v) => { this.sichern = v; hub.settingEl.toggle(v); this.ordnerInhalt(); }));
@@ -59,6 +61,7 @@ export class NewProjectModal extends Modal {
   setzeName(v: string) {
     this.name = v;
     if (!this.kuerzelEigen) { this.kuerzel = kuerzelAus(v); this.kuerzelFeld.value = this.kuerzel; }
+    if (!this.bgEigen) { this.bgName = v; this.bgFeld.value = v; }
     this.zeigeBeispiel();
   }
   zeigeBeispiel() { this.beispiel.setDesc(tr("2 bis 4 Buchstaben, stehen vorn in jeder Teilenummer: {0}-DS-0001", this.kuerzel || "XY")); }
@@ -88,9 +91,12 @@ export class NewProjectModal extends Modal {
     if (this.laeuft) return;
     if (!this.ordner || !this.name.trim() || !this.kuerzel.trim()) { new Notice(tr("Bitte Ordner, Name und Kürzel eintragen.")); return; }
     if (!this.befund) { new Notice(tr("Der Ordner wird noch gelesen, bitte einen Moment.")); return; }
+    const bg = this.baugruppe ? this.bgName.trim() || this.name.trim() : "";
+    const alt = bg ? this.app.vault.getMarkdownFiles().find((f) => f.basename.toLowerCase() === bg.toLowerCase() && text(fm(this.app, f).teilenummer)) : undefined;
+    if (alt) { new Notice(tr("Den Namen „{0}“ gibt es schon ({1}). Bitte der Baugruppe einen anderen Namen geben.", alt.basename, text(fm(this.app, alt).teilenummer)), 8000); this.bgFeld.focus(); return; }
     this.laeuft = true; this.knopf.disabled = true; this.knopf.setText(tr("Wird angelegt …"));
     const args = ["--kuerzel", this.kuerzel, "--name", this.name.trim(), "--ordner", this.ordner];
-    if (this.baugruppe) args.push("--baugruppe", this.name.trim());
+    if (bg) args.push("--baugruppe", bg);
     if (this.sichern && !this.befund?.git) { args.push("--sichern"); if (this.github) args.push("--github"); for (const o of this.ohne) args.push("--ohne", o); }
     const r = await this.ruf<Angelegt>(args);
     this.laeuft = false; this.knopf.disabled = false; this.knopf.setText(tr("Projekt anlegen"));

@@ -79,7 +79,7 @@ def aufloesen(name, prefix, ebene, pfad, offen_erbe, eltern=plm_lo.EINS):
 aufloesen(ci["_name"], "", 1, {ci["_name"]}, False)
 
 # Blender-Datei je Teil finden
-ordner = [p.get("ordner") for p in cfg.get("projekte", {}).values() if p.get("ordner")]
+ordner = {kz: p["ordner"] for kz, p in cfg.get("projekte", {}).items() if p.get("ordner")}
 quelle = {}
 for job in cfg.get("jobs", []):
     for it in job["items"]:
@@ -87,14 +87,14 @@ for job in cfg.get("jobs", []):
 cache = {}
 
 
-def suche(datei):
-    if datei not in cache:
+def suche(datei, eigen):
+    """Datei in den Projektordnern. Gibt es den Namen mehrfach, gilt die Datei aus dem Projekt des Teils."""
+    if (datei, eigen) not in cache:
         treffer = []
-        for o in ordner:
-            treffer += glob.glob(os.path.join(o, "**", datei), recursive=True)
-        treffer.sort(key=lambda p: ("archiv" in p.lower(), len(p)))
-        cache[datei] = treffer[0] if treffer else None
-    return cache[datei]
+        for kz, o in ordner.items():
+            treffer += [(kz != eigen, "archiv" in p.lower(), len(p), p) for p in glob.glob(os.path.join(o, "**", glob.escape(datei)), recursive=True)]
+        cache[datei, eigen] = min(treffer)[3] if treffer else None
+    return cache[datei, eigen]
 
 
 auftraege = {}
@@ -106,7 +106,7 @@ for k in knoten:
     else:
         n = notes.get(k["name"], {})
         m = re.match(r"\s*([^,]+?\.blend)", str(n.get("blender") or ""))
-        blend = suche(os.path.basename(m.group(1))) if m else None
+        blend = suche(os.path.basename(m.group(1)), plm_lo.kuerzel(k["nummer"])) if m else None
         it = {"key": k["nummer"]}
     if blend and os.path.exists(blend):
         auftraege.setdefault(blend, {})[k["nummer"]] = it

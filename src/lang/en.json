@@ -254,7 +254,6 @@
 "Das Auswahlfenster geht hier nicht auf. Bitte den Pfad aus dem Explorer einfügen.": "The folder dialog does not open here. Please paste the path from the Explorer.",
 "Kürzel": "Short code",
 "Baugruppe anlegen": "Create assembly",
-"Eine Baugruppe mit dem Projektnamen, in die Du die Teile hängst": "An assembly named after the project, to which you add the parts",
 "Bei jedem Speichern in Blender sichern": "Back up on every save in Blender",
 "Hebt alle Stände auf (Git)": "Keeps every version (Git)",
 "Sicherung auch zu GitHub übertragen": "Also send the backup to GitHub",
@@ -358,5 +357,8 @@
 "„{0}“ in Blender öffnen": "Open “{0}” in Blender",
 "Eigenschaften ändern": "Change properties",
 "Notiz öffnen": "Open note",
-"Notiz der Einbaustelle öffnen": "Open note of the position"
+"Notiz der Einbaustelle öffnen": "Open note of the position",
+"In sie hängst Du die Teile. Den Namen darf es in keinem Projekt schon geben.": "You attach the parts to it. The name must not exist in any project yet.",
+"Den Namen „{0}“ gibt es schon ({1}). Bitte der Baugruppe einen anderen Namen geben.": "The name “{0}” is already taken ({1}). Please give the assembly another name.",
+"; entfallen = ausgebaut, zählt nirgends mehr mit": "; removed = taken out, no longer counted anywhere"
 }

@@ -11,6 +11,7 @@ Ziel: Projekte/PLM/Zeichnungen.
 import base64, datetime, json, math, os, sys
 from plm_sprache import tr, KOMMA, anzeige
 import plm_blatt as pb
+import plm_lo
 
 if len(sys.argv) < 2:
     sys.exit(__doc__)
@@ -141,7 +142,7 @@ svg.append(pb.rechteck(sx, sy, 180, sh, 0.7, "#fff") + feld(0, 25, tr("Maßstab"
 art = tr("Teilezeichnung") if o.get("teil") else tr("Zusammenbauzeichnung")
 heute = datetime.date.today().isoformat()
 doc = pb.dokument("%s %s" % (art, o["name"]), fmt, ["".join(svg)], {
-    "titel": o["name"], "zusatz": pb.cfg.get("projekte", {}).get(str(o.get("nummer", ""))[:2], {}).get("name", ""), "nummer": o.get("nummer", ""),
+    "titel": o["name"], "zusatz": pb.cfg.get("projekte", {}).get(plm_lo.kuerzel(o.get("nummer")), {}).get("name", ""), "nummer": o.get("nummer", ""),
     "revision": o.get("revision", ""), "art": art, "status": anzeige(o.get("status", "")), "datum": heute})
 ziel = os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Zeichnungen")
 os.makedirs(ziel, exist_ok=True)

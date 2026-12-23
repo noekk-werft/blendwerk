@@ -72,8 +72,8 @@ export class PropertiesModal extends Modal {
     this.feld(c, this.lo, "menge", tr("Menge"));
     const einheiten: Record<string, string> = { "Stück": tr("Stück"), mm: "mm", cm: "cm", m: "m", g: "g", ml: "ml" }; einheiten[this.lo.einheit] ??= this.lo.einheit;
     new Setting(c).setName(tr("Einheit")).addDropdown((d) => d.addOptions(einheiten).setValue(this.lo.einheit).onChange((v) => (this.lo.einheit = v)));
-    const status: Record<string, string> = { aktiv: tr("aktiv"), offen: tr("offen") }; status[this.lo.status] ??= tr(this.lo.status);
-    new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt")).addDropdown((d) => d.addOptions(status).setValue(this.lo.status).onChange((v) => (this.lo.status = v)));
+    const status: Record<string, string> = { aktiv: tr("aktiv"), offen: tr("offen"), ...(this.objekt ? {} : { entfallen: tr("entfallen") }) };  // in Blender: dort löschen status[this.lo.status] ??= tr(this.lo.status);
+    new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt") + (this.objekt ? "" : tr("; entfallen = ausgebaut, zählt nirgends mehr mit"))).addDropdown((d) => d.addOptions(status).setValue(this.lo.status).onChange((v) => (this.lo.status = v)));
     this.feld(c, this.lo, "hinweis", tr("Hinweis"));
     const nr = this.teilNotiz ? text(fm(this.app, this.teilNotiz).teilenummer) : "";
     const sammlung = !!this.objekt && (this.config.jobs ?? []).some((j) => j.items.some((i) => i.key === nr && i.collection));

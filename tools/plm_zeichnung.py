@@ -11,6 +11,7 @@ Ziel: Projekte/PLM/Zeichnungen.
 import base64, datetime, json, os, subprocess, sys, tempfile
 from plm_sprache import tr, KOMMA, anzeige
 import plm_blatt as pb
+import plm_lo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if len(sys.argv) < 2:
@@ -152,7 +153,7 @@ for seite, liste in seiten:
 art = tr("Explosionszeichnung") if job.get("explosion") else tr("Zusammenbauzeichnung")
 heute = datetime.date.today().isoformat()
 doc = pb.dokument("%s %s" % (art, ci["_name"]), fmt, ["".join(svg) + tab] + extra, {
-    "titel": ci["_name"], "zusatz": pb.cfg.get("projekte", {}).get(ci.get("teilenummer", "")[:2], {}).get("name", ""), "nummer": ci.get("teilenummer", ""),
+    "titel": ci["_name"], "zusatz": pb.cfg.get("projekte", {}).get(plm_lo.kuerzel(ci.get("teilenummer")), {}).get("name", ""), "nummer": ci.get("teilenummer", ""),
     "revision": ci.get("revision", ""), "art": art, "status": anzeige(ci.get("status", "")), "datum": heute})
 ziel = os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Zeichnungen")
 os.makedirs(ziel, exist_ok=True)

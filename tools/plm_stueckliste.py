@@ -217,6 +217,6 @@ absatz(tr("Summe je Teil"), ["%s %s: %s %s" % (k[0], k[1], fmt(summe[k]) or tr("
 absatz(tr("Offene Zuordnungen (nicht in der Stückliste)"), ["%s %s: %s" % (o["nummer"], o["teil"], o["hinweis"]) for o in offen])
 seiten.append(svg)
 doc = pb.dokument(tr("Stückliste %s") % ci["_name"], "A4", seiten, {
-    "titel": ci["_name"], "zusatz": cfg.get("projekte", {}).get(str(ci.get("teilenummer", ""))[:2], {}).get("name", ""), "nummer": ci.get("teilenummer", ""),
+    "titel": ci["_name"], "zusatz": cfg.get("projekte", {}).get(plm_lo.kuerzel(ci.get("teilenummer")), {}).get("name", ""), "nummer": ci.get("teilenummer", ""),
     "revision": ci.get("revision", ""), "art": tr("Stückliste"), "status": anzeige(ci.get("status", "")), "datum": heute.isoformat()})
 pb.pdf(doc, os.path.join(ziel, basis + ".pdf"), "--html" in sys.argv)

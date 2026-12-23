@@ -99,7 +99,7 @@ If you have several versions of Blender, the extension is enabled only in the on
 
 | Switch | Effect |
 |---|---|
-| **Create assembly** | Creates an assembly with the name of the project |
+| **Create assembly** | Creates an assembly. The dialog suggests the name, which must not exist in any project yet. |
 | **Back up on every save in Blender** | Keeps every version of the Blender files as soon as they contain part numbers. Other files in the folder are backed up only once, when the project is created. |
 | **Also send the backup to GitHub** | In addition, to a private repository. You have to be signed in to GitHub on this computer, otherwise the backup stays on the computer. |
 
@@ -142,6 +142,19 @@ Four identical brackets are one part with four positions. The part number stays 
 - If you delete a copy in Blender, its LO stays with the status **removed** and is no longer counted anywhere.
 - To turn a copy into a different part, click **Make it a part of its own** in the tab **Blendwerk** and then assign a new part number.
 - For parts without a Blender file you enter the location by hand when you use **Add part**. This is optional. For 15 screws without a fixed place, one LO with the quantity 15 is enough.
+
+## Installing an assembly from another project
+
+Every thing can be its own project, with its own folder, prefix and backup. A higher-level project puts the finished assemblies together, for example a desk that contains the lamp and the drawer.
+
+1. In the structure tree, select the higher-level assembly and click **Add part**. The list shows the parts and assemblies of all projects.
+2. Choose the other project's assembly and enter where its origin sits under **Enter the installed position by hand**. You can change the location later with a right-click, **Change properties**.
+
+- Parts list, 3D view and drawings resolve the assembly down to the last part. A change to it shows up wherever it is installed.
+- **Freeze baseline** also records the backup of the installed projects.
+- The origin of the Blender file is the reference. The bottom centre is usually the easiest choice.
+- Names are unique across all projects, so use “Lamp foot” rather than “Foot”.
+- If you take something out, set its location to **removed** with a right-click.
 
 ## Saving in Blender
 
