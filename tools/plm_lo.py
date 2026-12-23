@@ -2,7 +2,8 @@
 
 Felder der LO-Notiz: lo_nummer (KI-LO-0001), lage_x/y/z in mm und dreh_x/y/z in Grad (wie im Blender-Reiter Element,
 Drehung XYZ), objekt = Name in Blender. Ohne Lage sitzt das Teil dort, wo sein Modell in Blender steht.
-LOs mit status "entfallen" zählen nirgends mehr mit: Der Abgleich setzt ihn, wenn die Kopie in Blender gelöscht wurde.
+LOs mit status "entfallen" zählen nirgends mehr mit. Der Abgleich setzt ihn, wenn die Kopie in Blender gelöscht wurde, und merkt sich
+den alten Stand in status_vorher. Ohne status_vorher ist die Einbaustelle mit Absicht entfernt: Das Objekt darf in Blender bleiben.
 """
 import datetime, json, math, os, re
 from plm_sprache import tr, KOMMA
@@ -206,6 +207,9 @@ def abgleichen(los, ds, stellen, praefix):
     gesperrt = {s["objekt"] for s in stellen if s["fehler"]}
     stellen = [s for s in stellen if not s["fehler"]]
     eigene = [l for l in los if link(l.get("ds")) == ds and (l.get("einheit") or "Stück") == "Stück" and (not entfallen(l) or l.get("status_vorher"))]
+    weg = {str(l["objekt"]) for l in los if link(l.get("ds")) == ds and l.get("objekt") and entfallen(l) and not l.get("status_vorher")}
+    if not eigene:
+        stellen = [s for s in stellen if s["objekt"] not in weg]
     if not stellen or not eigene:
         if len(stellen) > 1:
             bericht.append(tr("[[%s]] steht %d-mal in Blender, hängt aber in keiner Baugruppe. Bitte einmal über „Teil hinzufügen“ einhängen, die übrigen folgen beim nächsten Speichern.") % (ds, len(stellen)))
@@ -222,6 +226,8 @@ def abgleichen(los, ds, stellen, praefix):
     paare_nach(lambda l, s: l.get("objekt") == s["objekt"])
     paare_nach(gleich)  # in Blender umbenannt oder in Obsidian von Hand angelegt
     paare_nach(lambda l, s: not l.get("objekt") and not hat_lage(l) and not entfallen(l))
+    entfernt = [s for s in frei_s if s["objekt"] in weg]  # mit Absicht entfernt, kein neues LO anlegen
+    frei_s = [s for s in frei_s if s["objekt"] not in weg]
     for l, s in paare:
         w = dict({"objekt": s["objekt"]}, **s["lage"])
         if entfallen(l):  # Kopie ist wieder da
@@ -236,10 +242,10 @@ def abgleichen(los, ds, stellen, praefix):
     viele = next((l for l in aktive if (zahl(l.get("menge")) or 1) > 1), None)
     if frei_s and viele:
         m = zahl(viele["menge"])
-        if m == len(stellen):  # Menge 4 und vier Kopien: aufteilen
+        if m == len(stellen) - len(entfernt):  # Menge 4 und vier Kopien: aufteilen
             setze(viele, {"menge": 1})
         else:
-            bericht.append(tr("[[%s]]: Menge %g im LO, aber %d Einbaustellen in Blender. Nichts geändert, bitte die Menge anpassen.") % (ds, m, len(stellen)))
+            bericht.append(tr("[[%s]]: Menge %g im LO, aber %d Einbaustellen in Blender. Nichts geändert, bitte die Menge anpassen.") % (ds, m, len(stellen) - len(entfernt)))
             frei_s = []
     if frei_s:
         cis = {link(l.get("ci")) for l in eigene}

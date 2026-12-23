@@ -168,7 +168,7 @@ Jedes Ding kann ein eigenes Projekt sein, mit eigenem Ordner, eigenem Kürzel un
 - **Stand einfrieren** hält auch die Sicherung der eingebauten Projekte fest.
 - Der Nullpunkt der Blender-Datei ist der Bezug. Am einfachsten liegt er unten in der Mitte.
 - Benennungen gibt es über alle Projekte nur einmal, also besser „Lampe Fuß“ als „Fuß“.
-- Baust Du etwas aus, setze die Einbaustelle per Rechtsklick auf **entfallen**.
+- Baust Du etwas aus, nimm im Strukturbaum den Rechtsklick **Aus … entfernen**. Das Teil selbst bleibt erhalten.
 
 ## Speichern in Blender
 
@@ -235,6 +235,12 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 
 Kommt ein Teil mehrfach vor, erst **Einbaustellen** aufklappen und dann die einzelne Zeile rechts anklicken.
 
+### Teile auswählen und entfernen
+
+Ein Klick wählt ein Teil aus, ein Doppelklick öffnet seine Notiz. Mit `Strg` kommen weitere Teile dazu, mit `Umschalt` alle dazwischen. Ist die 3D-Ansicht derselben Baugruppe offen, sind die Teile dort ebenfalls markiert, und umgekehrt.
+
+Zum Ausbauen rechts anklicken und **Aus … entfernen** wählen oder die Taste `Entf` drücken. Blendwerk fragt vorher nach. Teil, Notiz und Blender-Datei bleiben dabei erhalten, und der nächste Abgleich holt das Teil nicht zurück. Wieder einbauen geht über **Teil hinzufügen**.
+
 ### Lage in Obsidian ändern
 
 1. **Eigenschaften ändern**, Ort oder Drehung eintragen, **Speichern**. Im Baum steht jetzt **neue Lage**.
@@ -252,7 +258,9 @@ Klick auf einen Namen oder ins Bild wählt ein Teil aus, Doppelklick auf den Nam
 
 | Knopf | Wirkung |
 |---|---|
-| **Alles zeigen**, **Nur Auswahl** | Teile ein- und ausblenden |
+| Haken **Alle Teile** über der Liste | Alle Teile ein- oder ausblenden |
+| **Alles zuklappen**, **Alles aufklappen** | Baugruppen in der Liste zu- oder aufklappen |
+| **Nur Auswahl** | Nur die markierten Teile zeigen |
 | **Blick**, **Einpassen** | Blickrichtung (Iso, Vorne, Oben und so weiter) und Bildausschnitt |
 | **Explosion** | Teile auseinanderziehen: automatisch in die Richtung, in die sich jedes Teil herausziehen lässt, nach oben oder radial |
 | **Maß setzen** | Eigene Maße für die Zeichnung, siehe [[#Maße setzen]] |
@@ -330,7 +338,7 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 | Teil fehlt nur in der 3D-Ansicht | Kein Modell mit dieser Teilenummer in Blender, oder ausgeblendet weil offen |
 | 3D-Ansicht zeigt alten Stand | **Neu erzeugen** anklicken |
 | 3D-Ansicht bleibt leer | Die Teile haben kein Modell. Die Teilenummer in Blender am Objekt vergeben, speichern und **Neu erzeugen** anklicken |
-| Teil aus Versehen doppelt angelegt | Das überzählige im Strukturbaum mit der rechten Maustaste anklicken, **Eigenschaften ändern**, Status **entfallen**. Es zählt dann nirgends mehr mit |
+| Teil aus Versehen doppelt angelegt | Das überzählige im Strukturbaum mit der rechten Maustaste anklicken und **Aus … entfernen** wählen. Es zählt dann nirgends mehr mit |
 | Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |
 | Eigenes Maß fehlt auf der Zeichnung | Teil hat sich geändert, Maß ist in keiner Ansicht unverkürzt, oder der Schalter **Eigene Maße** ist aus |
 | PDF wird nicht erzeugt | Die Datei ist noch in einem anderen Programm offen |

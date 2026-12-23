@@ -171,7 +171,7 @@ Every thing can be its own project, with its own folder, prefix and backup. A hi
 - **Freeze baseline** also records the backup of the installed projects.
 - The origin of the Blender file is the reference. The bottom centre is usually the easiest choice.
 - Names are unique across all projects, so use “Lamp foot” rather than “Foot”.
-- If you take something out, set its location to **removed** with a right-click.
+- To take something out, right-click it in the structure tree and choose **Remove from …**. The part itself stays.
 
 ## Saving in Blender
 
@@ -238,6 +238,12 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 
 If a part is used several times, expand **positions** first, then right-click the single line.
 
+### Select and remove parts
+
+A click selects a part, a double-click opens its note. Hold `Ctrl` to add more parts, or `Shift` for everything in between. If the 3D view of the same assembly is open, the parts are marked there as well, and the other way round.
+
+To take parts out, right-click and choose **Remove from …**, or press `Del`. Blendwerk asks first. The part, its note and the Blender file stay, and the next sync does not bring the part back. Use **Add part** to put it back.
+
 ### Changing a location in Obsidian
 
 1. **Change properties**, enter location or rotation, **Save**. The tree now shows **new location**.
@@ -255,7 +261,9 @@ Click a name or the model to select a part, double-click the name to open its no
 
 | Button | Effect |
 |---|---|
-| **Show all**, **Selection only** | Show and hide parts |
+| Checkbox **All parts** above the list | Show or hide all parts |
+| **Collapse all**, **Expand all** | Collapse or expand the assemblies in the list |
+| **Selection only** | Show only the selected parts |
 | **View**, **Fit** | Direction (iso, front, top and so on) and framing |
 | **Explode** | Pull the parts apart: automatically in the direction each part comes out, upwards or radially |
 | **Add dimension** | Your own dimensions for the drawing, see [[#Adding dimensions]] |
@@ -333,7 +341,7 @@ Open it with the cube icon in the ribbon on the left, then choose file A and B. 
 | A part is missing only in the 3D view | No model with this part number in Blender, or hidden because undecided |
 | The 3D view shows an old state | Click **Regenerate** |
 | The 3D view stays empty | The parts have no model. Assign the part number to the object in Blender, save and click **Regenerate** |
-| A part was created twice by mistake | Right-click the extra one in the structure tree, **Change properties**, status **removed**. It no longer counts anywhere |
+| A part was created twice by mistake | Right-click the extra one in the structure tree and choose **Remove from …**. It no longer counts anywhere |
 | A copy from Blender is missing | The first one is not part of the assembly yet, or you did not click **Regenerate** after saving |
 | Your own dimension is missing on the drawing | The part has changed, no view shows the dimension at full length, or the switch **Own dimensions** is off |
 | The PDF is not created | The file is still open in another program |

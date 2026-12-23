@@ -1,6 +1,5 @@
 {
 "Baugruppe 3D": "Assembly 3D",
-"Alles zeigen": "Show all",
 "Nur Auswahl": "Selection only",
 "Alle anderen Teile ausblenden": "Hide all other parts",
 "Einpassen": "Fit",
@@ -349,7 +348,6 @@
 "In sie hängst Du die Teile. Den Namen darf es in keinem Projekt schon geben.": "You attach the parts to it. The name must not exist in any project yet.",
 "Den Namen „{0}“ gibt es schon ({1}). Bitte der Baugruppe einen anderen Namen geben.": "The name “{0}” is already taken ({1}). Please give the assembly another name.",
 "; entfallen = ausgebaut, zählt nirgends mehr mit": "; removed = taken out, no longer counted anywhere",
-"{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick auf den Namen öffnet die Notiz, Strg-Klick in neuem Tab. Rechtsklick: in Blender öffnen, Projektordner, Eigenschaften.": "{0} {1} · Quantities are multiplied by the quantity of the parent · Click a name to open the note, Ctrl-click for a new tab. Right-click: open in Blender, project folder, properties.",
 "Der Ordner ist nicht erreichbar: {0}": "The folder is not reachable: {0}",
 "„{0}“ besteht aus mehreren Blender-Dateien. Welche öffnen?": "“{0}” consists of several Blender files. Which one to open?",
 " und {0} weitere": " and {0} more",
@@ -426,5 +424,19 @@
 "Blickrichtung wählen. Das geht auch mit dem Achsenkreuz unten rechts.": "Choose the direction of view. The axes at the bottom right do the same.",
 "Marken setzen beenden": "Stop adding markers",
 "Kollision prüfen, Marken, Ansicht speichern": "Check clashes, markers, save view",
-"Abstände zeigen bis (mm)": "Show clearances up to (mm)"
+"Abstände zeigen bis (mm)": "Show clearances up to (mm)",
+"Alle Teile": "All parts",
+"Alle Teile ein- oder ausblenden": "Show or hide all parts",
+"Alles aufklappen": "Expand all",
+"Alles zuklappen": "Collapse all",
+"{0} Einbaustellen entfernen": "Remove {0} positions",
+"Aus {0} entfernen": "Remove from {0}",
+"„{0}“ aus {1} entfernen?": "Remove “{0}” from {1}?",
+"{0} Einbaustellen entfernen?": "Remove {0} positions?",
+"{0} aus {1}": "{0} from {1}",
+"{0} ({1} Einbaustellen)": "{0} ({1} positions)",
+"„{0}“ ist aus {1} entfernt.": "“{0}” has been removed from {1}.",
+"{0} Einbaustellen entfernt.": "{0} positions removed.",
+"Die Teile, ihre Notizen und die Blender-Dateien bleiben. Wieder einbauen geht über „Teil hinzufügen“.": "The parts, their notes and the Blender files stay. Use “Add part” to put them back.",
+"{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, entfernen.": "{0} {1} · Quantities are multiplied by the quantity of the parent · Click selects, with Ctrl or Shift several. Double-click opens the note. Right-click: open in Blender, properties, remove."
 }

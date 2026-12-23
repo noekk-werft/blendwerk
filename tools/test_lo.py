@@ -108,6 +108,12 @@ ok("Vergleich nennt die Lage", "Lage: 5 / 45 / 5 → 7 / 45 / 5" in open(glob.gl
 blender('k = O["Winkel"].copy(); bpy.context.collection.objects.link(k); k.name = "Winkel.002"; k.location = (95, 55, 5); k.rotation_euler = (0, 0, math.pi)')
 sync(); ok("wieder da: dasselbe LO lebt auf", len(los("Winkel")) == 4 and len(da("Winkel")) == 4, los("Winkel"))
 
+# In Obsidian mit Absicht entfernt, das Objekt bleibt in Blender
+x = next(y for y in da("Winkel") if y["objekt"] == "Winkel.002"); plm_lo.loesche(x, ("status_vorher",)); plm_lo.setze(x, {"status": "entfallen"})
+sync(); sync(); ok("entfernte Einbaustelle bleibt entfernt, kein neues LO", len(los("Winkel")) == 4 and len(da("Winkel")) == 3 and stueck()["Winkel"] == "3", los("Winkel"))
+n = plm_lo.anlegen(plm_lo.alle_los(ROOT), os.path.join(D, "neu"), "Kiste", "Winkel", "v1", "XX"); shutil.move(n["_pfad"], os.path.join(ROOT, "Verknüpfungen", "LO Kiste - Winkel 9.md"))
+sync(); ok("wieder hinzugefügt: das neue LO bekommt das freie Objekt", len(los("Winkel")) == 5 and sorted(y["objekt"] for y in da("Winkel")) == ["Winkel", "Winkel.002", "Winkel.003", "Winkel_rechts"], los("Winkel"))
+
 plm_lo.setze(da("Platte")[0], {"menge": 3})
 blender('p = O["Platte"]\nfor i in (1, 2):\n    k = p.copy(); bpy.context.collection.objects.link(k); k.location.z = 30 * i')
 sync(); ok("Menge 3 und drei Kopien: aufgeteilt, Summe bleibt", len(da("Platte")) == 3 and stueck()["Platte"] == "3", los("Platte"))

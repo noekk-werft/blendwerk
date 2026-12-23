@@ -16,6 +16,11 @@
 .plm-nav-measure { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 10px; border-radius: 6px; background: rgba(20, 22, 27, 0.85); color: #ffd400; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: pre; }
 .plm-tree { display: flex; flex-direction: column; height: 100%; }
 .plm-tree-body { flex: 1; overflow: auto; padding: 6px 8px; font-size: var(--font-ui-small); }
+.plm-tree-body:focus { outline: none; }
+.plm-tree-wahl { cursor: default; user-select: none; }
+.plm-tree-wahl:hover { background: var(--background-modifier-hover); }
+.plm-tree-wahl.is-selected { background: var(--background-modifier-active-hover); box-shadow: inset 3px 0 0 var(--interactive-accent); }
+.plm-weg-liste { max-height: 40vh; overflow: auto; }
 .plm-tree-list { list-style: none; margin: 0; padding-left: 16px; }
 .plm-tree-body > .plm-tree-list { padding-left: 0; }
 .plm-tree-row { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; border-bottom: 1px solid var(--background-modifier-border); }
@@ -44,6 +49,9 @@
 .plm-assy-row.is-selected { background: var(--background-modifier-hover); font-weight: 600; }
 .plm-assy-row.is-offen { opacity: 0.6; font-style: italic; }
 .plm-assy-row.is-ohne .plm-tree-name { color: var(--text-faint); }
+.plm-assy-kopf { position: sticky; top: 0; z-index: 1; justify-content: space-between; background: var(--background-primary); }
+.plm-assy-kopf label { display: flex; gap: 6px; align-items: center; }
+.plm-assy-klapp { width: 10px; flex: none; cursor: pointer; color: var(--text-accent); }
 .plm-assy-farbe { width: 10px; height: 10px; border-radius: 2px; flex: none; border: 1px solid var(--background-modifier-border); }
 .plm-assy-info { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-left: auto; }
 /* PLM-15 Raumanalyse */

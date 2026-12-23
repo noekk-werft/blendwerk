@@ -16,6 +16,7 @@ import { masstext } from "./snap";
 import { tr, KOMMA } from "./i18n";
 import { netze, freigeben } from "./meshes";
 import { loNotizen } from "./lo";
+import { beiAuswahl, glied, melde } from "./selection";
 import { fm, linkName, text, skriptfehler } from "./util";
 
 /** PLM-07: Baugruppe in 3D (DMU-Navigator-Stil). Liest Projekte/PLM/Export/<Nummer>/baugruppe.json + GLB je Teil,
@@ -34,7 +35,7 @@ export class AssemblyView extends ItemView {
   liste!: HTMLElement; bild!: HTMLElement; info!: HTMLElement; hinweis!: HTMLElement;
   renderer!: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, 0.0001, 1000);
   controls!: OrbitControls; teile = new Map<string, THREE.Object3D>(); zeilen = new Map<string, HTMLElement>();
-  sichtbar = new Map<string, boolean>(); auswahl: string | null = null; frame = 0; ro?: ResizeObserver;
+  sichtbar = new Map<string, boolean>(); auswahl: string | null = null; /** alles Gewählte, aus dem Strukturbaum können es mehrere sein */ gewaehlt = new Set<string>(); wege = new Map<string, string>(); zu = new Set<string>(); alleBox?: HTMLInputElement; klappBtn?: HTMLElement; frame = 0; ro?: ResizeObserver;
   kompass = new Kompass(); raster: THREE.GridHelper | null = null;
   koll!: HTMLElement; bisMm = 2; marke: THREE.Object3D | null = null;
   marken = new Marken(0.001); markieren = false; markBtn!: HTMLButtonElement;
@@ -49,7 +50,6 @@ export class AssemblyView extends ItemView {
   async onOpen() {
     const root = this.contentEl; root.empty(); root.addClass("plm-assy");
     const bar = root.createDiv("plm-nav-bar");
-    bar.createEl("button", { text: tr("Alles zeigen") }).onclick = () => this.alle(true);
     bar.createEl("button", { text: tr("Nur Auswahl"), attr: { title: tr("Alle anderen Teile ausblenden") } }).onclick = () => this.isolieren();
     bar.createEl("button", { text: tr("Blick") + " ▾", attr: { title: tr("Blickrichtung wählen. Das geht auch mit dem Achsenkreuz unten rechts.") } }).onclick = (e) => {
       const menu = new Menu().setUseNativeMenu(false);
@@ -73,6 +73,7 @@ export class AssemblyView extends ItemView {
     bar.createEl("button", { text: tr("Mehr") + " ▾", attr: { title: tr("Kollision prüfen, Marken, Ansicht speichern") } }).onclick = (e) => this.mehr(e);
     this.info = bar.createSpan({ cls: "plm-assy-info" });
     this.hinweis = root.createDiv("plm-assy-hinweis"); this.hinweis.hide();
+    this.register(beiAuswahl((ci, wege, von) => { if (von !== "3d" && ci === this.ci?.path) this.markiere([...this.wege].filter(([, w]) => wege.includes(w)).map(([pos]) => pos)); }));
     const spaeter = debounce(() => this.pruefeStand(), 600);
     this.registerEvent(this.app.metadataCache.on("changed", spaeter)); this.registerEvent(this.app.metadataCache.on("resolved", spaeter));
     const body = root.createDiv("plm-assy-body");
@@ -259,7 +260,7 @@ export class AssemblyView extends ItemView {
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
     for (const o of this.teile.values()) this.scene.remove(o);
     if (this.masse.an) void this.massModus(false);
-    this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null;
+    this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null; this.gewaehlt.clear(); this.zu.clear();
     const loader = new GLTFLoader();
     const farben = new Map<string, number>(), modelle = new Map<string, THREE.Group>();
     for (const k of this.daten!.knoten) {
@@ -287,13 +288,22 @@ export class AssemblyView extends ItemView {
   }
 
   liste_bauen() {
-    this.liste.empty(); this.zeilen.clear();
-    for (const k of this.daten!.knoten) {
+    this.liste.empty(); this.zeilen.clear(); this.wege.clear();
+    const knoten = this.daten!.knoten, eltern = new Set(knoten.map((k) => k.pos.split(".").slice(0, -1).join(".")));
+    // Kopfzeile bleibt beim Blättern stehen: Haken für alles, daneben auf- und zuklappen
+    const kopf = this.liste.createDiv("plm-assy-row plm-assy-kopf"), alle = kopf.createEl("label", { attr: { title: tr("Alle Teile ein- oder ausblenden") } });
+    this.alleBox = alle.createEl("input", { type: "checkbox" }); this.alleBox.onchange = () => this.alle(this.alleBox!.checked); alle.createSpan({ text: tr("Alle Teile") });
+    this.klappBtn = kopf.createEl("a"); this.klappBtn.toggle(eltern.size > 1);
+    this.klappBtn.onclick = () => { if (this.zu.size) this.zu.clear(); else for (const p of eltern) if (p) this.zu.add(p); this.klappen(); };
+    for (const k of knoten) {
+      const vater = this.wege.get(k.pos.split(".").slice(0, -1).join("."));
+      this.wege.set(k.pos, (vater ? vater + "/" : "") + glied(k.lo ?? "", k.name));
       const row = this.liste.createDiv("plm-assy-row"); row.style.paddingLeft = `${(k.ebene - 1) * 14 + 4}px`;
       const cb = row.createEl("input", { type: "checkbox" }); cb.checked = this.sichtbar.get(k.pos)!;
       cb.onchange = () => { for (const kk of this.daten!.knoten) if (kk.pos === k.pos || kk.pos.startsWith(k.pos + ".")) this.sichtbar.set(kk.pos, cb.checked); this.anwenden(); };
       const g = this.teile.get(k.pos);
-      const punkt = row.createSpan({ cls: "plm-assy-farbe" }); if (g) punkt.style.background = "#" + (g.userData.farbe as number).toString(16).padStart(6, "0");
+      if (eltern.has(k.pos)) row.createSpan({ cls: "plm-assy-klapp" }).onclick = () => { if (!this.zu.delete(k.pos)) this.zu.add(k.pos); this.klappen(); };
+      else { const punkt = row.createSpan({ cls: "plm-assy-farbe" }); if (g) punkt.style.background = "#" + (g.userData.farbe as number).toString(16).padStart(6, "0"); }
       row.createSpan({ cls: "plm-tree-num", text: k.nummer });
       const n = row.createEl("a", { cls: "plm-tree-name", text: this.name(k.pos) + (k.baugruppe ? tr(" (Baugruppe)") : "") });
       const mz = parseFloat(text(k.menge).replace(",", "."));
@@ -305,6 +315,15 @@ export class AssemblyView extends ItemView {
       this.zeilen.set(k.pos, row);
     }
     this.liste.createDiv({ cls: "plm-tree-foot", text: tr("Klick wählt aus, Doppelklick öffnet die Notiz. Klick ins Bild wählt das Teil dort. Achsenkreuz unten rechts: Klick auf eine Achse zeigt die Ansicht von dort (Z oben, -Y vorne). Raster 10 mm.") });
+    this.klappen();
+  }
+
+  klappen() {
+    for (const [pos, row] of this.zeilen) {
+      row.toggle(![...this.zu].some((z) => pos.startsWith(z + ".")));
+      row.querySelector(".plm-assy-klapp")?.setText(this.zu.has(pos) ? "▸" : "▾");
+    }
+    this.klappBtn?.setText(this.zu.size ? tr("Alles aufklappen") : tr("Alles zuklappen"));
   }
 
   explodieren() {
@@ -315,16 +334,26 @@ export class AssemblyView extends ItemView {
   anwenden() {
     for (const [pos, g] of this.teile) g.visible = this.sichtbar.get(pos) ?? true;
     for (const [pos, row] of this.zeilen) (row.querySelector("input") as HTMLInputElement).checked = this.sichtbar.get(pos) ?? true;
+    const an = [...this.sichtbar.values()].filter(Boolean).length;
+    if (this.alleBox) { this.alleBox.checked = an > 0 && an === this.sichtbar.size; this.alleBox.indeterminate = an > 0 && an < this.sichtbar.size; }
     if (this.explosion) this.explodieren();
     if (this.masse.an) void this.masse.laden(this.massTeile().map((t) => t.nummer)).then(() => this.massZeigen());
   }
 
   waehle(pos: string | null) {
-    this.auswahl = pos; this.undurchsichtig();
-    for (const [p, g] of this.teile) netze(g, (o) => { o.material.emissive.setHex(p === pos ? 0x664400 : 0x000000); });
-    for (const [p, row] of this.zeilen) row.toggleClass("is-selected", p === pos);
-    if (pos) this.zeilen.get(pos)?.scrollIntoView({ block: "nearest" });
+    this.markiere(pos ? [pos] : []);
+    if (this.ci) melde(this.ci.path, pos ? [this.wege.get(pos)!] : [], "3d");
   }
+
+  /** Gewählte Teile hervorheben, bei einer Baugruppe alles darin */
+  markiere(pos: string[]) {
+    this.gewaehlt = new Set(pos); this.auswahl = pos[0] ?? null; this.undurchsichtig();
+    for (const [p, g] of this.teile) { const an = this.inAuswahl(p); netze(g, (o) => { o.material.emissive.setHex(an ? 0x664400 : 0x000000); }); }
+    for (const [p, row] of this.zeilen) row.toggleClass("is-selected", this.gewaehlt.has(p));
+    if (pos.some((p) => [...this.zu].some((z) => p.startsWith(z + ".")))) { for (const z of [...this.zu]) if (pos.some((p) => p.startsWith(z + "."))) this.zu.delete(z); this.klappen(); }
+    if (pos.length) this.zeilen.get(pos[0])?.scrollIntoView({ block: "nearest" });
+  }
+  inAuswahl(pos: string) { return [...this.gewaehlt].some((a) => pos === a || pos.startsWith(a + ".")); }
 
   pick(e: PointerEvent) {
     const r = this.renderer.domElement.getBoundingClientRect();
@@ -386,7 +415,7 @@ export class AssemblyView extends ItemView {
   alle(an: boolean) { for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, an); this.anwenden(); }
   isolieren() {
     if (!this.auswahl) { new Notice(tr("Erst ein Teil auswählen.")); return; }
-    for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, k.pos === this.auswahl || k.pos.startsWith(this.auswahl + ".") || this.auswahl.startsWith(k.pos + "."));
+    for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, this.inAuswahl(k.pos) || [...this.gewaehlt].some((a) => a.startsWith(k.pos + ".")));
     this.anwenden(); this.einpassen();
   }
 

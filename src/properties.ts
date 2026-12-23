@@ -86,8 +86,8 @@ export class PropertiesModal extends Modal {
     this.feld(c, this.lo, "menge", tr("Menge"));
     const einheiten: Record<string, string> = { "Stück": tr("Stück"), mm: "mm", cm: "cm", m: "m", g: "g", ml: "ml" }; einheiten[this.lo.einheit] ??= this.lo.einheit;
     new Setting(c).setName(tr("Einheit")).addDropdown((d) => d.addOptions(einheiten).setValue(this.lo.einheit).onChange((v) => (this.lo.einheit = v)));
-    const status: Record<string, string> = { aktiv: tr("aktiv"), offen: tr("offen"), ...(this.objekt ? {} : { entfallen: tr("entfallen") }) };  // in Blender: dort löschen status[this.lo.status] ??= tr(this.lo.status);
-    new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt") + (this.objekt ? "" : tr("; entfallen = ausgebaut, zählt nirgends mehr mit"))).addDropdown((d) => d.addOptions(status).setValue(this.lo.status).onChange((v) => (this.lo.status = v)));
+    const status: Record<string, string> = { aktiv: tr("aktiv"), offen: tr("offen"), entfallen: tr("entfallen") }; status[this.lo.status] ??= this.lo.status;
+    new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt") + tr("; entfallen = ausgebaut, zählt nirgends mehr mit")).addDropdown((d) => d.addOptions(status).setValue(this.lo.status).onChange((v) => (this.lo.status = v)));
     this.feld(c, this.lo, "hinweis", tr("Hinweis"));
     const nr = this.teilNotiz ? text(fm(this.app, this.teilNotiz).teilenummer) : "";
     const sammlung = !!this.objekt && (this.config.jobs ?? []).some((j) => j.items.some((i) => i.key === nr && i.collection));
@@ -130,6 +130,7 @@ export class PropertiesModal extends Modal {
     let wartet = false;
     if (this.loNotiz && (lo.length || lageNeu)) await this.app.fileManager.processFrontMatter(this.loNotiz, (m: Record<string, unknown>) => {
       for (const k of lo) m[k] = k === "menge" ? menge : this.lo[k].trim();
+      if (lo.includes("status")) delete m.status_vorher;  // von Hand gesetzt, der Abgleich soll es nicht zurückdrehen
       if (!lageNeu) return;
       const werte = felder.map((k) => zahl(this.lage[k].trim()) ?? 0);
       if (!this.objekt) { felder.forEach((k, i) => { if (mitLage) m[k] = werte[i]; else delete m[k]; }); return; }
