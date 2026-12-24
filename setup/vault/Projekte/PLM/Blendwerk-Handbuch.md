@@ -316,12 +316,15 @@ Ist der Baum zu, holt ihn **Mehr**, **Strukturbaum zeigen** zurück. Das Achsenk
 | **Maß setzen** | Eigene Maße für die Zeichnung, siehe [[#Maße setzen]] |
 | **Zeichnung (DIN)** | Zeichnung als PDF |
 | **Neu erzeugen** | Modelle neu aus Blender holen |
+| **Mehr**, **Echte Farben** | Die Materialien aus Blender statt einer Farbe je Teil. Ein Klick geht dann durch Glas hindurch auf das Teil dahinter |
 | **Mehr**, **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile |
 | **Mehr**, **Marke setzen** | Textmarke an einer Stelle im Modell |
 | **Mehr**, **Ansicht speichern** | Bild samt Marken in eine Notiz übernehmen |
 
 > [!important] Nach Änderungen in Blender
 > Die 3D-Ansicht zeigt den zuletzt erzeugten Stand. Passt er nicht mehr zu den Notizen oder den Blender-Dateien, steht oben ein Hinweis. Dann erst **Neu erzeugen** anklicken, danach prüfen oder zeichnen.
+
+**Echte Farben** zeigt Farben, Bilder, Farbattribute und Durchsichtigkeit. Von gerechneten Mustern wie Rauschen bleibt die mittlere Farbe, Teile ohne Material behalten ihre Teilefarbe. Die Farbpunkte im Strukturbaum fallen so lange weg. Blendwerk merkt sich die Wahl.
 
 ## Maße setzen
 
