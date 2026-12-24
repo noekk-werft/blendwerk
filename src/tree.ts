@@ -7,7 +7,8 @@ import { beiAuswahl, beiSicht, glied, liegtIn, melde, sicht3d, Teil3d } from "./
 import { Ausbau, RemoveModal } from "./remove";
 import { PartPicker } from "./part-picker";
 import { ASSY_VIEW, assemblyView } from "./assembly";
-import { FolderModal, GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
+import { ArchiveModal } from "./archive";
+import { archivAnzeige, archivierte, FolderModal, GithubModal, nurLokal, ordnerOeffnen, projekte, projektTitel, projektVon, versteckt } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
 import { fm, linkName, tags, text } from "./util";
 
@@ -124,14 +125,15 @@ export class TreeView extends ItemView {
   render() {
     if (!this.body) return;
     this.load();
-    const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci") && !/(^|\/)templates\//.test(f.path)).sort((a, b) => a.basename.localeCompare(b.basename));
+    const archiv = archivierte(this.s?.tools), kz = (f: TFile) => text(this.fm(f).teilenummer).split("-")[0];
+    const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci") && !/(^|\/)templates\//.test(f.path) && (archivAnzeige.an || f === this.ci || !archiv.has(kz(f)))).sort((a, b) => a.basename.localeCompare(b.basename));
     this.sel.empty();
-    for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${text(this.fm(f).teilenummer) || "–"})` });
+    for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${text(this.fm(f).teilenummer) || "–"})` + (archiv.has(kz(f)) ? " · " + tr("archiviert") : "") });
     if (!this.ci && cis.length) this.ci = cis[0];
     if (this.ci) this.sel.value = this.ci.path;
     const oben = this.body.scrollTop; this.body.empty(); this.kopf.empty(); this.alleBox = undefined; this.zeilen = [];
     if (this.gezeigt !== (this.ci?.path ?? "")) { this.gezeigt = this.ci?.path ?? ""; this.auswahl.clear(); this.klapp.clear(); this.alles = null; this.anker = ""; }
-    if (!this.ci) { this.body.setText(tr("Keine Baugruppe (Tag plm-ci) gefunden.")); return; }
+    if (!this.ci) { this.body.setText(archiv.size ? tr("Alle Baugruppen gehören zu archivierten Projekten. Unter „Mehr“ lassen sie sich zeigen und zurückholen.") : tr("Keine Baugruppe (Tag plm-ci) gefunden.")); return; }
     const m = this.fm(this.ci);
     const tree = this.build(this.ci, this.ci.basename, 1, "Stück", new Set());
     this.kopfzeile(this.ci, tree);
@@ -140,6 +142,12 @@ export class TreeView extends ItemView {
     this.loseTeile(this.ci);
     this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, ausblenden, kopieren, entfernen.", m.teilenummer ?? "", m.revision ?? "") });
     this.markiere(); this.hakenStand(); this.body.scrollTop = oben;
+  }
+
+  /** PLM-42: Ein Projekt kam ins Archiv oder zurück, oder der Schalter wurde umgelegt */
+  archivGeaendert() {
+    if (this.ci && versteckt(this.s?.tools).has(text(this.fm(this.ci).teilenummer).split("-")[0])) this.ci = null;
+    this.render();
   }
 
   /** PLM-53: Was die 3D-Ansicht zeigt, wenn es dieselbe Baugruppe ist. Sonst hätten die Haken nichts zu schalten. */
@@ -320,6 +328,9 @@ export class TreeView extends ItemView {
     punkt(tr("Stände vergleichen"), "git-compare", () => { if (this.ci) this.onCompare?.(this.ci); });
     menu.addSeparator();
     punkt(tr("Projektordner") + " …", "folder-open", () => window.setTimeout(() => this.ordnerMenue(e), 50));  // erst muss dieses Menü zu sein
+    const neu = () => { for (const l of this.app.workspace.getLeavesOfType(TREE_VIEW)) if (l.view instanceof TreeView) l.view.archivGeaendert(); }, s = this.s;
+    if (s) punkt(tr("Projekte archivieren") + " …", "archive", () => new ArchiveModal(this.app, s, neu).open());
+    if (archivierte(s?.tools).size) punkt(tr("Archivierte Projekte zeigen"), "archive-restore", () => { archivAnzeige.an = !archivAnzeige.an; neu(); }, archivAnzeige.an);
     menu.addSeparator();
     punkt(tr("Baugruppe der offenen Notiz zeigen"), "locate", () => this.fromActive());
     punkt(tr("Offene Zuordnungen zeigen"), "circle-help", () => { this.offen = !this.offen; this.render(); }, this.offen);
@@ -331,8 +342,9 @@ export class TreeView extends ItemView {
   /** PLM-40: alle Projekte, das der gewählten Baugruppe zuerst */
   ordnerMenue(e: MouseEvent) {
     const alle = this.s ? projekte(this.s.tools) : [], hier = this.ci && this.s ? projektVon(this.s.tools, text(this.fm(this.ci).teilenummer))?.kuerzel : "", menu = new Menu().setUseNativeMenu(false);
-    for (const p of alle.sort((a, b) => Number(b.kuerzel === hier) - Number(a.kuerzel === hier) || a.name.localeCompare(b.name)))
-      menu.addItem((i) => i.setTitle(`${p.name} (${p.kuerzel})`).setIcon("folder-open").onClick(() => ordnerOeffnen(p)));
+    const weg = versteckt(this.s?.tools);
+    for (const p of alle.filter((p) => p.kuerzel === hier || !weg.has(p.kuerzel)).sort((a, b) => Number(b.kuerzel === hier) - Number(a.kuerzel === hier) || a.name.localeCompare(b.name)))
+      menu.addItem((i) => i.setTitle(projektTitel(p)).setIcon("folder-open").onClick(() => ordnerOeffnen(p)));
     if (alle.length) menu.addSeparator().addItem((i) => i.setTitle(tr("Projektordner ändern")).setIcon("folder-input").onClick(() => new FolderModal(this.app, this.s!, hier || "").open()));
     if (!alle.length) menu.addItem((i) => i.setTitle(tr("Noch kein Projekt angelegt")).setDisabled(true));
     menu.showAtMouseEvent(e);

@@ -127,6 +127,51 @@ ok("Umzug: Verweise stimmen auch nach Ordner ohne und wieder mit Leerzeichen", t
 ok("Umzug: Sicherung läuft am neuen Ort weiter", not ruf("git", "-C", ziel, "status", "--porcelain", "--untracked-files=no").strip())
 d = json.loads(tool("plm_blender.py", "--dateien", "KL-CI-0001"))["dateien"]
 ok("Umzug: Blender-Datei wird am neuen Ort gefunden", [x["blend"] for x in d] == [os.path.join(ziel, "Modell.blend")], d)
+
+# Projekte archivieren (Issue 1): nur ein Vermerk, alles andere läuft weiter
+def archiv(*a):
+    p = subprocess.run([sys.executable, os.path.join(TOOLS, "plm_projekt.py"), *a], capture_output=True, text=True, encoding="utf-8")
+    try:
+        return json.loads(p.stdout.splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"fehler": p.stdout + p.stderr}
+
+
+def alles():
+    """Inhalt aller Notizen, Projektdateien und Tags"""
+    return {os.path.join(dp, f): open(os.path.join(dp, f), "rb").read() for w in (ROOT, P["GRO"]["ordner"], ziel) for dp, _, fs in os.walk(w) for f in fs}, git("GRO", "tag"), ruf("git", "--git-dir=" + P["KL"]["git_dir"], "tag")
+
+
+cfg = lambda: json.load(open(os.path.join(TOOLS, "plm_config.json"), encoding="utf-8"))
+kl = lambda *a: ruf("git", "--git-dir=" + P["KL"]["git_dir"], "--work-tree=" + ziel, "-c", "user.name=T", "-c", "user.email=t@localhost", *a).strip()
+kl("add", "-A"); kl("commit", "-q", "--allow-empty", "-m", "Alles gesichert")
+open(os.path.join(ziel, "Skizze.txt"), "w").write("x"); davor = cfg()
+r = archiv("--archivieren", "KL")
+ok("Archiv: Ungesichertes wird vorher genannt, nichts geändert", len(r.get("offen", [])) == 1 and r["offen"][0].endswith(": Skizze.txt.") and cfg() == davor, r)
+kl("add", "-A"); kl("commit", "-q", "-m", "Skizze")
+fern = os.path.join(D, "fern.git"); ruf("git", "init", "-q", "--bare", fern); kl("remote", "add", "origin", fern)
+r = archiv("--archivieren", "KL")
+ok("Archiv: nicht Hochgeladenes wird genannt", len(r.get("offen", [])) == 1 and "GitHub" in r["offen"][0] and cfg() == davor, r)
+kl("push", "-q", "-u", "origin", "main"); bestand = alles()
+r = archiv("--archivieren", "kl"); c = cfg()
+ok("Archiv: gesichertes Projekt kommt ohne Rückfrage ins Archiv", bool(r.get("archiviert")) and c["projekte"]["KL"].pop("archiviert", None) == r["archiviert"] and c == davor, r)
+ok("Archiv: Notizen, Dateien und Stände bleiben, wie sie sind", alles() == bestand)
+l = json.loads(tool("plm_neu.py", "--projekte"))
+ok("Archiv: Kürzel bleibt vergeben, Liste nennt den Vermerk", bool(l["KL"].get("archiviert")) and not l["GRO"].get("archiviert"), l)
+tool("plm_glb.py", "GRO-CI-0001")
+b = json.load(open(os.path.join(ROOT, "Export", "GRO-CI-0001", "baugruppe.json"), encoding="utf-8"))["knoten"]
+ok("Archiv: 3D der Baugruppe im anderen Projekt läuft weiter", all(k["glb"] for k in b if k["name"] in ("Schirm", "Platte")), b)
+tool("plm_stueckliste.py", "Tisch", "--nur-csv")
+z = {x["Benennung"]: x for x in csv.DictReader(open(glob.glob(os.path.join(ROOT, "Stücklisten", "*.csv"))[0], encoding="utf-8-sig"), delimiter=";")}
+ok("Archiv: Stückliste nennt das Teil weiter", z.get("Schirm", {}).get("Teilenummer") == "KL-DS-0001", z)
+aus = tool("plm_baseline.py", "einfrieren", "Tisch", "--name", "Zwei", "--ohne-push")
+ok("Archiv: Stand mit archiviertem Projekt lässt sich einfrieren", "baseline/GRO-CI-0001/zwei" in kl("tag"), aus)
+r = archiv("--zurueckholen", "KL")
+ok("Archiv: Zurückholen stellt den alten Eintrag wieder her", "fehler" not in r and cfg() == davor, r)
+archiv("--archivieren", "KL", "--trotzdem")
+r = json.loads(tool("plm_neu.py", "--projekt", "KL", "--name", "Sockel"))
+ok("Archiv: neues Teil zählt weiter und macht das Projekt wieder aktiv", r["teilenummer"] == "KL-DS-0002" and r.get("wieder_aktiv") == P["KL"]["name"] and cfg() == davor, r)
+ok("Archiv: unbekanntes Kürzel wird abgelehnt", "XX" in archiv("--archivieren", "XX").get("fehler", ""))
 print("%d Fehler" % fehler)
 
 

@@ -67,6 +67,12 @@ WOERTER = {"en": {
     "Neue Lage aus Obsidian": "New location from Obsidian",
     "Verschoben, bitte speichern": "Moved, please save",
     "Ort: %s mm": "Location: %s mm",
+    "Projekt zurückholen": "Bring project back",
+    "Das Projekt steht danach wieder in allen Listen": "The project then appears in all lists again",
+    "%s ist wieder aktiv": "%s is active again",
+    "%s ist archiviert": "%s is archived",
+    "%s ist archiviert, gespeichert ist trotzdem": "%s is archived, your file is saved anyway",
+    "%s ist archiviert, mit der neuen Nummer wird es wieder aktiv": "%s is archived, the new number makes it active again",
     "Drehung: %s°": "Rotation: %s°"
 }}
 

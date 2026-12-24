@@ -201,7 +201,7 @@ class L:  # Ersatz für die Oberfläche: das Zeichnen läuft durch, die Texte we
     def __getattr__(self, k): return lambda *x, **y: (L.texte.append(y.get("text", "")), L())[1]
 for x in O: x.select_set(x.name in ("Vorn", "Spiegel"))
 bpy.context.view_layer.objects.active = a
-B.verbindung.zeichne = lambda l: None; P = type("P", (), {"layout": L()}); B.PLM_PT_panel.draw(P(), bpy.context); aus["knopf"] = [t for t in L.texte if "0003" in t]
+B.verbindung.zeichne = lambda l: None; B.archiviert_hier = lambda: None; P = type("P", (), {"layout": L()}); B.PLM_PT_panel.draw(P(), bpy.context); aus["knopf"] = [t for t in L.texte if "0003" in t]
 aus["abgelehnt"] = [str(bpy.ops.plm.einbaustelle()), "teilenummer" in O["Spiegel"]]
 # schon nummerierte gleiche Form: Hinweis im Fenster, nach „Eigenes Teil daraus machen“ aber eine neue Nummer
 bpy.utils.register_class(B.PLM_OT_nummer_loesen)

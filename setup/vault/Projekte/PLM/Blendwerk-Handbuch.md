@@ -107,6 +107,19 @@ Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten ein
 > python plm_projekt.py --kuerzel XY --name "Name" --ordner "C:\Projekte\Ordner" --sichern --github --baugruppe "Name"
 > ```
 
+## Projekt archivieren
+
+Ist ein Projekt fertig oder ruht es, nimmst Du es aus den Listen: im Strukturbaum **Mehr**, **Projekte archivieren** anklicken und hinter dem Projekt auf **Archivieren** klicken. Im selben Fenster holt **Zurückholen** es wieder.
+
+- Das Projekt fehlt dann in der Baugruppenauswahl, bei **Teil hinzufügen**, **Neues Teil** und **Projektordner** und in Blender bei **Teilenummer vergeben**.
+- Dateien, Notizen, Teilenummern, eingefrorene Stände und die Sicherung bleiben, wie sie sind. Nichts wird verschoben oder gelöscht, das Kürzel bleibt vergeben.
+- Steckt eine Baugruppe daraus in einem anderen Projekt, funktioniert sie dort weiter, auch in Stückliste, 3D-Ansicht und Zeichnung. Das Fenster nennt diese Projekte.
+- Fehlt noch etwas in der Sicherung, sagt es das Fenster vorher. **Trotzdem archivieren** geht immer.
+
+**Mehr**, **Archivierte Projekte zeigen** blendet sie vorübergehend wieder ein, bis Du den Haken wegnimmst oder Obsidian neu startest. Die Übersichten wie `Teile.base` zeigen weiterhin alle Teile.
+
+Öffnest Du in Blender eine Datei aus einem archivierten Projekt, steht das im Reiter **Blendwerk**, mit dem Knopf **Projekt zurückholen**. Speichern und Sichern laufen weiter, beim ersten Speichern erinnert ein Hinweis daran. Vergibst Du dort eine neue Teilenummer, ist das Projekt von selbst wieder aktiv.
+
 <!-- teil: Teile und Baugruppen -->
 
 ## Schritt für Schritt zur ersten Baugruppe
@@ -231,6 +244,8 @@ Unter **Mehr** steht, was man seltener braucht:
 | **Stand einfrieren** | Den jetzigen Stand festhalten |
 | **Stände vergleichen** | Zwei Stände gegenüberstellen |
 | **Projektordner** | Den Ordner eines Projekts im Explorer öffnen. Ist er umgezogen: erst den ganzen Ordner im Explorer verschieben, dann hier **Projektordner ändern** wählen. Blendwerk prüft, ob die Blender-Dateien dort liegen, und passt die Verweise in den Notizen an |
+| **Projekte archivieren** | Fertige oder ruhende Projekte aus den Listen nehmen und wieder zurückholen, siehe [[#Projekt archivieren]] |
+| **Archivierte Projekte zeigen** | Blendet sie vorübergehend wieder ein. Der Eintrag erscheint erst, wenn es archivierte Projekte gibt |
 | **Baugruppe der offenen Notiz zeigen** | Springt zur Baugruppe, deren Notiz gerade offen ist |
 | **Offene Zuordnungen zeigen** | Vorgemerkte, noch nicht entschiedene Teile ein- und ausblenden |
 | **Handbuch** | Öffnet diese Anleitung. Als PDF gibt es sie in den Einstellungen unter **Blendwerk**. |
@@ -382,6 +397,7 @@ Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender z�
 | 3D-Ansicht zeigt alten Stand | **Neu erzeugen** anklicken |
 | 3D-Ansicht bleibt leer | Die Teile haben kein Modell. Die Teilenummer in Blender am Objekt vergeben, speichern und **Neu erzeugen** anklicken |
 | Beim Vergleich steht nur ein Stand | Die Form hat sich seit der ersten Sicherung nicht geändert, oder das Projekt hat keine Sicherung. Nach einer neuen Nummer fehlt vielleicht `alte_nummer` in der Notiz |
+| Projekt oder Baugruppe fehlt in der Auswahl | Vielleicht ist das Projekt archiviert. Unter **Mehr**, **Projekte archivieren** steht es mit dem Knopf **Zurückholen** |
 | Teil aus Versehen doppelt angelegt | Das überzählige im Strukturbaum mit der rechten Maustaste anklicken und **Aus … entfernen** wählen. Es zählt dann nirgends mehr mit |
 | Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |
 | Eigenes Maß fehlt auf der Zeichnung | Teil hat sich geändert, Maß ist in keiner Ansicht unverkürzt, oder der Schalter **Eigene Maße** ist aus |

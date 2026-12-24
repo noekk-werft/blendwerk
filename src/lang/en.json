@@ -473,5 +473,17 @@
 "Einstellungen von Blendwerk": "Blendwerk settings",
 "Bitte in den Einstellungen von Obsidian unter „Blendwerk“ nachsehen.": "Please look in the Obsidian settings under \"Blendwerk\".",
 "Schnittfläche: grau in A und B, orange nur in A, blau nur in B.": "Cut face: grey in A and B, orange only in A, blue only in B.",
-"{0} ist nicht überall geschlossen, dort bleibt der Schnitt offen.": "{0} is not closed everywhere, the cut stays open there."
+"{0} ist nicht überall geschlossen, dort bleibt der Schnitt offen.": "{0} is not closed everywhere, the cut stays open there.",
+"archiviert": "archived",
+"Projekte archivieren": "Archive projects",
+"Archivierte Projekte zeigen": "Show archived projects",
+"Archivierte Projekte verschwinden aus den Listen in Obsidian und Blender. Dateien, Nummern, Notizen, Stände und die Sicherung bleiben, wie sie sind, und Du kannst sie jederzeit zurückholen.": "Archived projects disappear from the lists in Obsidian and Blender. Files, numbers, notes, baselines and the backup stay as they are, and you can bring projects back at any time.",
+"Archiviert seit {0}": "Archived since {0}",
+"Eingebaut in {0}, das funktioniert auch mit archiviertem Projekt.": "Used in {0}, which keeps working with the project archived.",
+"Zurückholen": "Bring back",
+"Archivieren": "Archive",
+"Trotzdem archivieren": "Archive anyway",
+"Alle Baugruppen gehören zu archivierten Projekten. Unter „Mehr“ lassen sie sich zeigen und zurückholen.": "All assemblies belong to archived projects. Under “More” you can show them and bring them back.",
+"Archivierte Projekte fehlen hier, im Strukturbaum lassen sie sich unter „Mehr“ zeigen.": "Archived projects are not listed here, the structure tree can show them under “More”.",
+"Das Projekt {0} ist damit wieder aktiv.": "This makes the project {0} active again."
 }

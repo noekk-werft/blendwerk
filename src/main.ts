@@ -7,7 +7,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { worldGeometry, signedDeviation, devColor } from "./deviation";
 import { TreeView, TREE_VIEW, open3d, openTree } from "./tree";
 import { NewPartModal } from "./new-part";
-import { NewProjectModal, projektOrdner } from "./new-project";
+import { NewProjectModal, projektOrdner, versteckt } from "./new-project";
 import { createBom } from "./bom";
 import { FreezeModal, CompareModal } from "./baseline";
 import { loZurueckholen } from "./lo";
@@ -87,7 +87,7 @@ class CompareView extends ItemView {
     const root = this.contentEl; root.empty(); root.addClass("plm-nav");
     const bar = root.createDiv("plm-nav-bar");
     this.teilBtn = bar.createEl("button", { text: tr("Teil wählen"), attr: { title: tr("Ein Teil aussuchen und seine Stände aus der Sicherung vergleichen") } });
-    this.teilBtn.onclick = () => new TeilWahl(this.app, (f) => void this.zeigeTeil(f)).open();
+    this.teilBtn.onclick = () => new TeilWahl(this.app, (f) => void this.zeigeTeil(f), versteckt(this.plugin.settings.tools)).open();
     const mk = (cls: string, label: string) => { bar.createSpan({ text: label, cls }); return bar.createEl("select"); };
     const selA = mk("plm-nav-a", "A"), selB = mk("plm-nav-b", "B");
     const selMode = bar.createEl("select");

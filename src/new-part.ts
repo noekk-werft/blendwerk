@@ -4,6 +4,7 @@ import { BomSettings } from "./bom";
 import { LinkModal } from "./link";
 import { tr } from "./i18n";
 import { werkstoffWahl } from "./material";
+import { versteckt } from "./new-project";
 import { starte } from "./python";
 import { json, skriptfehler, vaultOrdner } from "./util";
 
@@ -19,11 +20,11 @@ export class NewPartModal extends Modal {
 
   async onOpen() {
     const c = this.contentEl; c.createEl("h3", { text: tr("Neues Teil") });
-    const projekte = await this.ruf<Record<string, { name?: string }>>(["--projekte"]);
+    const projekte = await this.ruf<Record<string, { name?: string }>>(["--projekte"]), weg = versteckt(this.s.tools);
     if (projekte.fehler) { c.createEl("p", { cls: "mod-warning", text: tr("Projekte nicht lesbar: ") + projekte.fehler }); return; }
-    const nr = this.ci ? String(this.app.metadataCache.getFileCache(this.ci)?.frontmatter?.teilenummer ?? "") : "", kuerzel = Object.keys(projekte);
+    const nr = this.ci ? String(this.app.metadataCache.getFileCache(this.ci)?.frontmatter?.teilenummer ?? "") : "", kuerzel = Object.keys(projekte).filter((k) => nr.startsWith(k + "-") || !weg.has(k));
     this.projekt = kuerzel.find((k) => nr.startsWith(k + "-")) ?? kuerzel[0] ?? "";
-    this.formular(projekte);
+    this.formular(Object.fromEntries(kuerzel.map((k) => [k, projekte[k]])));
   }
 
   formular(projekte: Record<string, { name?: string }>) {
@@ -53,10 +54,10 @@ export class NewPartModal extends Modal {
     if (preis) this.felder.preis = preis.replace(".", ",");
     const werte: Record<string, string> = {};
     for (const k of erlaubt) { const v = (this.felder[k] ?? "").trim(); if (v) werte[k] = v; }
-    const r = await this.ruf<{ teilenummer: string; benennung: string; notiz: string }>(["--projekt", this.projekt, "--art", "DS", "--name", this.name.trim(), "--revision", this.revision.trim() || "v1", "--felder", JSON.stringify({ art: this.art, ...werte })]);
+    const r = await this.ruf<{ teilenummer: string; benennung: string; notiz: string; wieder_aktiv?: string }>(["--projekt", this.projekt, "--art", "DS", "--name", this.name.trim(), "--revision", this.revision.trim() || "v1", "--felder", JSON.stringify({ art: this.art, ...werte })]);
     this.laeuft = false;
     if (r.fehler) { new Notice(tr("Nicht angelegt: ") + r.fehler, 10000); return; }
-    new Notice(tr("{0} {1} angelegt.", r.teilenummer, r.benennung));
+    new Notice(tr("{0} {1} angelegt.", r.teilenummer, r.benennung) + (r.wieder_aktiv ? " " + tr("Das Projekt {0} ist damit wieder aktiv.", r.wieder_aktiv) : ""));
     this.close();
     // Obsidian bemerkt die neue Datei erst nach einem Augenblick
     const basis = vaultOrdner(this.app), rel = normalizePath(path.relative(basis, r.notiz).replace(/\\/g, "/"));

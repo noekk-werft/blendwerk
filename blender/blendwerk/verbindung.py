@@ -53,10 +53,14 @@ def fenster():
     return bpy.context.window_manager.windows[0], None
 
 
-def hinweis(text):
+def hinweis(text, knopf=None):
+    def malen(menu, context):
+        menu.layout.label(text=text)
+        if knopf:
+            menu.layout.operator(knopf, icon="LOOP_BACK")
     w, a = fenster()
     with bpy.context.temp_override(window=w, area=a or w.screen.areas[0]):
-        bpy.context.window_manager.popup_menu(lambda s, c: s.layout.label(text=text), title="Blendwerk", icon="INFO")
+        bpy.context.window_manager.popup_menu(malen, title="Blendwerk", icon="INFO")
 
 
 def treffer(auf):

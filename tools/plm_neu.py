@@ -146,4 +146,9 @@ if ziel:
         res["lo"] = plm_lo.anlegen(los, ordner, ziel, dateiname(a.name), a.revision, plm_lo.kuerzel(a.baugruppe))["lo_nummer"]; res["baugruppe"] = ziel
     except OSError as ex:  # das Teil ist trotzdem angelegt
         res["hinweis"] = tr("Nicht eingehängt: %s") % ex
+if p.get("archiviert"):  # wer hier noch Teile anlegt, ist mit dem Projekt nicht fertig
+    neu = json.load(open(CFG, encoding="utf-8")); neu["projekte"][a.projekt].pop("archiviert", None)
+    with open(CFG + ".neu", "w", encoding="utf-8") as fh:
+        json.dump(neu, fh, ensure_ascii=False, indent=2)
+    os.replace(CFG + ".neu", CFG); res["wieder_aktiv"] = p["name"]
 out(res)

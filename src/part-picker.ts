@@ -2,7 +2,7 @@ import { App, Modal, prepareFuzzySearch, TFile } from "obsidian";
 import { tr, wert } from "./i18n";
 import { LinkModal } from "./link";
 import { loNotizen } from "./lo";
-import { projekte } from "./new-project";
+import { projekte, versteckt } from "./new-project";
 import { fm, linkName, tags, text } from "./util";
 
 interface Zeile { key: string; el: HTMLElement; /** Klick oder Eingabetaste */ wahl?: () => void; /** nur bei Zeilen zum Aufklappen */ offen?: boolean }
@@ -21,7 +21,8 @@ export class PartPicker extends Modal {
   private ordne = (a: TFile, b: TFile) => Number(this.istCi(b)) - Number(this.istCi(a)) || (this.nr(a) || "~").localeCompare(this.nr(b) || "~") || a.basename.localeCompare(b.basename);
 
   private lade() {
-    this.teile = this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path) && tags(this.app, f).some((t) => t === "plm-ds" || t === "plm-ci")).sort(this.ordne);
+    const weg = versteckt(this.tools); weg.delete(this.kuerzel(this.ci));
+    this.teile = this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path) && tags(this.app, f).some((t) => t === "plm-ds" || t === "plm-ci") && !weg.has(this.kuerzel(f))).sort(this.ordne);
     const ziel = (v: unknown, von: TFile) => { const n = linkName(v); return n ? this.app.metadataCache.getFirstLinkpathDest(n, von.path) : null; };
     const dazu = (m: Map<string, TFile[]>, k: TFile, f: TFile) => { const l = m.get(k.path) ?? []; if (!l.includes(f)) l.push(f); m.set(k.path, l); };
     for (const lo of loNotizen(this.app)) {
@@ -39,7 +40,7 @@ export class PartPicker extends Modal {
     this.suche = this.contentEl.createEl("input", { type: "search", cls: "plm-wahl-suche", attr: { placeholder: tr("Name oder Teilenummer suchen") } });
     this.suche.oninput = () => { this.aktiv = ""; this.zeichne(); };
     this.liste = this.contentEl.createDiv("plm-wahl-liste");
-    this.contentEl.createDiv({ cls: "plm-tree-foot", text: tr("Klick auf den Namen hängt das Teil ein, der Pfeil davor klappt eine Baugruppe auf.") });
+    this.contentEl.createDiv({ cls: "plm-tree-foot", text: tr("Klick auf den Namen hängt das Teil ein, der Pfeil davor klappt eine Baugruppe auf.") + (versteckt(this.tools).size ? " " + tr("Archivierte Projekte fehlen hier, im Strukturbaum lassen sie sich unter „Mehr“ zeigen.") : "") });
     for (const f of this.teile) this.auf.add(this.kuerzel(f));  // Projekte offen, Baugruppen zu
     const taste = (k: string, tu: (z: Zeile | undefined, i: number) => void, nurOhneSuche = false) => this.scope.register([], k, () => {
       if (nurOhneSuche && this.suche.value) return;

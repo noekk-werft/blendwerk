@@ -156,7 +156,7 @@ def pruefen(cfgp, nur_sicherung=False):
         sag("OK" if da else "FEHLER", (tr("PLM-Notizen in %s") if da else tr("Ordner mit den PLM-Notizen fehlt: %s")) % ordner)
         for k, p in cfg.get("projekte", {}).items():
             if not os.path.isdir(p.get("ordner", "")):
-                sag("FEHLER", tr("Projekt %s: Ordner nicht erreichbar: %s") % (k, p.get("ordner")))
+                sag("HINWEIS" if p.get("archiviert") else "FEHLER", tr("Projekt %s: Ordner nicht erreichbar: %s") % (k, p.get("ordner")))
     da = any(os.path.exists(e) for e in EDGE)
     sag("OK" if da else "FEHLER", tr("Microsoft Edge für die PDFs ") + (tr("gefunden") if da else tr("fehlt")))
     da = ruf("git", "lfs", "version")[0] == 0

@@ -76,6 +76,9 @@ def on_save(*args):
         blend = args[0] if args and isinstance(args[0], str) and args[0] else bpy.data.filepath
         if blend:
             start_sync(blend)
+        hier = archiviert_hier(True)
+        if hier and hier[0] not in _GEMELDET and not bpy.app.background:  # einmal je Sitzung reicht. Erst nach dem Speichern, nicht mittendrin
+            _GEMELDET.add(hier[0]); bpy.app.timers.register(lambda: verbindung.hinweis(tr("%s ist archiviert, gespeichert ist trotzdem") % hier[1], "plm.projekt_zurueckholen"), first_interval=0.3)
     except Exception as e:  # Speichern darf nie am Abgleich scheitern
         print("PLM: Abgleich nicht gestartet:", e)
 
@@ -92,12 +95,12 @@ class PLM_OT_abgleich_jetzt(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def run_neu(*args):
-    """plm_neu.py aufrufen, Antwort ist eine JSON-Zeile."""
+def run_neu(*args, skript="plm_neu.py"):
+    """plm_neu.py oder ein anderes Skript aufrufen, Antwort ist eine JSON-Zeile."""
     tools, py = werkzeuge()
-    if not os.path.exists(os.path.join(tools, "plm_neu.py")):
+    if not os.path.exists(os.path.join(tools, skript)):
         return {"fehler": tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")}
-    r = subprocess.run([py, os.path.join(tools, "plm_neu.py"), *args], cwd=tools,
+    r = subprocess.run([py, os.path.join(tools, skript), *args], cwd=tools,
                        capture_output=True, text=True, encoding="utf-8", timeout=60,
                        env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
@@ -106,7 +109,7 @@ def run_neu(*args):
         return {"fehler": (r.stderr or r.stdout or tr("keine Antwort"))[-300:]}
 
 
-_PROJEKTE, _BAUGRUPPEN, _ORDNER, _AUSWAHL, _ZULETZT = [], {}, {}, {}, {}
+_PROJEKTE, _BAUGRUPPEN, _ORDNER, _AUSWAHL, _ZULETZT, _ARCHIV = [], {}, {}, {}, {}, {}
 _WAHL = [0, [], ""]  # für das Fenster: Zahl der gleichen und Namen der abweichenden Objekte, gleiches Teil mit Nummer
 LOSE = "-"
 EIGEN = gleich.EIGEN
@@ -114,10 +117,12 @@ EIGEN = gleich.EIGEN
 
 def lade_listen():
     """Projekte und Baugruppen einmal je Fenster holen, nicht bei jedem Neuzeichnen."""
-    _PROJEKTE.clear(); _BAUGRUPPEN.clear(); _ORDNER.clear(); _AUSWAHL.clear()
+    _PROJEKTE.clear(); _BAUGRUPPEN.clear(); _ORDNER.clear(); _AUSWAHL.clear(); _ARCHIV.clear()
     res, cis = run_neu("--projekte"), run_neu("--baugruppen")
-    for k, v in (res.items() if "fehler" not in res else []):
-        _PROJEKTE.append((k, "%s (%s)" % (v.get("name", k), k), "")); _ORDNER[k] = v.get("ordner") or ""
+    res = res if "fehler" not in res else {}
+    _ORDNER.update({k: v.get("ordner") or "" for k, v in res.items()}); _ARCHIV.update({k: v.get("name", k) for k, v in res.items() if v.get("archiviert")})
+    hier = projekt_der_datei(bpy.data.filepath)
+    _PROJEKTE.extend((k, "%s (%s)" % (v.get("name", k), k), "") for k, v in res.items() if k not in _ARCHIV or k == hier)
     if "fehler" not in cis:
         _BAUGRUPPEN.update(cis)
     if not _PROJEKTE:
@@ -143,10 +148,43 @@ def projekt_gewechselt(self, context):
     self.baugruppe = baugruppe_items(self, context)[0][0]
 
 
-def projekt_der_datei(blend):
+def projekt_der_datei(blend, ordner=None):
     """Projekt, in dessen Ordner die geöffnete Datei liegt"""
     norm = lambda p: os.path.normcase(os.path.abspath(p)).rstrip(os.sep) + os.sep
-    return next((k for k, o in _ORDNER.items() if o and blend and norm(blend).startswith(norm(o))), None)
+    return next((k for k, o in (_ORDNER if ordner is None else ordner).items() if o and blend and norm(blend).startswith(norm(o))), None)
+
+
+_STAND, _GEMELDET = [0, "", None], set()
+
+
+def archiviert_hier(frisch=False):
+    """PLM-42: (Kürzel, Name), wenn die offene Datei zu einem archivierten Projekt gehört. Der Reiter fragt bei jedem Zeichnen, gelesen wird alle paar Sekunden."""
+    blend = bpy.data.filepath
+    if frisch or _STAND[1] != blend or time.time() - _STAND[0] > 5:
+        try:
+            with open(os.path.join(werkzeuge()[0], "plm_config.json"), encoding="utf-8") as fh:
+                p = json.load(fh).get("projekte", {})
+        except (OSError, ValueError):
+            p = {}
+        k = projekt_der_datei(blend, {k: v.get("ordner") for k, v in p.items()})
+        _STAND[:] = time.time(), blend, (k, p[k].get("name", k)) if k and p[k].get("archiviert") else None
+    return _STAND[2]
+
+
+class PLM_OT_projekt_zurueckholen(bpy.types.Operator):
+    bl_idname = "plm.projekt_zurueckholen"
+    bl_label = tr("Projekt zurückholen")
+    bl_description = tr("Das Projekt steht danach wieder in allen Listen")
+
+    def execute(self, context):
+        hier = archiviert_hier(True)
+        res = run_neu("--zurueckholen", hier[0], skript="plm_projekt.py") if hier else {}
+        archiviert_hier(True)
+        if "fehler" in res:
+            self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
+        if hier:
+            self.report({"INFO"}, tr("%s ist wieder aktiv") % hier[1])
+        return {"FINISHED"}
 
 
 class PLM_OT_nummer_vergeben(bpy.types.Operator):
@@ -187,6 +225,8 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
             col.prop(self, k)
         if self.art == "DS" and _WAHL[0]:
             self.layout.prop(self, "mehrere", text=tr("%d gleiche Objekte: ein Teil mit %d Einbaustellen") % (_WAHL[0] + 1, _WAHL[0] + 1))
+        if self.projekt in _ARCHIV:
+            self.layout.label(text=tr("%s ist archiviert, mit der neuen Nummer wird es wieder aktiv") % _ARCHIV[self.projekt], icon="INFO")
         if self.art == "DS" and _WAHL[1]:
             self.layout.label(text=tr("Andere Form, bleibt ohne Nummer: %s") % gleich.namen(_WAHL[1]), icon="INFO")
 
@@ -255,6 +295,9 @@ class PLM_PT_panel(bpy.types.Panel):
 
     def draw(self, context):
         verbindung.zeichne(self.layout)
+        hier = archiviert_hier()
+        if hier:
+            box = self.layout.box(); box.label(text=tr("%s ist archiviert") % hier[1], icon="INFO"); box.operator("plm.projekt_zurueckholen", icon="LOOP_BACK")
         col = self.layout.column()
         o = context.active_object
         if o is None:
@@ -276,7 +319,7 @@ class PLM_PT_panel(bpy.types.Panel):
         col.operator("plm.abgleich_jetzt", icon="FILE_REFRESH")
 
 
-CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, gleich.PLM_OT_einbaustelle, PLM_PT_panel)
+CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, PLM_OT_projekt_zurueckholen, gleich.PLM_OT_einbaustelle, PLM_PT_panel)
 
 
 def register():

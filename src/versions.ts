@@ -23,10 +23,10 @@ export const frage = <T>(s: BomSettings, args: string[]) => new Promise<Partial<
 
 /** Teil suchen, nach Name oder Teilenummer */
 export class TeilWahl extends FuzzySuggestModal<TFile> {
-  constructor(app: App, private gewaehlt: (f: TFile) => void) { super(app); this.setPlaceholder(tr("Name oder Teilenummer suchen")); }
+  constructor(app: App, private gewaehlt: (f: TFile) => void, private weg: Set<string>) { super(app); this.setPlaceholder(tr("Name oder Teilenummer suchen")); }
   private nr(f: TFile) { return text(fm(this.app, f).teilenummer); }
   getItems() {
-    return this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path) && tags(this.app, f).includes("plm-ds") && this.nr(f))
+    return this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path) && tags(this.app, f).includes("plm-ds") && this.nr(f) && !this.weg.has(this.nr(f).split("-")[0]))
       .sort((a, b) => this.nr(a).localeCompare(this.nr(b)));
   }
   getItemText(f: TFile) { return `${this.nr(f)}  ${f.basename}`; }

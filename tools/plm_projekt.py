@@ -4,13 +4,14 @@
   python plm_projekt.py --kuerzel RE --name Regal --ordner "G:\\...\\Regal"
          [--sichern] [--github] [--ohne Fotos --ohne Renders] [--baugruppe "Regal"]
   python plm_projekt.py --umzug RE --ordner "D:\\...\\Regal"  der Ordner liegt jetzt woanders (verschiebt selbst keine Dateien)
+  python plm_projekt.py --archivieren RE [--trotzdem]      aus den Listen nehmen, --zurueckholen RE macht es rückgängig
   python plm_projekt.py --github-nachholen RE [--anmelden]  Sicherung eines Projekts nachträglich auch zu GitHub
 
 --sichern legt den Git-Speicher außerhalb des Projektordners an (plm_config.json "repos_dir"), im Ordner selbst
 liegt nur ein Verweis. --github legt dazu ein PRIVATES Repository plm-<name> an und überträgt den Stand.
 Ausgabe ist eine JSON-Zeile. Geht nach dem Eintragen etwas schief, bleibt das Projekt nutzbar und "hinweise" nennt es.
 """
-import argparse, json, os, re, subprocess, sys
+import argparse, datetime, json, os, re, subprocess, sys
 from urllib.parse import quote
 from plm_sprache import tr
 
@@ -164,6 +165,42 @@ def schreibe(pfad, daten, einzug):
     os.replace(pfad + ".neu", pfad)
 
 
+def ungesichert(p):
+    """Was in der Sicherung noch fehlt, als Sätze"""
+    gd, ordner = p.get("git_dir"), p.get("ordner") or ""
+    if not gd:
+        return [tr("Dieses Projekt hat keine Sicherung.")]
+    g = ("git", "--git-dir=" + gd, "--work-tree=" + ordner)
+    rc, t, _ = ruf(*g, "status", "--porcelain", "-z", "--untracked-files=all", timeout=150) if os.path.isdir(gd) and os.path.isdir(ordner) else (1, "", "")
+    if rc:
+        return [tr("Die Sicherung lässt sich gerade nicht prüfen: %s") % ordner]
+    offen, namen = [], [re.sub(r"^\s*\S{1,2} ", "", z) for z in t.split("\0") if z.strip()]
+    if namen:
+        offen.append(tr("Nur im Projektordner, nicht in der Sicherung: %s.") % (", ".join(namen[:3]) + (tr(" und %d weitere") % (len(namen) - 3) if len(namen) > 3 else "")))
+    if ruf(*g, "remote")[1]:  # sonst nur lokal, das ist so gewollt
+        rc, t, _ = ruf(*g, "rev-list", "--count", "HEAD", "--not", "--remotes")
+        if not rc and t.isdigit() and int(t):
+            offen.append(tr("Noch nicht bei GitHub: die letzten %d Speicherstände.") % int(t))
+    return offen
+
+
+def archiv(k, wann, trotzdem=False):
+    """PLM-42: Nur ein Vermerk für die Listen. Skripte und Sicherung arbeiten mit dem Projekt weiter wie bisher."""
+    p = cfg["projekte"].get(k)
+    if not p:
+        out({"fehler": tr("Projekt %s nicht gefunden.") % k}, 1)
+    offen = ungesichert(p) if wann and not trotzdem else []
+    if offen:
+        out({"projekt": k, "offen": offen})
+    with open(CFG, encoding="utf-8") as fh:  # die Prüfung dauert, inzwischen kann ein anderer Lauf geschrieben haben
+        neu = json.load(fh)
+    neu["projekte"][k].pop("archiviert", None)
+    if wann:
+        neu["projekte"][k]["archiviert"] = wann
+    schreibe(CFG, neu, 2)
+    out({"projekt": k, "name": p.get("name", k), "archiviert": wann})
+
+
 def umziehen(k, ordner):
     """Der Projektordner liegt an einem neuen Ort: erst alles prüfen, dann Einstellungen, letzten Abgleich und Verweise nachziehen."""
     import plm_blender
@@ -244,6 +281,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--pruefen"); ap.add_argument("--kuerzel"); ap.add_argument("--name"); ap.add_argument("--ordner")
 ap.add_argument("--sichern", action="store_true"); ap.add_argument("--github", action="store_true")
 ap.add_argument("--ohne", action="append", default=[]); ap.add_argument("--baugruppe", default="")
+ap.add_argument("--archivieren"); ap.add_argument("--zurueckholen"); ap.add_argument("--trotzdem", action="store_true")
 ap.add_argument("--umzug"); ap.add_argument("--github-nachholen", dest="nachholen"); ap.add_argument("--anmelden", action="store_true"); ap.add_argument("--anmeldefenster", action="store_true")
 a = ap.parse_args()
 
@@ -256,6 +294,8 @@ if a.pruefen:
 projekte = cfg.setdefault("projekte", {})
 if a.umzug:
     umziehen(a.umzug.strip().upper(), (a.ordner or "").strip().rstrip("\\/"))
+if a.archivieren or a.zurueckholen:
+    archiv((a.archivieren or a.zurueckholen).strip().upper(), datetime.date.today().isoformat() if a.archivieren else "", a.trotzdem)
 if a.nachholen:
     p = projekte.get(a.nachholen.upper(), {})
     if not p.get("git_dir") or not os.path.isdir(p["git_dir"]):

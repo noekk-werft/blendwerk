@@ -110,6 +110,19 @@ If you have several versions of Blender, the extension is enabled only in the on
 > python plm_projekt.py --kuerzel XY --name "Name" --ordner "C:\Projects\Folder" --sichern --github --baugruppe "Name"
 > ```
 
+## Archiving a project
+
+When a project is finished or on hold, you can take it out of the lists: click **More**, **Archive projects** in the structure tree and then **Archive** next to the project. In the same window, **Bring back** restores it.
+
+- The project no longer appears in the choice of assemblies, in **Add part**, **New part** and **Project folder**, or in Blender under **Assign part number**.
+- Files, notes, part numbers, frozen baselines and the backup stay as they are. Nothing is moved or deleted, and the project code stays taken.
+- If one of its assemblies is installed in another project, it keeps working there, including the parts list, the 3D view and drawings. The window names these projects.
+- If something is missing in the backup, the window tells you first. **Archive anyway** is always possible.
+
+**More**, **Show archived projects** brings them into view for the time being, until you remove the check mark or restart Obsidian. Overviews such as `Teile.base` still show all parts.
+
+If you open a file of an archived project in Blender, the **Blendwerk** tab says so and offers the button **Bring project back**. Saving and backing up go on as usual, and the first time you save, a message reminds you. If you assign a new part number there, the project becomes active again by itself.
+
 <!-- teil: Parts and assemblies -->
 
 ## Step by step to your first assembly
@@ -234,6 +247,8 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 | **Freeze baseline** | Keep the current state |
 | **Compare baselines** | Put two baselines side by side |
 | **Project folder** | Open the folder of a project in the file explorer. If it has moved: first move the whole folder in Explorer, then choose **Change project folder** here. Blendwerk checks that the Blender files are there and updates the links in the notes |
+| **Archive projects** | Take finished or paused projects out of the lists and bring them back, see [[#Archiving a project]] |
+| **Show archived projects** | Shows them for the time being. The entry only appears if there are archived projects |
 | **Show assembly of the open note** | Jumps to the assembly whose note is open |
 | **Show undecided parts** | Show or hide parts that are noted but not settled yet |
 | **Handbook** | Opens these instructions. The settings under **Blendwerk** offer them as a PDF. |

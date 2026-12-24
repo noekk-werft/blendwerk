@@ -241,5 +241,10 @@
 "Blender konnte nicht lesen: %s. Bitte noch einmal neu erzeugen.": "Blender could not read: %s. Please generate it once more.",
 "Archiv": "Archive",
 "Dieser Stand ist nicht mehr da. Bitte das Teil noch einmal wählen.": "This version is no longer there. Please choose the part again.",
-"Blender konnte den Stand nicht lesen: %s": "Blender could not read the version: %s"
+"Blender konnte den Stand nicht lesen: %s": "Blender could not read the version: %s",
+"Nur im Projektordner, nicht in der Sicherung: %s.": "Only in the project folder, not in the backup: %s.",
+" und %d weitere": " and %d more",
+"Noch nicht bei GitHub: die letzten %d Speicherstände.": "Not on GitHub yet: the last %d saves.",
+"Dieses Projekt hat keine Sicherung.": "This project has no backup.",
+"Die Sicherung lässt sich gerade nicht prüfen: %s": "The backup cannot be checked right now: %s"
 }

@@ -6,15 +6,21 @@ import { tr, KOMMA } from "./i18n";
 import { starte } from "./python";
 import { fm, json, skriptfehler, electron, shell, text, vaultOrdner } from "./util";
 
-export interface Projekt { kuerzel: string; name: string; ordner: string; gitDir: string }
+export interface Projekt { kuerzel: string; name: string; ordner: string; gitDir: string; /** Tag, an dem es ins Archiv kam, sonst leer */ archiviert: string }
 /** Projekte aus plm_config.json, damit neue ohne Plugin-Einstellung gefunden werden. */
 export function projekte(tools: string): Projekt[] {
   try {
-    const c = json<{ projekte?: Record<string, { name?: string; ordner?: string; git_dir?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
-    return Object.entries(c.projekte ?? {}).map(([k, p]) => ({ kuerzel: k, name: p.name || k, ordner: p.ordner ?? "", gitDir: p.git_dir ?? "" })).filter((p) => p.ordner);
+    const c = json<{ projekte?: Record<string, { name?: string; ordner?: string; git_dir?: string; archiviert?: string }> }>(fs.readFileSync(path.join(tools, "plm_config.json"), "utf-8"));
+    return Object.entries(c.projekte ?? {}).map(([k, p]) => ({ kuerzel: k, name: p.name || k, ordner: p.ordner ?? "", gitDir: p.git_dir ?? "", archiviert: p.archiviert ?? "" })).filter((p) => p.ordner);
   } catch { return []; }
 }
-export const projektOrdner = (tools: string) => projekte(tools).map((p) => p.ordner);
+/** PLM-42: Schalter „Archivierte Projekte zeigen“, gilt für alle Listen, bis Obsidian neu startet */
+export const archivAnzeige = { an: false };
+export const archivierte = (tools?: string) => new Set((tools ? projekte(tools) : []).filter((p) => p.archiviert).map((p) => p.kuerzel));
+/** Kürzel, die in Listen fehlen sollen */
+export const versteckt = (tools?: string) => (archivAnzeige.an ? new Set<string>() : archivierte(tools));
+export const projektOrdner = (tools: string) => projekte(tools).filter((p) => archivAnzeige.an || !p.archiviert).map((p) => p.ordner);
+export const projektTitel = (p: Projekt) => `${p.name} (${p.kuerzel})` + (p.archiviert ? " · " + tr("archiviert") : "");
 export const projektVon = (tools: string, nummer: string) => projekte(tools).find((p) => p.kuerzel === nummer.split("-")[0]);
 
 /** PLM-40: Projektordner im Explorer zeigen */
@@ -43,7 +49,7 @@ export function nurLokal(p: Projekt): boolean {
   try { return !!p.gitDir && !fs.readFileSync(path.join(p.gitDir, "config"), "utf-8").includes('[remote "origin"]'); } catch { return false; }
 }
 
-const rufProjekt = <T>(s: BomSettings, args: string[]) => new Promise<T & { fehler?: string }>((ok) => starte(s, "plm_projekt.py", args, 0,
+export const rufProjekt = <T>(s: BomSettings, args: string[]) => new Promise<T & { fehler?: string }>((ok) => starte(s, "plm_projekt.py", args, 0,
   (err, stdout, stderr) => { try { ok(json<T & { fehler?: string }>(stdout.trim().split("\n").pop()!)); } catch { ok({ fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) } as T & { fehler?: string }); } }));
 
 interface Github { repo?: string; hinweise?: string[]; anmelden?: boolean; fehler?: string }
@@ -79,7 +85,7 @@ export class FolderModal extends Modal {
     c.createEl("p", { cls: "setting-item-description", text: tr("Blendwerk verschiebt keine Dateien. Verschiebe zuerst den ganzen Ordner im Explorer und wähle ihn dann hier aus.") });
     const wahl = new Setting(c).setName(tr("Projekt")), zeige = () => wahl.setDesc(tr("Bisher: {0}", alle.find((p) => p.kuerzel === this.kuerzel)?.ordner ?? ""));
     if (!alle.some((p) => p.kuerzel === this.kuerzel)) this.kuerzel = alle[0]?.kuerzel ?? "";
-    wahl.addDropdown((d) => { for (const p of alle) d.addOption(p.kuerzel, `${p.name} (${p.kuerzel})`); d.setValue(this.kuerzel).onChange((v) => { this.kuerzel = v; zeige(); }); }); zeige();
+    wahl.addDropdown((d) => { for (const p of alle) d.addOption(p.kuerzel, projektTitel(p)); d.setValue(this.kuerzel).onChange((v) => { this.kuerzel = v; zeige(); }); }); zeige();
     ordnerFeld(c, tr("Neuer Ordner"), tr("Wo die Blender-Dateien des Projekts jetzt liegen"), (o) => (this.ziel = o.trim().replace(/^"|"$/g, "")));
     const meldung = c.createEl("p", { cls: "mod-warning" });
     new Setting(c).addButton((b) => b.setButtonText(tr("Ordner übernehmen")).setCta().onClick(async () => {
