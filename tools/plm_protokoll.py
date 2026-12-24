@@ -11,6 +11,7 @@ Teile darin. Liest nur Git, ändert nichts am Repository.
 """
 import glob, json, os, re, subprocess, sys
 from plm_sprache import tr, abschnitt
+import plm_blender, plm_lo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
@@ -40,7 +41,9 @@ def blend_fuer(key, fm_text):
     m = re.search(r"^blender:\s*([^,\n]+?\.blend)", fm_text, re.M)
     if not m:
         return None
-    name = os.path.basename(m.group(1).strip())
+    name = os.path.basename(m.group(1).strip().strip('"'))
+    if plm_blender.zuletzt_in(key, name):
+        return plm_blender.zuletzt_in(key, name)
     if name not in _suche:
         treffer = []
         for pr in cfg.get("projekte", {}).values():
@@ -58,15 +61,16 @@ def eintraege(key, blend):
     rel = os.path.relpath(blend, ordner).replace("\\", "/")
     r = subprocess.run(["git", "--git-dir=" + gd, "--work-tree=" + ordner, "log", "--date=format:%d.%m.%Y %H:%M",
                         "--pretty=format:%x1e%h%x1f%ad%x1f%s%x1f%b", "--", rel], capture_output=True, text=True, encoding="utf-8")
-    aus = []
+    aus = []; nummern = plm_lo.nummern_von(cfg, key)  # vor einem Umzug trugen die Einträge die frühere Nummer
     for rec in r.stdout.split("\x1e")[1:]:
         h, d, s, b = (rec.split("\x1f", 3) + ["", "", "", ""])[:4]
         teile = dict(re.findall(r"^PLM-Teil:\s*(\S+)[ \t]*(\S*)[ \t]*$", b, re.M))
         if teile:
-            if key not in teile:
+            nr = next((n for n in nummern if n in teile), None)
+            if not nr:
                 continue
-            was = "; ".join(re.findall(r"^%s[^:\n]*:\s*(.+)$" % re.escape(key), b, re.M)) or tr("geändert")
-            aus.append({"hash": h, "datum": d, "rev": teile[key], "was": was})
+            was = "; ".join(re.findall(r"^%s[^:\n]*:\s*(.+)$" % re.escape(nr), b, re.M)) or tr("geändert")
+            aus.append({"hash": h, "datum": d, "rev": teile[nr], "was": was})
         else:
             aus.append({"hash": h, "datum": d, "rev": "", "was": tr("Datei geändert: ") + s})
     return aus

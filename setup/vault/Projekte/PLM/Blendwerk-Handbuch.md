@@ -191,6 +191,16 @@ Jedes Ding kann ein eigenes Projekt sein, mit eigenem Ordner, eigenem Kürzel un
 - Benennungen gibt es über alle Projekte nur einmal, also besser „Lampe Fuß“ als „Fuß“.
 - Baust Du etwas aus, nimm im Strukturbaum den Rechtsklick **Aus … entfernen**. Das Teil selbst bleibt erhalten.
 
+## In ein anderes Projekt umziehen
+
+Gehört ein Teil oder eine Baugruppe besser in ein anderes Projekt, klickst Du im Strukturbaum mit der rechten Maustaste darauf und nimmst **In ein anderes Projekt umziehen**. Sind mehrere Teile ausgewählt, gilt es für alle. Das Fenster zeigt die neuen Nummern, bevor sich etwas ändert.
+
+- Das Teil bekommt im anderen Projekt die nächste freie Nummer. Die alte wird nicht neu vergeben und steht in der Notiz als `alte_nummer`.
+- Eine Baugruppe nimmt auf Wunsch ihre eigenen Teile mit. Was auch in einer anderen Baugruppe steckt, bleibt in seinem Projekt.
+- Name, Einbaustellen, Maße, 3D-Ansicht und Verlauf bleiben. Eingefrorene Stände ändern sich nicht, und der Vergleich mit ihnen zeigt nur die neue Nummer als Änderung.
+- Die Blender-Datei bleibt, wo sie ist, und wird weiter in ihrem bisherigen Projekt gesichert. Öffnest Du sie, bietet der Reiter **Blendwerk** mit **Nummern übernehmen** die neuen Nummern an, danach speicherst Du. Bis dahin findet Blendwerk das Teil auch unter der alten Nummer.
+- Zieht das Teil später zurück, bekommt es seine frühere Nummer wieder.
+
 ## Speichern in Blender
 
 Bei jedem Speichern einer Datei mit Teilenummern passiert im Hintergrund:
@@ -262,6 +272,7 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 | **Projektordner öffnen** | Zeigt den Ordner des Projekts im Explorer |
 | **Auch zu GitHub sichern** | Legt die private Kopie bei GitHub nachträglich an. Erscheint nur, solange das Projekt allein auf dem Rechner gesichert ist |
 | **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Name, Menge, Status, Hinweis, Ort und Drehung. |
+| **In ein anderes Projekt umziehen** | Neue Nummer in einem anderen Projekt, siehe [[#In ein anderes Projekt umziehen]] |
 | **In 3D ausblenden**, **In 3D einblenden** | Nur wenn die 3D-Ansicht dieser Baugruppe offen ist. Gilt für alle ausgewählten Zeilen |
 | **Stände vergleichen (3D)** | Frühere Formen des Teils ansehen, siehe [[#Stände eines Teils in 3D vergleichen]] |
 | **Notiz öffnen** | Die Notiz des Teils oder der Einbaustelle |
@@ -387,7 +398,7 @@ Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender z�
 - Unter den Ständen stehen in beiden Listen auch die STL- und GLB-Dateien aus den Projektordnern. So vergleichst Du zum Beispiel den jetzigen Stand mit dem, was Du gedruckt hast. Dateien verschiebt Blendwerk nicht. Neue findet **Mehr**, **Dateien neu suchen**.
 
 > [!note] Umgezogene Teile
-> Liegt ein Teil inzwischen in einer anderen Blender-Datei desselben Projekts, bleibt sein Verlauf zusammen. Hat es dabei eine neue Nummer bekommen, trage die frühere in der Teil-Notiz als `alte_nummer` ein. Dann stehen auch die Stände aus der alten Zeit in der Liste.
+> Liegt ein Teil inzwischen in einer anderen Blender-Datei desselben Projekts, bleibt sein Verlauf zusammen. Mit **In ein anderes Projekt umziehen** ebenfalls. Hast Du die Nummer von Hand geändert, trage die frühere in der Teil-Notiz als `alte_nummer` ein. Dann stehen auch die Stände aus der alten Zeit in der Liste.
 
 <!-- teil: Hilfe -->
 
@@ -399,7 +410,7 @@ Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender z�
 | Teil fehlt nur in der 3D-Ansicht | Kein Modell mit dieser Teilenummer in Blender, oder ausgeblendet weil offen |
 | 3D-Ansicht zeigt alten Stand | **Neu erzeugen** anklicken |
 | 3D-Ansicht bleibt leer | Die Teile haben kein Modell. Die Teilenummer in Blender am Objekt vergeben, speichern und **Neu erzeugen** anklicken |
-| Beim Vergleich steht nur ein Stand | Die Form hat sich seit der ersten Sicherung nicht geändert, oder das Projekt hat keine Sicherung. Nach einer neuen Nummer fehlt vielleicht `alte_nummer` in der Notiz |
+| Beim Vergleich steht nur ein Stand | Die Form hat sich seit der ersten Sicherung nicht geändert, oder das Projekt hat keine Sicherung. Nach einer von Hand geänderten Nummer fehlt vielleicht `alte_nummer` in der Notiz |
 | Projekt oder Baugruppe fehlt in der Auswahl | Vielleicht ist das Projekt archiviert. Unter **Mehr**, **Projekte archivieren** steht es mit dem Knopf **Zurückholen** |
 | Teil aus Versehen doppelt angelegt | Das überzählige im Strukturbaum mit der rechten Maustaste anklicken und **Aus … entfernen** wählen. Es zählt dann nirgends mehr mit |
 | Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |

@@ -42,7 +42,7 @@ def custom_props(idb):
 
 def benennungen(key, props):
     """Alle Benennungen zu einer Teilenummer: Bei mehreren Einbaustellen reicht es, den Namen an einem Objekt zu ändern."""
-    ids = [i for i in list(bpy.data.objects) + list(bpy.data.collections) if not i.library and str(i.get("teilenummer", "")).strip() == key]
+    ids = [i for i in list(bpy.data.objects) + list(bpy.data.collections) if not i.library and blender_einbau.nummer(i) == key]
     return sorted({str(n).strip() for n in [props.get("benennung")] + [i.get("benennung") for i in ids] if str(n or "").strip()})
 
 
@@ -129,10 +129,10 @@ if job.get("discover"):  # Teile auch an ihrer Teilenummer erkennen, ohne Eintra
         for ids in coll:
             if ids.library:  # verlinkte Vorlage, das Teil gehört zu der anderen Datei
                 continue
-            key = ids.get("teilenummer")
-            if isinstance(key, str) and key.strip() and key.strip() not in known:
-                o = blender_einbau.bezug({"key": key.strip()})[0]
-                job["items"].append({"key": key.strip(), kind: o.name if o and kind == "object" else ids.name}); known.add(key.strip())
+            key = blender_einbau.nummer(ids)
+            if key and key not in known:
+                o = blender_einbau.bezug({"key": key})[0]
+                job["items"].append({"key": key, kind: o.name if o and kind == "object" else ids.name}); known.add(key)
 
 
 def einbau(item):

@@ -28,17 +28,6 @@ def out(obj, code=0):
     print(json.dumps(obj, ensure_ascii=False)); sys.exit(code)
 
 
-def vergeben():
-    """Alle Teilenummern im PLM-Ordner, auch in Vorlagen und Verknüpfungen nicht doppelt."""
-    nums = set()
-    for dp, _, fs in os.walk(scan_root):
-        for f in fs:
-            if f.endswith(".md"):
-                head = open(os.path.join(dp, f), encoding="utf-8").read().split("\n---", 1)[0]
-                nums.update(re.findall(r"^teilenummer:\s*(\S+)\s*$", head, re.M))
-    return nums
-
-
 def baugruppen():
     """{Teilenummer: Name der Notiz} aller Baugruppen, eingefrorene Stände zählen nicht mit."""
     aus = {}
@@ -49,12 +38,6 @@ def baugruppen():
             if fm.get("teilenummer") and "plm-ci" in (tags if isinstance(tags, list) else [tags]):
                 aus[str(fm["teilenummer"])] = f[:-3]
     return dict(sorted(aus.items()))
-
-
-def naechste(projekt, art):
-    pat = re.compile(r"^%s-%s-(\d{4})$" % (re.escape(projekt), re.escape(art)))
-    hoch = max([int(m.group(1)) for n in vergeben() for m in [pat.match(n)] if m] or [0])
-    return "%s-%s-%04d" % (projekt, art, hoch + 1)
 
 
 def setze(fm, key, value):
@@ -96,7 +79,7 @@ try:
     felder = json.loads(a.felder) if a.felder else {}
 except ValueError:
     out({"fehler": tr("--felder ist kein gültiges JSON")}, 1)
-nummer = naechste(a.projekt, a.art)
+nummer = plm_lo.naechste_nummer(plm_lo.vergeben(scan_root, cfg), a.projekt, a.art)
 if a.naechste:
     out({"teilenummer": nummer})
 if not a.name:

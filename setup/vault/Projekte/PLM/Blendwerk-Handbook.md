@@ -194,6 +194,16 @@ Every thing can be its own project, with its own folder, prefix and backup. A hi
 - Names are unique across all projects, so use “Lamp foot” rather than “Foot”.
 - To take something out, right-click it in the structure tree and choose **Remove from …**. The part itself stays.
 
+## Moving to another project
+
+If a part or an assembly fits better in another project, right-click it in the structure tree and choose **Move to another project**. With several parts selected it applies to all of them. The dialog shows the new numbers before anything changes.
+
+- The part gets the next free number in the other project. The old number is never assigned again and is kept in the note as `alte_nummer` (old number).
+- An assembly takes its own parts along if you want. Whatever is also used in another assembly stays in its project.
+- Name, positions, dimensions, 3D view and history stay. Frozen baselines do not change, and comparing with them only shows the new number as a change.
+- The Blender file stays where it is and is still backed up in its previous project. When you open it, the tab **Blendwerk** offers the new numbers with **Take over numbers**, then you save. Until then Blendwerk also finds the part by its old number.
+- If the part moves back later, it gets its previous number again.
+
 ## Saving in Blender
 
 Every time you save a file with part numbers, this happens in the background:
@@ -265,6 +275,7 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 | **Open project folder** | Shows the folder of the project in the file explorer |
 | **Also back up to GitHub** | Creates the private copy on GitHub later on. Only shown while the project is backed up on the computer alone |
 | **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: name, quantity, status, note, location and rotation. |
+| **Move to another project** | A new number in another project, see [[#Moving to another project]] |
 | **Hide in 3D**, **Show in 3D** | Only while the 3D view of this assembly is open. Applies to all selected rows |
 | **Compare versions (3D)** | Look at earlier shapes of the part, see [[#Comparing versions of a part in 3D]] |
 | **Open note** | The note of the part or of the position |
@@ -390,7 +401,7 @@ The versions come from the backup of the project: every time you save in Blender
 - Below the versions, both lists also contain the STL and GLB files from the project folders. This lets you compare the current version with what you printed, for example. Blendwerk does not move files. **More**, **Search files again** finds new ones.
 
 > [!note] Parts that moved
-> If a part is now in a different Blender file of the same project, its history stays together. If it got a new number, enter the earlier one as `alte_nummer` (old number) in the note of the part. The versions from that time are then listed as well.
+> If a part is now in a different Blender file of the same project, its history stays together. The same is true after **Move to another project**. If you changed the number by hand, enter the earlier one as `alte_nummer` (old number) in the note of the part. The versions from that time are then listed as well.
 
 <!-- teil: Help -->
 
@@ -402,7 +413,7 @@ The versions come from the backup of the project: every time you save in Blender
 | A part is missing only in the 3D view | No model with this part number in Blender, or hidden because undecided |
 | The 3D view shows an old state | Click **Regenerate** |
 | The 3D view stays empty | The parts have no model. Assign the part number to the object in Blender, save and click **Regenerate** |
-| The comparison lists only one version | The shape has not changed since the first backup, or the project has no backup. After a new number, `alte_nummer` may be missing in the note |
+| The comparison lists only one version | The shape has not changed since the first backup, or the project has no backup. After changing a number by hand, `alte_nummer` may be missing in the note |
 | A part was created twice by mistake | Right-click the extra one in the structure tree and choose **Remove from …**. It no longer counts anywhere |
 | A copy from Blender is missing | The first one is not part of the assembly yet, or you did not click **Regenerate** after saving |
 | Your own dimension is missing on the drawing | The part has changed, no view shows the dimension at full length, or the switch **Own dimensions** is off |

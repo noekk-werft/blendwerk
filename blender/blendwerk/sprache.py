@@ -73,7 +73,11 @@ WOERTER = {"en": {
     "%s ist archiviert": "%s is archived",
     "%s ist archiviert, gespeichert ist trotzdem": "%s is archived, your file is saved anyway",
     "%s ist archiviert, mit der neuen Nummer wird es wieder aktiv": "%s is archived, the new number makes it active again",
-    "Drehung: %s°": "Rotation: %s°"
+    "Drehung: %s°": "Rotation: %s°",
+    "Nummern übernehmen": "Take over numbers",
+    "Die Teile sind in ein anderes Projekt umgezogen. Schreibt ihre neuen Nummern an die Objekte. Strg+Z macht es rückgängig, gespeichert wird von Hand": "The parts have moved to another project. Writes their new numbers to the objects. Ctrl+Z undoes it, saving is up to you",
+    "%d neue Nummern übernommen, bitte speichern": "%d new numbers taken over, please save",
+    "Umgezogen, neue Nummern": "Moved, new numbers"
 }}
 
 try:

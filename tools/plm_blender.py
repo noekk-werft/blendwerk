@@ -4,7 +4,7 @@
   python plm_blender.py --oeffnen KI-CI-0001 [--datei <Pfad>]         ebenso für eine Baugruppe, bei mehreren Dateien kommt erst die Auswahl zurück
   python plm_blender.py --dateien KI-CI-0001                          nur nachsehen: Blender-Dateien einer Baugruppe
   python plm_blender.py --melden KI-DS-0001                           offenem Blender sagen, dass eine neue Lage wartet
-  python plm_blender.py --wuensche <datei.blend>                      wartende Lagen und Namen für diese Datei (fragt die Erweiterung ab)
+  python plm_blender.py --wuensche <datei.blend>                      wartende Lagen, Namen und Nummern für diese Datei (fragt die Erweiterung ab)
   python plm_blender.py --verwerfen AQ-LO-0009                        wartende Lage aus der LO-Notiz entfernen
 
 Die Blender-Erweiterung meldet in ~/Blendwerk/offen/<pid>.json, welche Datei offen ist, und holt sich dort Aufträge ab
@@ -47,14 +47,20 @@ def blend_von(nr, feld=""):
     for j in cfg.get("jobs", []):
         if any(i.get("key") == nr for i in j["items"]) and os.path.exists(j["blend"]):
             return j["blend"]
-    name = os.path.basename(feld.split(",")[0].strip().replace("\\", "/"))
-    ordner = (cfg.get("projekte", {}).get(nr.split("-")[0]) or {}).get("ordner")
-    if name.lower().endswith(".blend") and ordner:
-        for dp, ds, fs in os.walk(ordner):
-            ds[:] = [d for d in ds if not d.startswith(".")]
-            if name in fs:
-                return os.path.join(dp, name)
+    name = os.path.basename(feld.split(",")[0].strip().replace("\\", "/")); eigen = plm_lo.kuerzel(nr)
+    if name.lower().endswith(".blend"):  # das eigene Projekt zuerst, ein umgezogenes Teil liegt noch im früheren
+        for _, p in sorted(cfg.get("projekte", {}).items(), key=lambda kp: kp[0] != eigen):
+            for dp, ds, fs in os.walk(p.get("ordner") or ""):
+                ds[:] = [d for d in ds if not d.startswith(".")]
+                if name in fs:
+                    return os.path.join(dp, name)
     return None
+
+
+def zuletzt_in(nr, name):
+    """Datei aus dem letzten Abgleich, wenn sie noch so heißt wie in der Notiz. Gleiche Namen gibt es in mehreren Projekten."""
+    p = (lies(os.path.join(HERE, "plm_stand.json")).get(nr) or {}).get("blend")
+    return p if p and os.path.basename(p) == name and os.path.exists(p) else None
 
 
 def lebt(pid):
@@ -219,8 +225,8 @@ def oeffnen(nr, objekt, datei=None):
 
 
 def wuensche(blend):
-    """Was in Obsidian geändert ist und in Blender noch nicht: Lagen (PLM-34) und Namen der Einbaustellen (PLM-52)."""
-    root = os.path.join(cfg["vault"], cfg["note_dir"]); aus = {"wuensche": [], "namen": []}; teile = None
+    """Was in Obsidian geändert ist und in Blender noch nicht: Lagen (PLM-34), Namen der Einbaustellen (PLM-52) und Nummern umgezogener Teile (PLM-56)."""
+    root = os.path.join(cfg["vault"], cfg["note_dir"]); aus = {"wuensche": [], "namen": [], "nummern": cfg.get("umgezogen", {})}; teile = None
     for lo in plm_lo.alle_los(root):
         w = plm_lo.wunsch(lo); name = str(lo.get("name") or "").strip()
         if plm_lo.sauber(name) == plm_lo.sauber(lo.get("objekt")):

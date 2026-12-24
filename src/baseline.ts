@@ -74,8 +74,8 @@ export class CompareModal extends Modal {
   onOpen() {
     const c = this.contentEl; c.empty();
     c.createEl("h3", { text: tr("Stände vergleichen: {0}", this.ci.basename) });
-    const nr = text(fm(this.app, this.ci).teilenummer);
-    const bl = this.app.vault.getMarkdownFiles().filter((f) => tags(this.app, f).includes("plm-baseline") && String(fm(this.app, f).teilenummer) === nr)
+    const m = fm(this.app, this.ci), nr = new Set([text(m.teilenummer), ...text(m.alte_nummer).split(/[,;\s]+/)].filter(Boolean));  // Stände von vor einem Umzug tragen die alte Nummer
+    const bl = this.app.vault.getMarkdownFiles().filter((f) => tags(this.app, f).includes("plm-baseline") && nr.has(text(fm(this.app, f).teilenummer)))
       .sort((x, y) => text(fm(this.app, x).datum).localeCompare(text(fm(this.app, y).datum)) || x.basename.localeCompare(y.basename));
     if (!bl.length) { c.createEl("p", { text: tr("Für diese Baugruppe gibt es noch keinen eingefrorenen Stand.") }); return; }
     this.a = bl[0].basename; this.b = bl.length > 1 ? bl[bl.length - 1].basename : "aktuell";

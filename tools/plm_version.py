@@ -12,7 +12,7 @@ Es ändert weder Blender-Dateien noch Notizen.
 """
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from plm_sprache import tr
-import plm_lo
+import plm_blender, plm_lo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ABLAGE = os.path.join(HERE, "versionen")
@@ -57,19 +57,11 @@ def staende(gd):
     return aus
 
 
-def arbeitsdatei(nr, fm, letzte):
+def arbeitsdatei(pfad, letzte):
     """Die Blender-Datei des Teils auf der Festplatte, falls sie noch nicht so in Git liegt."""
-    kz = plm_lo.kuerzel(nr); p = cfg.get("projekte", {}).get(kz) or {}; ordner = p.get("ordner") or ""
-    try:
-        with open(os.path.join(HERE, "plm_stand.json"), encoding="utf-8") as fh:
-            pfad = (json.load(fh).get(nr) or {}).get("blend")
-    except (OSError, ValueError):
-        pfad = None
-    if not (pfad and os.path.exists(pfad)):
-        name = os.path.basename(str(fm.get("blender") or "").split(",")[0].strip().replace("\\", "/"))
-        pfad = next((os.path.join(dp, name) for dp, _, fs in os.walk(ordner) if name in fs), None) if name.lower().endswith(".blend") and ordner else None
     if not pfad:
         return None
+    p = cfg.get("projekte", {}).get(plm_lo.heimat(cfg, pfad)) or {}; ordner = p.get("ordner") or ""
     gd = p.get("git_dir")
     if gd and os.path.isdir(gd) and ordner and os.path.normcase(os.path.abspath(pfad)).startswith(os.path.normcase(os.path.abspath(ordner)) + os.sep):
         rel = os.path.relpath(pfad, ordner).replace("\\", "/")
@@ -156,11 +148,16 @@ def gleiche_form(a, b):
     return a["h"] * b["h"] >= 0 and nah(a["f"], b["f"]) and nah(a["e"][3:], b["e"][3:]) and (a["n"] != b["n"] or nah(a["e"], b["e"]))
 
 
-def verlauf(idx, nr, alle):
-    """Stände des Teils nr, jeweils der erste mit einer neuen Form."""
+def nummer_in(idx, s, nummern):
+    """Unter welcher seiner Nummern das Teil in diesem Stand steckt"""
+    return next((n for n in nummern if n in (idx.get(s["id"], {}).get("teile") or {})), None)
+
+
+def verlauf(idx, nummern, alle):
+    """Stände des Teils, jeweils der erste mit einer neuen Form."""
     aus = []
     for s in alle:
-        t = (idx.get(s["id"], {}).get("teile") or {}).get(nr)
+        nr = nummer_in(idx, s, nummern); t = idx[s["id"]]["teile"][nr] if nr else None
         if t and not (aus and gleiche_form(aus[-1]["form"], t["form"])):
             aus.append(dict(s, nummer=nr, **t))
     return aus
@@ -168,14 +165,17 @@ def verlauf(idx, nr, alle):
 
 def versionen(nr):
     alle_teile = notizen(); fm = alle_teile.get(nr, {}); alte = [x for x in re.split(r"[,;\s]+", str(fm.get("alte_nummer") or "").strip("[]")) if x]
-    idx = lade_index(); repos = gits(); eigen = next((g for g, kz in repos if kz == plm_lo.kuerzel(nr)), None)
+    pfad = plm_blender.blend_von(nr, str(fm.get("blender") or "")); wo = plm_lo.heimat(cfg, pfad) or plm_lo.kuerzel(nr); nummern = plm_lo.nummern_von(cfg, nr)
+    idx = lade_index(); repos = gits(); eigen = next((g for g, kz in repos if kz == wo), None)
     alle = {g: staende(g) for g, _ in repos if g == eigen or alte}
-    hier = list(alle.get(eigen, [])); jetzt = arbeitsdatei(nr, fm, hier)
+    hier = list(alle.get(eigen, [])); jetzt = arbeitsdatei(pfad, hier)
     hier += [jetzt] if jetzt else []
     lies_neue(idx, hier + [s for g, l in alle.items() if g != eigen for s in l])
-    aus = verlauf(idx, nr, hier)
-    beginn = next((s["zeit"] for s in hier if nr in (idx.get(s["id"], {}).get("teile") or {})), None)
+    aus = verlauf(idx, nummern, hier)
+    beginn = next((s["zeit"] for s in hier if nummer_in(idx, s, nummern)), None)
     for alt in alte:  # dort weiter, wo die alte Nummer zuletzt vor der neuen stand
+        if alt in nummern and any(nummer_in(idx, s, [alt]) for s in hier):  # umgezogen, die Datei ist noch dieselbe
+            continue
         kandidaten = []
         for g, l in alle.items():
             if alt in alle_teile and dict(gits()).get(g) == plm_lo.kuerzel(alt):  # die Nummer gehört dort heute einem anderen Teil
@@ -185,7 +185,7 @@ def versionen(nr):
                 passt = bool(aus) and gleiche_form(idx[v[-1]["id"]]["teile"][alt]["form"], aus[0]["form"]); kandidaten.append((passt, zeit(v[-1]), g, v))
         if not kandidaten:
             continue
-        v = max(kandidaten, key=lambda k: k[:2])[3]; frueher = verlauf(idx, alt, v); beginn = v[0]["zeit"]
+        v = max(kandidaten, key=lambda k: k[:2])[3]; frueher = verlauf(idx, [alt], v); beginn = v[0]["zeit"]
         if aus and gleiche_form(frueher[-1]["form"], aus[0]["form"]):  # nur umgezogen, nicht geändert
             aus = aus[1:]
         aus = frueher + aus

@@ -16,7 +16,7 @@ und den Dateien, die sich in Git zwischen den beiden Ständen geändert haben.
 import argparse, datetime, json, os, re, subprocess, sys
 from plm_sprache import tr, KOMMA, anzeige
 import yaml
-import plm_lo
+import plm_blender, plm_lo
 
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,8 +59,11 @@ for dp, _, fs in os.walk(root):
                 notes[f[:-3]] = dict(fm, _name=f[:-3])
 
 
+heutige = lambda nr: cfg.get("umgezogen", {}).get(nr, nr)  # PLM-56: das Teil ist in ein anderes Projekt umgezogen
+
+
 def finde_ci(frage):
-    ci = notes.get(frage) or next((n for n in notes.values() if n.get("teilenummer") == frage), None)
+    ci = notes.get(frage) or next((n for n in notes.values() if n.get("teilenummer") in (frage, heutige(frage))), None)
     if not ci:
         sys.exit(tr("Baugruppe nicht gefunden: %s") % frage)
     return ci
@@ -103,8 +106,11 @@ def git_dir(kz):
 
 
 def fremde(nr, pos):
-    """Kürzel der anderen Projekte, aus denen etwas in der Baugruppe steckt."""
-    return sorted(({plm_lo.kuerzel(p["teilenummer"]) for p in pos.values()} & set(cfg.get("projekte", {}))) - {plm_lo.kuerzel(nr)})
+    """Kürzel der anderen Projekte, aus denen etwas in der Baugruppe steckt. Die Blender-Datei eines umgezogenen Teils liegt noch im früheren."""
+    orte = {plm_lo.kuerzel(p["teilenummer"]) for p in pos.values()}
+    for p in {p["teilenummer"]: p for p in pos.values() if p["teilenummer"] in cfg.get("umgezogen", {}).values()}.values():
+        orte.add(plm_lo.heimat(cfg, plm_blender.blend_von(p["teilenummer"], str(notes.get(p["name"], {}).get("blender") or ""))))
+    return sorted((orte & set(cfg.get("projekte", {}))) - {plm_lo.kuerzel(nr)})
 
 
 projektname = lambda kz: "%s (%s)" % (cfg["projekte"][kz].get("name", kz), kz)
@@ -223,7 +229,8 @@ def vergleich(a):
         ci = finde_ci(A["fm"]["teilenummer"])
         B = {"titel": tr("aktueller Stand"), "fm": {"teilenummer": A["fm"]["teilenummer"], "git_commit": "HEAD"},
              "pos": positionen(ci, set(A["fm"].get("mit") or []), set(A["fm"].get("ohne") or []))}
-    pa, pb = A["pos"], zuordnen(A["pos"], B["pos"])
+    pa, pb = ({re.sub(r"[A-Z]{2,4}-(?:DS|CI)-\d{4}", lambda m: heutige(m.group()), k): p for k, p in s["pos"].items()} for s in (A, B))
+    pb = zuordnen(pa, pb)
     neu = [pb[k] for k in pb if k not in pa]
     weg = [pa[k] for k in pa if k not in pb]
     anders = []

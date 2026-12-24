@@ -246,5 +246,10 @@
 " und %d weitere": " and %d more",
 "Noch nicht bei GitHub: die letzten %d Speicherstände.": "Not on GitHub yet: the last %d saves.",
 "Dieses Projekt hat keine Sicherung.": "This project has no backup.",
-"Die Sicherung lässt sich gerade nicht prüfen: %s": "The backup cannot be checked right now: %s"
+"Die Sicherung lässt sich gerade nicht prüfen: %s": "The backup cannot be checked right now: %s",
+"%s ist archiviert. Bitte erst zurückholen.": "%s is archived. Please bring it back first.",
+"Teil nicht gefunden: %s": "Part not found: %s",
+"Das gehört schon zu %s.": "This already belongs to %s.",
+"Mit dieser Teilenummer geht das nicht: %s": "This does not work with this part number: %s",
+"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Nothing was changed because a file could not be written: %s"
 }

@@ -12,7 +12,7 @@ Woher ein Teil kommt: Eintrag in plm_config.json (jobs), sonst das Feld "blender
 import datetime, glob, json, os, re, subprocess, sys, tempfile
 from plm_sprache import tr
 import yaml
-import plm_lo
+import plm_blender, plm_lo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
@@ -107,7 +107,8 @@ for k in knoten:
     else:
         n = notes.get(k["name"], {})
         m = re.match(r"\s*([^,]+?\.blend)", str(n.get("blender") or ""))
-        blend = suche(os.path.basename(m.group(1)), plm_lo.kuerzel(k["nummer"])) if m else None
+        datei = os.path.basename(m.group(1)) if m else ""
+        blend = (plm_blender.zuletzt_in(k["nummer"], datei) or suche(datei, plm_lo.kuerzel(k["nummer"]))) if m else None
         it = {"key": k["nummer"]}
     if blend and os.path.exists(blend):
         auftraege.setdefault(blend, {})[k["nummer"]] = it

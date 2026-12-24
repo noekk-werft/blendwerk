@@ -10,7 +10,7 @@ from .sprache import tr
 OFFEN = os.path.join(os.path.expanduser("~"), "Blendwerk", "offen")
 MELDUNG = os.path.join(OFFEN, "%d.json" % os.getpid())
 AUFTRAG = os.path.join(OFFEN, "%d.auftrag.json" % os.getpid())
-stand = {"blend": None, "wuensche": [], "namen": [], "lauf": None}
+stand = {"blend": None, "wuensche": [], "namen": [], "nummern": {}, "lauf": None}
 werkzeuge = None  # setzt __init__: liefert (Ordner der Skripte, Python)
 gleich = lambda a, b: bool(a and b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
@@ -35,7 +35,7 @@ def skript(*args):
 def neu_lesen():
     stand["lauf"] = skript("--wuensche", bpy.data.filepath) if bpy.data.filepath else None
     if not bpy.data.filepath:
-        stand.update(wuensche=[], namen=[])
+        stand.update(wuensche=[], namen=[], nummern={})
 
 
 def neu_zeichnen():
@@ -63,6 +63,12 @@ def hinweis(text, knopf=None):
         bpy.context.window_manager.popup_menu(malen, title="Blendwerk", icon="INFO")
 
 
+def nummer(ids):
+    """Teilenummer, nach einem Umzug in ein anderes Projekt schon die neue"""
+    n = str(ids.get("teilenummer") or "").strip()
+    return stand["nummern"].get(n, n)
+
+
 def treffer(auf):
     """Objekte zum Auftrag: genau eine Einbaustelle oder alle Objekte des Teils."""
     def von(name):
@@ -70,9 +76,9 @@ def treffer(auf):
         return [o] if o else list(c.all_objects) if c else []
     if auf.get("objekt"):
         return von(auf["objekt"])
-    aus = [o for o in bpy.data.objects if str(o.get("teilenummer") or "") == auf.get("nummer")]
+    aus = [o for o in bpy.data.objects if nummer(o) == auf.get("nummer")]
     for c in bpy.data.collections:
-        if str(c.get("teilenummer") or "") == auf.get("nummer"):
+        if nummer(c) == auf.get("nummer"):
             aus += list(c.all_objects) + [o for o in bpy.data.objects if o.instance_collection is c]
     return aus or [o for n in auf.get("namen", []) if n for o in von(n)]
 
@@ -126,7 +132,7 @@ def takt():
             stand["lauf"] = None
             zeilen = lauf.stdout.read().strip().splitlines(); lauf.stdout.close()
             aus = json.loads(zeilen[-1]) if zeilen else {}
-            stand.update(wuensche=aus.get("wuensche", []), namen=merke(aus.get("namen", [])))
+            stand.update(wuensche=aus.get("wuensche", []), namen=merke(aus.get("namen", [])), nummern=aus.get("nummern", {}))
             neu_zeichnen()
     except Exception as e:  # Blender darf daran nie scheitern
         print("Blendwerk:", e)
@@ -244,6 +250,40 @@ class PLM_OT_namen_uebernehmen(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# --- Neue Nummer nach einem Umzug (PLM-56) ---
+def umgezogene():
+    """[(Objekt oder Sammlung, neue Nummer)] aus dieser Datei, deren Teil in ein anderes Projekt umgezogen ist"""
+    neu = stand["nummern"]
+    return [(i, neu[i["teilenummer"]]) for l in (bpy.data.objects, bpy.data.collections) for i in l if not i.library and i.get("teilenummer") in neu] if neu else []
+
+
+class PLM_OT_nummern_uebernehmen(bpy.types.Operator):
+    bl_idname = "plm.nummern_uebernehmen"
+    bl_label = tr("Nummern übernehmen")
+    bl_description = tr("Die Teile sind in ein anderes Projekt umgezogen. Schreibt ihre neuen Nummern an die Objekte. Strg+Z macht es rückgängig, gespeichert wird von Hand")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        paare = umgezogene()
+        if not paare:
+            self.report({"ERROR"}, tr("Objekt nicht gefunden")); return {"CANCELLED"}
+        for i, n in paare:
+            i["teilenummer"] = n
+        self.report({"INFO"}, tr("%d neue Nummern übernommen, bitte speichern") % len({n for _, n in paare}))
+        return {"FINISHED"}
+
+
+def zeichne_nummern(layout):
+    paare = sorted({(str(i["teilenummer"]), n) for i, n in umgezogene()})
+    if paare:
+        box = layout.box(); box.label(text=tr("Umgezogen, neue Nummern"), icon="IMPORT")
+        for a, n in paare[:6]:
+            box.label(text="%s \u2192 %s" % (a, n))
+        if len(paare) > 6:
+            box.label(text=tr("und %d weitere") % (len(paare) - 6))
+        box.operator("plm.nummern_uebernehmen", icon="CHECKMARK")
+
+
 def zeichne_namen(layout):
     paare = umzubenennen()
     if paare:
@@ -258,7 +298,8 @@ def zeichne_namen(layout):
 
 
 def zeichne(layout):
-    """Wartende Lagen und Namen im Reiter Blendwerk."""
+    """Wartende Nummern, Namen und Lagen im Reiter Blendwerk."""
+    zeichne_nummern(layout)
     zeichne_namen(layout)
     zahl = lambda v: "%g" % round(v, 2)
     for w in stand["wuensche"]:
@@ -278,7 +319,7 @@ def zeichne(layout):
         z.operator("plm.lage_verwerfen", icon="X").lo = w["lo"]
 
 
-CLASSES = (PLM_OT_lage_uebernehmen, PLM_OT_lage_verwerfen, PLM_OT_namen_uebernehmen)
+CLASSES = (PLM_OT_lage_uebernehmen, PLM_OT_lage_verwerfen, PLM_OT_namen_uebernehmen, PLM_OT_nummern_uebernehmen)
 
 
 def an(finder):
@@ -294,7 +335,7 @@ def an(finder):
 def aus():
     if bpy.app.timers.is_registered(takt):
         bpy.app.timers.unregister(takt)
-    stand.update(blend=None, wuensche=[], namen=[], lauf=None)
+    stand.update(blend=None, wuensche=[], namen=[], nummern={}, lauf=None)
     weg()
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

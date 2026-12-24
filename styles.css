@@ -78,3 +78,9 @@
 .plm-material-zeile { display: grid; grid-template-columns: 1fr 110px 110px 100px; gap: 8px; align-items: center; margin-bottom: 6px; }
 .plm-material-zeile:first-child { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .plm-material-zeile input { width: 100%; }
+
+/* PLM-56: alte und neue Nummer beim Umziehen */
+.plm-umzug { margin: 8px 0 12px; border-collapse: collapse; }
+.plm-umzug td { padding: 3px 14px 3px 0; }
+.plm-umzug td:nth-child(2) { color: var(--text-muted); }
+.plm-umzug td:nth-child(4) { font-weight: 600; }

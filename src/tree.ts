@@ -8,6 +8,7 @@ import { Ausbau, RemoveModal } from "./remove";
 import { PartPicker } from "./part-picker";
 import { ASSY_VIEW, assemblyView } from "./assembly";
 import { ArchiveModal } from "./archive";
+import { MoveModal } from "./move";
 import { archivAnzeige, archivierte, FolderModal, GithubModal, nurLokal, ordnerOeffnen, projekte, projektTitel, projektVon, versteckt } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
 import { fm, linkName, tags, text } from "./util";
@@ -276,6 +277,14 @@ export class TreeView extends ItemView {
     else punkt(tr("Benennung kopieren"), "name");
   }
 
+  /** PLM-56: Teile der Auswahl, die eine Nummer haben */
+  umzugsteile() { return [...new Map(this.zeilen.filter((z) => z.los.length && z.wege.some((w) => this.auswahl.has(w))).map((z) => z.los[0].ds).filter((f): f is TFile => !!f && !!text(this.fm(f).teilenummer)).map((f) => [f.path, f])).values()]; }
+  umziehen(menu: Menu, teile: TFile[]) {
+    const s = this.s; if (!s || !teile.length) return;
+    menu.addItem((i) => i.setTitle(teile.length > 1 ? tr("{0} Teile in ein anderes Projekt umziehen …", teile.length) : tr("In ein anderes Projekt umziehen …")).setIcon("folder-output")
+      .onClick(() => new MoveModal(this.app, s, teile.map((f) => ({ nummer: text(this.fm(f).teilenummer), name: f.basename, ci: this.tags(f).includes("plm-ci") }))).open()));
+  }
+
   entfernen() {
     const los: Ausbau[] = this.gewaehlte().map((l) => ({ file: l.file, teil: l.ds?.basename ?? l.dsName, stelle: l.eigen, nummer: l.nummer, baugruppe: l.ci?.basename ?? "?" }));
     if (los.length) new RemoveModal(this.app, los, () => this.setzeAuswahl([])).open();
@@ -357,7 +366,7 @@ export class TreeView extends ItemView {
     const teile = this.zeilen.filter((z) => z.los.length && z.wege.some((w) => this.auswahl.has(w)) && !z.el.hasClass("plm-tree-stelle")).length;
     if (teile > 1) {
       e.preventDefault();
-      const menu = new Menu(); this.sichtMenue(menu); this.kopierMenue(menu, this.gewaehlteTeile());
+      const menu = new Menu(); this.sichtMenue(menu); this.kopierMenue(menu, this.gewaehlteTeile()); menu.addSeparator(); this.umziehen(menu, this.umzugsteile());
       menu.addSeparator().addItem((i) => i.setTitle(tr("{0} Einbaustellen entfernen", this.gewaehlte().length)).setIcon("trash-2").onClick(() => this.entfernen())).showAtMouseEvent(e);
     } else this.menue(e, f, name, lo, anzahl, true);
   }
@@ -379,6 +388,7 @@ export class TreeView extends ItemView {
     if (projekt) menu.addItem((i) => i.setTitle(tr("Projektordner öffnen ({0})", projekt.name)).setIcon("folder-open").onClick(() => ordnerOeffnen(projekt)));
     if (projekt && nurLokal(projekt)) menu.addItem((i) => i.setTitle(tr("Auch zu GitHub sichern ({0})", projekt.name)).setIcon("upload-cloud").onClick(() => new GithubModal(this.app, s, projekt).open()));
     if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));
+    if (f && nr) this.umziehen(menu, [f]);
     if (f) menu.addItem((i) => i.setTitle(tr("Notiz öffnen")).setIcon("file-text").onClick(() => void this.app.workspace.getLeaf("tab").openFile(f)));
     if (lo) menu.addItem((i) => i.setTitle(tr("Notiz der Einbaustelle öffnen")).setIcon("link").onClick(() => void this.app.workspace.getLeaf("tab").openFile(lo.file)));
     menu.addSeparator(); this.kopierMenue(menu, [this.teil(f, name)]);

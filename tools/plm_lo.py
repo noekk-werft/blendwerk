@@ -19,6 +19,34 @@ def kuerzel(nummer):
     return str(nummer or "").split("-", 1)[0]
 
 
+# --- Umgezogene Teile (PLM-56): plm_config.json "umgezogen" = {frühere Nummer: heutige Nummer} ---
+def nummern_von(cfg, nr):
+    """Alle Nummern, unter denen ein Teil in Blender-Dateien, Ständen und im Git stehen kann, die heutige zuerst."""
+    return [nr] + [a for a, n in cfg.get("umgezogen", {}).items() if n == nr]
+
+
+def heimat(cfg, pfad):
+    """Kürzel des Projekts, in dessen Ordner die Datei liegt. Nach einem Umzug muss das nicht das Projekt der Nummer sein."""
+    p = os.path.normcase(os.path.abspath(pfad)) if pfad else ""
+    return next((k for k, pr in cfg.get("projekte", {}).items() if p and pr.get("ordner") and p.startswith(os.path.normcase(os.path.abspath(pr["ordner"])) + os.sep)), "")
+
+
+def vergeben(root, cfg):
+    """Alle Teilenummern im PLM-Ordner, auch in Vorlagen und Verknüpfungen nicht doppelt. Die früheren umgezogener Teile bleiben belegt."""
+    nums = set(cfg.get("umgezogen", {}))
+    for dp, _, fs in os.walk(root):
+        for f in fs:
+            if f.endswith(".md"):
+                with open(os.path.join(dp, f), encoding="utf-8") as fh:
+                    nums.update(re.findall(r"^teilenummer:\s*(\S+)\s*$", fh.read().split("\n---", 1)[0], re.M))
+    return nums
+
+
+def naechste_nummer(belegt, projekt, art):
+    pat = re.compile(r"^%s-%s-(\d{4})$" % (re.escape(projekt), re.escape(art)))
+    return "%s-%s-%04d" % (projekt, art, max([int(m.group(1)) for n in belegt for m in [pat.match(n)] if m] or [0]) + 1)
+
+
 def zahl(v):
     try:
         z = float(str(v).replace(",", "."))

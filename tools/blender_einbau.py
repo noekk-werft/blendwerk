@@ -3,6 +3,7 @@
 Eine Einbaustelle ist jedes Objekt mit derselben Eigenschaft "teilenummer" (verknüpfte Kopie, Alt+D) oder, wenn das Teil
 eine Sammlung ist, die Sammlung selbst und jede Sammlungsinstanz. Die Lage ist der Objektursprung in Weltkoordinaten.
 """
+import json, os
 import bpy
 from mathutils import Matrix
 
@@ -10,8 +11,16 @@ from mathutils import Matrix
 BEKANNT = {}  # Teilenummer -> Objektnamen, die schon in LOs stehen (setzt der Auftrag)
 
 
+try:  # PLM-56: In der Datei steht vielleicht noch die Nummer von vor dem Umzug in ein anderes Projekt
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "plm_config.json"), encoding="utf-8") as fh:
+        UMGEZOGEN = json.load(fh).get("umgezogen", {})
+except (OSError, ValueError):
+    UMGEZOGEN = {}
+
+
 def nummer(ids):
-    return str(ids.get("teilenummer", "") or "").strip()
+    n = str(ids.get("teilenummer", "") or "").strip()
+    return UMGEZOGEN.get(n, n)
 
 
 def aus(o):

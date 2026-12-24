@@ -487,5 +487,20 @@
 "Archivierte Projekte fehlen hier, im Strukturbaum lassen sie sich unter „Mehr“ zeigen.": "Archived projects are not listed here, the structure tree can show them under “More”.",
 "Das Projekt {0} ist damit wieder aktiv.": "This makes the project {0} active again.",
 "Echte Farben": "Real colours",
-"Für alle echten Farben einmal neu erzeugen, diese Ansicht stammt noch aus einer älteren Version.": "Generate this view again to get all real colours, it was made with an older version."
+"Für alle echten Farben einmal neu erzeugen, diese Ansicht stammt noch aus einer älteren Version.": "Generate this view again to get all real colours, it was made with an older version.",
+"{0} Teile in ein anderes Projekt umziehen": "Move {0} parts to another project",
+"{0} Teile in ein anderes Projekt umziehen …": "Move {0} parts to another project …",
+"„{0}“ in ein anderes Projekt umziehen": "Move “{0}” to another project",
+"In ein anderes Projekt umziehen …": "Move to another project …",
+"Es gibt noch kein anderes Projekt. Im Strukturbaum legst Du unter „Mehr“ eins an.": "There is no other project yet. Create one in the structure tree under “More”.",
+"Umziehen nach": "Move to",
+"Projekt wählen …": "Choose a project …",
+"Eigene Teile der Baugruppe mitnehmen": "Take the assembly's own parts along",
+"Teile, die auch in einer anderen Baugruppe stecken, bleiben in ihrem Projekt.": "Parts that are also used in another assembly stay in their project.",
+"Umziehen": "Move",
+"Die alten Nummern werden nicht neu vergeben und verweisen auf die neuen. Einbaustellen, Maße und eingefrorene Stände passen weiter.": "The old numbers are never assigned again and point to the new ones. Installations, dimensions and frozen baselines still match.",
+"Die Blender-Dateien bleiben, wo sie sind: {0}. Dort bietet Blender beim nächsten Öffnen an, die neuen Nummern zu übernehmen.": "The Blender files stay where they are: {0}. The next time you open them, Blender offers to take over the new numbers.",
+"{0} ({1}) bleibt, es steckt auch in {2}.": "{0} ({1}) stays, it is also used in {2}.",
+"Wird umgezogen …": "Moving …",
+"Umgezogen nach {0}": "Moved to {0}"
 }

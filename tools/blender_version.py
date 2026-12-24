@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blender_einbau
 from mathutils import Matrix
 
+blender_einbau.UMGEZOGEN.clear()  # hier zählt, was damals in der Datei stand
 KOERPER = {"MESH", "CURVE", "SURFACE", "META", "FONT"}
 
 
