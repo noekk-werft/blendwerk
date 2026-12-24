@@ -366,7 +366,8 @@ Right-click a part in the structure tree and choose **Compare versions (3D)**. O
 The versions come from the backup of the project: every time you save in Blender counts, but only those that changed the shape are listed. Moving or rotating alone does not make a new version. The first time, Blendwerk reads all backed-up files, which can take a minute. After that it is quick.
 
 - **Side by side**, **Overlaid** with a blend slider or **Deviation of B from A**. In the deviation, B is smaller than A where it is blue and larger where it is red.
-- **Section** along X, Y or Z, **Measure** and **Marker** as in the 3D view.
+- **Section** along X, Y or Z. The cut faces are hatched, so you see wall thickness and solid material. When overlaid, grey is what both have, orange is only in A and blue only in B. If a model is not closed, the cut stays open there and a note appears at the bottom left.
+- **Measure** and **Marker** as in the 3D view, also on the cut face.
 - If the origin of the part moved between the versions, Blendwerk places B on A. The line at the bottom says by how much.
 - Below the versions, both lists also contain the STL and GLB files from the project folders. This lets you compare the current version with what you printed, for example. Blendwerk does not move files. **More**, **Search files again** finds new ones.
 

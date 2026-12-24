@@ -471,5 +471,7 @@
 "noch nicht gesichert": "not backed up yet",
 "Das Projekt von {0} hat keine Sicherung, deshalb kennt Blendwerk nur den Stand von jetzt.": "The project of {0} has no backup, so Blendwerk only knows its current version.",
 "Einstellungen von Blendwerk": "Blendwerk settings",
-"Bitte in den Einstellungen von Obsidian unter „Blendwerk“ nachsehen.": "Please look in the Obsidian settings under \"Blendwerk\"."
+"Bitte in den Einstellungen von Obsidian unter „Blendwerk“ nachsehen.": "Please look in the Obsidian settings under \"Blendwerk\".",
+"Schnittfläche: grau in A und B, orange nur in A, blau nur in B.": "Cut face: grey in A and B, orange only in A, blue only in B.",
+"{0} ist nicht überall geschlossen, dort bleibt der Schnitt offen.": "{0} is not closed everywhere, the cut stays open there."
 }

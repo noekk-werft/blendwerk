@@ -22,6 +22,7 @@ import { tr, KOMMA, SPRACHEN, sprache, spracheSetzen } from "./i18n";
 import { netze, freigeben, treffbar } from "./meshes";
 import { fm, tags, text } from "./util";
 import { ausrichten } from "./align";
+import { GRAU, Koerper, koerperVon, Schnittflaechen, schnittpunkt } from "./section-cap";
 import { aufruf, frage, istStand, schluessel, standText, TeilWahl, Version } from "./versions";
 
 const VIEW = "plm-navigator-compare";
@@ -42,7 +43,8 @@ function scan(dir: string, out: string[], depth = 0) {
   }
 }
 
-function loadObject(file: string): THREE.Object3D {
+/** STL liegt in mm mit Z oben vor, GLB nach Norm in Metern mit Y oben */
+async function loadObject(file: string): Promise<THREE.Object3D> {
   const buf = fs.readFileSync(file);
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   if (/\.stl$/i.test(file)) {
@@ -50,10 +52,12 @@ function loadObject(file: string): THREE.Object3D {
     geo.computeVertexNormals();
     return new THREE.Mesh(geo, new THREE.MeshStandardMaterial());
   }
-  let root: THREE.Object3D = new THREE.Group();
-  new GLTFLoader().parse(ab, "", (g) => { root.add(g.scene); }, (e) => console.error(e));
+  const innen = (await new GLTFLoader().parseAsync(ab, "")).scene, root = new THREE.Group();
+  innen.rotation.x = Math.PI / 2; innen.scale.setScalar(1000); root.add(innen);
   return root;
 }
+
+const FARBE = { A: 0xe8833a, B: 0x4a9eed };
 
 class CompareView extends ItemView {
   plugin: PlmNavigator;
@@ -69,6 +73,9 @@ class CompareView extends ItemView {
   measuring = false; measurePts: THREE.Vector3[] = []; sceneM = new THREE.Scene(); measureBox!: HTMLElement; measureBtn!: HTMLButtonElement;
   objA?: THREE.Object3D; objB?: THREE.Object3D; overA?: THREE.Object3D; overB?: THREE.Object3D;
   info!: HTMLElement; stage!: HTMLElement; raf = 0; files: string[] = [];
+  /** Schnittflächen je Szene und die Körper dazu; berechnet wird erst, wenn wirklich geschnitten wird */
+  flaechen = { side: [new Schnittflaechen(this.sceneA, [FARBE.A]), new Schnittflaechen(this.sceneB, [FARBE.B])], overlay: new Schnittflaechen(this.sceneO, [FARBE.A, FARBE.B]), deviation: new Schnittflaechen(this.sceneD, [GRAU]) };
+  koerper: { A?: Koerper; B?: Koerper } = {}; koerperStand = "";
   /** PLM-51: gewähltes Teil und seine Stände, der neueste zuerst. titel: was zu einer geholten STL angezeigt wird */
   teil: TFile | null = null; teilBtn!: HTMLButtonElement; versionen: Version[] = []; titel = new Map<string, { text: string; teil: TFile }>(); versatz = "";
   constructor(leaf: WorkspaceLeaf, plugin: PlmNavigator) { super(leaf); this.plugin = plugin; }
@@ -106,7 +113,11 @@ class CompareView extends ItemView {
     const clipIn = this.clipWrap.createEl("input", { type: "range", attr: { min: "0", max: "1", step: "0.002", value: "0.5", title: tr("Lage der Schnittebene") } });
     const flipLbl = this.clipWrap.createEl("label", { text: tr(" umkehren") });
     const flipIn = createEl("input", { type: "checkbox" }); flipLbl.prepend(flipIn);
-    clipSel.onchange = () => { this.clipAxis = clipSel.value as typeof this.clipAxis; this.updateClip(); };
+    clipSel.onchange = () => {
+      this.clipAxis = clipSel.value as typeof this.clipAxis;
+      if (this.clipAxis) this.clipFlip = flipIn.checked = this.camera.position[this.clipAxis] < this.controls!.target[this.clipAxis] - 1e-3;  // die Schnittfläche zeigt zum Betrachter
+      this.updateClip();
+    };
     clipIn.oninput = () => { this.clipPos = parseFloat(clipIn.value); this.updateClip(); };
     flipIn.onchange = () => { this.clipFlip = flipIn.checked; this.updateClip(); };
     // PLM-06: Abstandsmessung
@@ -125,7 +136,7 @@ class CompareView extends ItemView {
     this.legend = this.stage.createDiv("plm-nav-legend");
     this.legend.hide();
     this.info = root.createDiv("plm-nav-info");
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.stage.appendChild(this.renderer.domElement);
     this.camera.up.set(0, 0, 1);
@@ -187,13 +198,13 @@ class CompareView extends ItemView {
     }
   }
 
-  waehle(w: "A" | "B") { const v = (w === "A" ? this.selA : this.selB).value; if (istStand(v)) void this.hole(w); else this.setFile(w, v); }
+  waehle(w: "A" | "B") { const v = (w === "A" ? this.selA : this.selB).value; if (istStand(v)) void this.hole(w); else void this.setFile(w, v); }
 
   /** PLM-51: Stände eines Teils aus der Sicherung lesen und die letzten zwei zeigen */
   async zeigeTeil(f: TFile) {
     const nr = text(fm(this.app, f).teilenummer);
     this.teil = f; this.versionen = []; this.fuelle(); this.teilBtn.setText(`${nr} ${f.basename}`);
-    for (const w of ["A", "B"] as const) if (this.titel.has(w === "A" ? this.fileA : this.fileB)) this.setFile(w, "");
+    for (const w of ["A", "B"] as const) if (this.titel.has(w === "A" ? this.fileA : this.fileB)) void this.setFile(w, "");
     this.info.setText(tr("Die Stände von {0} werden aus der Sicherung gelesen. Beim ersten Mal dauert das etwas …", f.basename));
     const r = await frage<{ versionen: Version[]; unlesbar: string[]; sicherung: boolean }>(this.plugin.settings, ["--teil", nr]);
     if (this.teil !== f) return;  // inzwischen ein anderes gewählt
@@ -214,7 +225,7 @@ class CompareView extends ItemView {
     const r = await frage<{ stl: string[] }>(this.plugin.settings, ["--holen", ...wahl.flatMap((x) => aufruf(x.wert))]);
     if (this.teil !== teil || wahl.some((x) => x.sel.value !== x.wert)) return false;
     if (!r.stl) { this.info.setText(tr("Fehlgeschlagen: ") + (r.fehler ?? "")); return false; }
-    wahl.forEach((x, i) => { this.titel.set(r.stl![i], { text: x.text, teil }); this.setFile(x.w, r.stl![i]); });
+    for (const [i, x] of wahl.entries()) { this.titel.set(r.stl[i], { text: x.text, teil }); await this.setFile(x.w, r.stl[i]); }
     return true;
   }
 
@@ -240,19 +251,20 @@ class CompareView extends ItemView {
   /** Von außen: zwei Dateien setzen (Befehl "aus Notiz"). */
   select(a?: string, b?: string) {
     const sa = this.selA, sb = this.selB;
-    if (a) { sa.value = a; this.setFile("A", a); }
-    if (b) { sb.value = b; this.setFile("B", b); }
+    if (a) { sa.value = a; void this.setFile("A", a); }
+    if (b) { sb.value = b; void this.setFile("B", b); }
   }
 
-  setFile(which: "A" | "B", file: string) {
+  async setFile(which: "A" | "B", file: string) {
     const [scene, over] = which === "A" ? [this.sceneA, this.sceneO] : [this.sceneB, this.sceneO];
     const prev = which === "A" ? this.objA : this.objB; const prevO = which === "A" ? this.overA : this.overB;
     if (prev) scene.remove(prev); if (prevO) over.remove(prevO);
     if (which === "A") { this.objA = this.overA = undefined; this.fileA = file; } else { this.objB = this.overB = undefined; this.fileB = file; }
-    if (!file) { this.richteAus(); this.refit(); this.updateInfo(); this.updateDeviation(); return; }
+    if (!file) { this.richteAus(); this.refit(); this.updateClip(); this.updateInfo(); this.updateDeviation(); return; }
     try {
-      const color = which === "A" ? 0xe8833a : 0x4a9eed;
-      const o = loadObject(file), o2 = loadObject(file);
+      const color = FARBE[which];
+      const o = await loadObject(file); if ((which === "A" ? this.fileA : this.fileB) !== file) return;  // inzwischen ein anderes gewählt
+      const o2 = o.clone();
       const tint = (obj: THREE.Object3D, opacity: number) => netze(obj, (m) => {
         m.material = new THREE.MeshStandardMaterial({ color, roughness: 0.6, transparent: opacity < 1, opacity, side: THREE.DoubleSide });
       });
@@ -278,22 +290,48 @@ class CompareView extends ItemView {
       m.visible = op > 0.01;
       m.material.opacity = op; m.material.transparent = op < 0.99; m.material.depthWrite = op >= 0.99;
     });
-    const t = this.blend;
-    set(this.overA, Math.min(1, 2 * (1 - t)) * (t > 0.02 && t < 0.98 ? 0.7 : 1));
-    set(this.overB, Math.min(1, 2 * t) * (t > 0.02 && t < 0.98 ? 0.7 : 1));
+    const t = this.blend, a = Math.min(1, 2 * (1 - t)), b = Math.min(1, 2 * t);
+    set(this.overA, a * (t > 0.02 && t < 0.98 ? 0.7 : 1));
+    set(this.overB, b * (t > 0.02 && t < 0.98 ? 0.7 : 1));
+    this.flaechen.overlay.deckkraft(a, b);
   }
 
   /** PLM-05: Schnittebene quer zur gewählten Achse, Lage relativ zur gemeinsamen Hülle von A und B. */
   updateClip() {
     const r = this.renderer; if (!r) return;
     const box = this.modelBox();
-    if (!this.clipAxis || box.isEmpty()) { r.clippingPlanes = []; return; }
-    const i = { x: 0, y: 1, z: 2 }[this.clipAxis];
+    const alle = [...this.flaechen.side, this.flaechen.overlay, this.flaechen.deviation], an = !!this.clipAxis && !box.isEmpty();
+    for (const f of alle) f.gruppe.visible = an;
+    if (!an) { r.clippingPlanes = []; this.schnittLegende(); return; }
+    const i = { x: 0, y: 1, z: 2 }[this.clipAxis as "x" | "y" | "z"];
     const n = new THREE.Vector3(); n.setComponent(i, this.clipFlip ? 1 : -1);
     const pos = box.min.getComponent(i) + (box.max.getComponent(i) - box.min.getComponent(i)) * this.clipPos;
     // sichtbar bleibt, was auf der Seite liegt, in die n zeigt: n·p + c ≥ 0
     this.clipPlane.set(n, this.clipFlip ? -pos : pos);
     r.clippingPlanes = [this.clipPlane];
+    this.ladeKoerper(); for (const f of alle) f.lage(this.clipPlane, box);
+    this.schnittLegende();
+  }
+
+  /** Geschlossene Körper für die Schnittflächen, neu nur bei einem anderen Modell oder einer anderen Lage */
+  ladeKoerper() {
+    const wo = (o?: THREE.Object3D) => (o ? [o.uuid, ...o.position.toArray(), ...o.quaternion.toArray()].join() : ""), stand = wo(this.objA) + "|" + wo(this.objB);
+    if (stand === this.koerperStand) return;
+    this.koerper.A?.geo?.dispose(); this.koerper.B?.geo?.dispose();
+    const a = this.objA && koerperVon(this.objA), b = this.objB && koerperVon(this.objB);
+    this.koerper = { A: a, B: b }; this.koerperStand = stand;
+    this.flaechen.side[0].setze(a?.geo); this.flaechen.side[1].setze(b?.geo); this.flaechen.overlay.setze(a?.geo, b?.geo); this.flaechen.deviation.setze(b?.geo);
+    this.applyBlend();
+  }
+
+  /** Unten links: was die Farben der Schnittfläche heißen und welches Modell nicht geschlossen ist */
+  schnittLegende() {
+    this.legend.querySelector(".is-schnitt")?.remove();
+    const abweichung = this.mode === "deviation" && this.legend.childElementCount > 0, zeilen: string[] = [];
+    if (this.clipAxis && this.mode === "overlay" && this.koerper.A?.geo && this.koerper.B?.geo) zeilen.push(tr("Schnittfläche: grau in A und B, orange nur in A, blau nur in B."));
+    if (this.clipAxis) for (const w of ["A", "B"] as const) if (this.koerper[w]?.offen && !(w === "A" && this.mode === "deviation")) zeilen.push(tr("{0} ist nicht überall geschlossen, dort bleibt der Schnitt offen.", w));
+    if (zeilen.length) { const d = this.legend.createDiv("is-schnitt"); for (const z of zeilen) d.createDiv({ text: z }); }
+    this.legend.toggle(abweichung || zeilen.length > 0);
   }
 
   /** PLM-06: Zwei Punkte auf dem Modell anklicken, Abstand und Achsanteile in mm. */
@@ -313,7 +351,7 @@ class CompareView extends ItemView {
 
   marken = new Marken(1); marking = false; markBtn!: HTMLButtonElement;
 
-  /** Treffer unter dem Mauszeiger in der passenden Hälfte bzw. Szene (ohne Drahtgitter, mit Schnittebene). */
+  /** Treffer unter dem Mauszeiger in der passenden Hälfte bzw. Szene (ohne Drahtgitter, mit Schnittebene und Schnittfläche). */
   punktUnter(e: PointerEvent) {
     const el = this.renderer!.domElement, rect = el.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top, w = rect.width, h = rect.height;
@@ -321,9 +359,10 @@ class CompareView extends ItemView {
     if (this.mode === "side") { const half = Math.floor(w / 2); const left = x < half; scene = left ? this.sceneA : this.sceneB; vx = left ? 0 : half; vw = left ? half : w - half; }
     else scene = this.mode === "deviation" ? this.sceneD : this.sceneO;
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((x - vx) / vw) * 2 - 1, -(y / h) * 2 + 1), this.camera);
-    const clip = this.clipAxis ? this.clipPlane : null;
-    return ray.intersectObjects(scene.children, true).find((it) => treffbar(it.object)
-      && (!clip || clip.distanceToPoint(it.point) >= 0))?.point;
+    const clip = this.clipAxis ? this.clipPlane : null, { A, B } = this.koerper;
+    const p = ray.intersectObjects(scene.children, true).find((it) => treffbar(it.object) && (!clip || clip.distanceToPoint(it.point) >= 0))?.point;
+    const s = clip && schnittpunkt(ray, clip, [scene === this.sceneA || (scene === this.sceneO && this.blend < 0.995) ? A?.geo : null, scene !== this.sceneA && (scene !== this.sceneO || this.blend > 0.005) ? B?.geo : null]);
+    return s && (!p || s.distanceTo(ray.ray.origin) < p.distanceTo(ray.ray.origin)) ? s : p;
   }
 
   markeSetzen(e: PointerEvent) {
@@ -351,24 +390,14 @@ class CompareView extends ItemView {
   }
 
   pick(e: PointerEvent) {
-    const el = this.renderer!.domElement, rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top, w = rect.width, h = rect.height;
-    let scene: THREE.Scene, vx = 0, vw = w;
-    if (this.mode === "side") { const half = Math.floor(w / 2); const left = x < half; scene = left ? this.sceneA : this.sceneB; vx = left ? 0 : half; vw = left ? half : w - half; }
-    else scene = this.mode === "deviation" ? this.sceneD : this.sceneO;
-    const ndc = new THREE.Vector2(((x - vx) / vw) * 2 - 1, -(y / h) * 2 + 1);
-    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, this.camera);
-    const clip = this.clipAxis ? this.clipPlane : null;
-    const hit = ray.intersectObjects(scene.children, true).find((it) => treffbar(it.object)
-      && (!clip || clip.distanceToPoint(it.point) >= 0));
-    if (!hit) return;
+    const hit = this.punktUnter(e); if (!hit) return;
     if (this.measurePts.length >= 2) this.clearMeasure();
-    this.measurePts.push(hit.point.clone());
+    this.measurePts.push(hit.clone());
     const size = Math.max(this.modelBox().getSize(new THREE.Vector3()).length(), 1);
     const dot = new THREE.Mesh(new THREE.SphereGeometry(size * 0.006, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd400, depthTest: false }));
-    dot.position.copy(hit.point); dot.renderOrder = 10; this.sceneM.add(dot);
+    dot.position.copy(hit); dot.renderOrder = 10; this.sceneM.add(dot);
     const f = (v: number) => v.toFixed(2).replace(".", KOMMA);
-    if (this.measurePts.length === 1) { this.measureBox.setText(tr("P1 {0} / {1} / {2} mm, zweiten Punkt anklicken", f(hit.point.x), f(hit.point.y), f(hit.point.z))); return; }
+    if (this.measurePts.length === 1) { this.measureBox.setText(tr("P1 {0} / {1} / {2} mm, zweiten Punkt anklicken", f(hit.x), f(hit.y), f(hit.z))); return; }
     const [a, b] = this.measurePts, d = b.clone().sub(a);
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xffd400, depthTest: false }));
     line.renderOrder = 10; this.sceneM.add(line);
@@ -379,7 +408,7 @@ class CompareView extends ItemView {
   updateDeviation() {
     const active = this.mode === "deviation";
     if (!active || !this.objA || !this.objB) {
-      this.legend.hide();
+      this.legend.empty(); this.schnittLegende();
       if (active) this.info.setText(tr("Für die Abweichung A und B wählen (STL; GLB erst nach dem Laden)."));
       return;
     }
@@ -415,6 +444,7 @@ class CompareView extends ItemView {
     const lab = this.legend.createDiv("plm-nav-legend-labels");
     lab.createSpan({ text: `−${f(scale)} mm` }); lab.createSpan({ text: "0" }); lab.createSpan({ text: `+${f(scale)} mm` });
     this.legend.createDiv({ cls: "plm-nav-legend-hint", text: tr("Blau: B liegt innerhalb von A (kleiner, dünner). Rot: B liegt außerhalb (größer, dicker).") });
+    this.schnittLegende();
     this.info.setText(tr("Abweichung B gegen A: größte +{0} mm, größte −{1} mm, Mittel |Δ| {2} mm, {3} Punkte. Farbskala ±{4} mm{5}.", f(maxP), f(-maxM), f(sumAbs / Math.max(1, d.length)), d.length, f(scale), manual > 0 ? "" : tr(" (automatisch, 98 % der Punkte)")) + this.versatz);
   }
 
