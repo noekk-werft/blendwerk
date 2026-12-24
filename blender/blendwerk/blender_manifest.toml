@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "blendwerk"
-version = "0.17.0"
+version = "0.18.0"
 name = "Blendwerk"
 tagline = "Meldet Teile nach dem Speichern an Obsidian"
 maintainer = "Armin"

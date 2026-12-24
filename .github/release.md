@@ -1,17 +1,21 @@
-Move parts to another project and dimension radii.
+Blendwerk in French and Dutch.
 
-- **Move parts:** right-click a part or an assembly in the structure tree to move it to another project. A window shows the new numbers before anything changes. The old number is kept on record and never given out again, and positions, dimensions, history and frozen revisions stay intact. The Blender file stays where it is. When you open it, the **Blendwerk** tab offers the new numbers.
-- **Radii:** in the 3D view, **Add dimension** now recognises arcs. Click a rounded corner twice to get its radius. Beyond a semicircle you get the diameter. Radii appear on the three-view drawing.
-- **Soft roundings:** roundings without a sharp edge can be measured too, such as the outer contour of a housing. If two roundings meet, a window asks which one you mean. Spirals, cones and free-form shapes have no single radius, so you get a hint instead.
+- **French and Dutch:** interface, drawings, parts lists, notes, Blender extension, installation window and handbook are now available in both languages, alongside English and German. For Belgium there is a variant of each that uses the local date format.
+- **Switching:** in Obsidian under Settings, Blendwerk, **Sprache / Language**. New installations follow the language of Windows. For the handbook and the note templates in the new language, run the installation again and choose the language at the top right. Notes you have changed yourself stay as they are.
+- **Smaller fixes:** some field names in dialogs stayed English in every language, and the wording of the e-mail draft for parts lists was wrong in English.
+
+The French and Dutch texts have not been checked by native speakers yet. If something sounds odd, please open an issue.
 
 **Installation and update:** download `Blendwerk.zip`, extract it and double-click **Installieren**. Restart Obsidian and Blender afterwards. Projects, settings and notes stay. The other files are for the Obsidian directory.
 
 ---
 
-Teile in ein anderes Projekt umziehen und Radien bemaßen.
+Blendwerk auf Französisch und Niederländisch.
 
-- **Teile umziehen:** Per Rechtsklick im Strukturbaum zieht ein Teil oder eine Baugruppe in ein anderes Projekt um. Ein Fenster zeigt die neuen Nummern, bevor sich etwas ändert. Die alte Nummer bleibt vermerkt und wird nicht neu vergeben, Einbaustellen, Maße, Verlauf und eingefrorene Stände bleiben. Die Blender-Datei bleibt, wo sie ist. Öffnest Du sie, bietet der Reiter **Blendwerk** die neuen Nummern an.
-- **Radien:** **Maß setzen** in der 3D-Ansicht erkennt jetzt Bögen. Eine abgerundete Ecke zweimal anklicken ergibt den Radius, über einen Halbkreis hinaus den Durchmesser. Radien stehen auch auf der Dreitafelprojektion.
-- **Weiche Rundungen:** Auch Rundungen ohne scharfe Kante lassen sich messen, zum Beispiel die Außenkontur eines Gehäuses. Treffen sich zwei Rundungen, fragt ein Fenster, welche gemeint ist. Spiralen, Kegel und freie Formen haben keinen einzelnen Radius, dort kommt ein Hinweis.
+- **Französisch und Niederländisch:** Oberfläche, Zeichnungen, Stücklisten, Notizen, Blender-Erweiterung, Installationsfenster und Handbuch gibt es jetzt auch in diesen beiden Sprachen, neben Deutsch und Englisch. Für Belgien ist jeweils eine Variante mit dem dort üblichen Datum dabei.
+- **Umstellen:** in Obsidian unter Einstellungen, Blendwerk, **Sprache / Language**. Neue Installationen richten sich nach der Sprache von Windows. Für Handbuch und Notizvorlagen in der neuen Sprache die Installation noch einmal starten und die Sprache oben rechts wählen. Selbst geänderte Notizen bleiben, wie sie sind.
+- **Kleinere Korrekturen:** Einige Feldnamen in den Fenstern wurden nie übersetzt, und der E-Mail-Entwurf zur Stückliste war auf Englisch falsch formuliert.
+
+Die französischen und niederländischen Texte hat noch kein Muttersprachler geprüft. Klingt etwas seltsam, bitte ein Issue anlegen.
 
 **Installation und Aktualisierung:** `Blendwerk.zip` laden, entpacken und **Installieren** doppelklicken. Danach Obsidian und Blender neu starten. Projekte, Einstellungen und Notizen bleiben. Die übrigen Dateien braucht das Verzeichnis von Obsidian.
