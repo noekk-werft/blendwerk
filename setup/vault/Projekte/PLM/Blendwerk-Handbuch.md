@@ -212,7 +212,7 @@ In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigensc
 
 ![[Blendwerk-Handbuch_Strukturbaum.svg]]
 
-Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt ein Teil mehrfach vor, klappt **Einbaustellen** die einzelnen LOs auf (3). **Alles aufklappen** und **Alles zuklappen** stehen direkt über dem Baum.
+Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt ein Teil mehrfach vor, klappt **Einbaustellen** die einzelnen LOs auf (3). **Alles aufklappen** und **Alles zuklappen** stehen direkt über dem Baum. Das Zahnrad oben rechts öffnet die Einstellungen von Blendwerk.
 
 | Knopf | Wirkung |
 |---|---|
@@ -363,7 +363,8 @@ Im Strukturbaum ein Teil rechts anklicken und **Stände vergleichen (3D)** wähl
 Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender zählt, aufgeführt wird aber nur, was die Form geändert hat. Verschieben oder Drehen allein macht keinen neuen Stand. Beim ersten Mal liest Blendwerk alle gesicherten Dateien, das kann eine Minute dauern. Danach geht es schnell.
 
 - **Nebeneinander**, **Überlagert** mit Überblendregler oder **Abweichung B gegen A**. Bei der Abweichung ist B an blauen Stellen kleiner, an roten größer als A.
-- **Schnitt** entlang X, Y oder Z, **Messen** und **Marke** wie in der 3D-Ansicht.
+- **Schnitt** entlang X, Y oder Z. Die Schnittflächen sind schraffiert, so siehst Du Wandstärken und volles Material. Beim Überlagern ist grau, was beide haben, orange gibt es nur in A und blau nur in B. Ist ein Modell nicht geschlossen, bleibt der Schnitt dort offen, und unten links steht ein Hinweis.
+- **Messen** und **Marke** wie in der 3D-Ansicht, auch auf der Schnittfläche.
 - Ist der Nullpunkt des Teils zwischen den Ständen gewandert, legt Blendwerk B passend auf A. Unten steht dann, um wie viel verschoben wurde.
 - Unter den Ständen stehen in beiden Listen auch die STL- und GLB-Dateien aus den Projektordnern. So vergleichst Du zum Beispiel den jetzigen Stand mit dem, was Du gedruckt hast. Dateien verschiebt Blendwerk nicht. Neue findet **Mehr**, **Dateien neu suchen**.
 
