@@ -1,33 +1,27 @@
 import * as THREE from "three";
+import { ausgleich, quer } from "./circle";
 import { linienzuege } from "./hidden";
 import { KOMMA } from "./i18n";
 import { netze } from "./meshes";
+import { Flaeche, Linie } from "./surface";
 
 /** PLM-26: Ecken und runde Kanten eines Teils erkennen, Maße daran festmachen. Alles in mm, Einbaulage, Z oben. */
 export type P3 = [number, number, number];
 /** w und mitte nur beim offenen Bogen (PLM-57): Öffnungswinkel in Grad und der Punkt in der Mitte des Bogens */
 export interface Kreis { m: P3; r: number; n: P3; punkte: P3[]; w?: number; mitte?: P3 }
-export interface Merkmale { ecken: P3[]; kreise: Kreis[] }
+export interface Merkmale { ecken: P3[]; kreise: Kreis[]; /** alle scharfen Kanten */ zuege: Linie[]; flaeche: Flaeche }
 /** Abstand zweier Punkte (längs einer Achse oder direkt), Durchmesser oder Radius. ta/tb: Teilenummern, an denen das Maß hängt.
- *  Am offenen Bogen sind b und w die Mitte des Bogens und sein Öffnungswinkel. */
-export interface Mass { art: "abstand" | "durchmesser" | "radius"; richtung?: "x" | "y" | "z" | "direkt"; a: P3; b?: P3; r?: number; n?: P3; w?: number; ta: string; tb?: string }
+ *  Am offenen Bogen sind b und w die Mitte des Bogens und sein Öffnungswinkel. weich: Rundung ohne scharfe Kante (PLM-57). */
+export interface Mass { art: "abstand" | "durchmesser" | "radius"; richtung?: "x" | "y" | "z" | "direkt"; a: P3; b?: P3; r?: number; n?: P3; w?: number; weich?: boolean; ta: string; tb?: string }
 export type Fang = { typ: "ecke"; p: P3 } | { typ: "kreis"; p: P3; kreis: Kreis };
+/** Rundung ohne scharfe Kante: alle Bögen an der Stelle, am Teil selbst */
+export interface Rundung { typ: "rund"; p: P3; masse: Mass[] }
+/** Radius bis zum Halbkreis, darüber wie am vollen Kreis der Durchmesser */
+export const alsRadius = (k: Kreis) => k.w !== undefined && k.w <= 181;
+export const kreismass = (k: Kreis, ta: string): Mass => ({ art: alsRadius(k) ? "radius" : "durchmesser", a: k.m, r: k.r, n: k.n, ...(k.w ? { b: k.mitte, w: k.w } : {}), ta });
 
 const ACHSEN: P3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 export const abst = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-/** Zwei Achsen in der Ebene quer zu n */
-const quer = (n: P3) => { const N = new THREE.Vector3(...n), U = new THREE.Vector3(Math.abs(n[0]) > 0.9 ? 0 : 1, Math.abs(n[0]) > 0.9 ? 1 : 0, 0).cross(N).normalize(); return { N, U, V: N.clone().cross(U) }; };
-
-/** Ausgleichskreis nach Kåsa: x² + y² = 2ax + 2by + c, lineare Gleichungen 3 × 3. Gibt a, b und den Radius. */
-function ausgleich(q: number[][]): [number, number, number] | null {
-  const M = new THREE.Matrix3(), e = M.elements.fill(0), re = new THREE.Vector3();
-  for (const [x, y] of q) { const z = x * x + y * y; e[0] += x * x; e[1] += x * y; e[2] += x; e[4] += y * y; e[5] += y; e[8]++; re.x += x * z; re.y += y * z; re.z += z; }
-  e[3] = e[1]; e[6] = e[2]; e[7] = e[5];
-  if (Math.abs(M.determinant()) < 1e-12) return null;
-  const l = re.applyMatrix3(M.invert()), a = l.x / 2, b = l.y / 2;
-  return [a, b, Math.sqrt(Math.max(0, l.z + a * a + b * b))];
-}
 
 /** Kreis durch eine geschlossene Kante, auch wenn sie auf einer gewölbten Fläche liegt (Bohrung längs einer Hauptachse). */
 export function kreisAus(pk: P3[]): Kreis | null {
@@ -99,14 +93,15 @@ function bogenAus(P: THREE.Vector3[], zu: boolean, a: number, anz: number, lang:
 }
 
 export function merkmale(obj: THREE.Object3D): Merkmale {
-  const aus: Merkmale = { ecken: [], kreise: [] };
   obj.updateWorldMatrix(true, true);
+  const aus: Merkmale = { ecken: [], kreise: [], zuege: [], flaeche: new Flaeche(obj) };
   const mm = new THREE.Matrix4().makeScale(1000, 1000, 1000);
   netze(obj, (o) => {
     const { punkte, zuege } = linienzuege(o.geometry, mm.clone().multiply(o.matrixWorld), 1e3, false);
     const P = (i: number): P3 => [punkte[i * 3], punkte[i * 3 + 1], punkte[i * 3 + 2]], ecken = new Set<number>(), rund = new Set<number>();
     for (const z of zuege) {
       const zu = z.length > 3 && z[0] === z[z.length - 1];
+      aus.zuege.push({ p: (zu ? z.slice(0, -1) : z).map(P), zu });
       const k = zu ? kreisAus(z.slice(0, -1).map(P)) : null;
       if (k) { z.forEach((i) => rund.add(i)); aus.kreise.push(k); continue; }
       const n = zu ? z.length - 1 : z.length;
@@ -139,9 +134,21 @@ export function fange(m: Merkmale, treffer: P3, zeige: (p: P3) => [number, numbe
   return best;
 }
 
+/** Nächste scharfe Kante am Mauszeiger, egal welche Form sie hat */
+export function kanteBei(m: Merkmale, treffer: P3, zeige: (p: P3) => [number, number], maus: [number, number], jePx: number, tol = 12): { linie: Linie; i: number; p: P3 } | null {
+  let best: { linie: Linie; i: number; p: P3 } | null = null, bd = tol;
+  for (const linie of m.zuege) for (let i = 0; i < linie.p.length - (linie.zu ? 0 : 1); i++) {
+    const a = linie.p[i], b = linie.p[(i + 1) % linie.p.length], v = [0, 1, 2].map((k) => b[k] - a[k]), t = Math.min(1, Math.max(0, v.reduce((s, x, k) => s + x * (treffer[k] - a[k]), 0) / (v.reduce((s, x) => s + x * x, 0) || 1)));
+    const q = a.map((x, k) => x + v[k] * t) as P3; if (abst(q, treffer) > jePx * tol * 2.5) continue;
+    const [x, y] = zeige(q), d = Math.hypot(x - maus[0], y - maus[1]); if (d < bd) { bd = d; best = { linie, i, p: q }; }
+  }
+  return best;
+}
+
 /** Hängt das Maß noch an vorhandenen Ecken oder Kreisen? Nach einer Änderung am Teil sonst nicht mehr verwenden. */
 export function gueltig(mass: Mass, je: (nummer: string) => Merkmale[]): boolean {
   const punkt = (p: P3, nr: string) => je(nr).some((m) => m.ecken.some((e) => abst(e, p) < 0.02) || m.kreise.some((k) => abst(k.m, p) < 0.02 || (k.w && k.punkte.some((q) => abst(q, p) < 0.02))));
+  if (mass.weich) return je(mass.ta).some((m) => m.flaeche.traegt(mass, m.zuege));
   if (mass.art !== "abstand") return je(mass.ta).some((m) => m.kreise.some((k) => abst(k.m, mass.a) < 0.02 && Math.abs(k.r - mass.r!) < 0.01 && (!mass.b || (!!k.mitte && abst(k.mitte, mass.b) < 0.05))));
   return punkt(mass.a, mass.ta) && punkt(mass.b!, mass.tb ?? mass.ta);
 }

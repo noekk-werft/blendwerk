@@ -350,9 +350,10 @@ Click **Add dimension**, then the model. The click snaps to corners and round ed
 | Two round edges | Distance between the hole centres |
 | The same round edge twice | Diameter |
 | The same arc twice, for example a rounded corner | Radius, such as R5. If the arc is more than a semicircle, the diameter |
+| A soft rounding without a sharp edge twice | Radius or diameter. If two roundings meet there, for example the outer contour and an edge fillet, a window asks which one |
 | An arc, then another place | Distance from the centre of the arc |
 
-A rounding needs at least three segments in Blender to be recognised as an arc. Edges that are softly rounded all over have no line to click.
+A rounding needs at least three segments in Blender to be recognised as an arc. Spirals, cones and free-form shapes have no single radius, so you get a hint instead of a dimension. If a fillet runs all the way around, its radius sits where the drawing shows it. If a soft rounding lies at an angle in space, its dimension only appears in the 3D view and not on the drawing.
 
 The dimensions are stored with the part. If the part changes at that point, the dimension turns red and no longer appears on the drawing. Delete it and add it again.
 

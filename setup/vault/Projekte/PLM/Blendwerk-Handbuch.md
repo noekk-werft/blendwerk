@@ -347,9 +347,10 @@ Ist der Baum zu, holt ihn **Mehr**, **Strukturbaum zeigen** zurück. Das Achsenk
 | Zwei runde Kanten | Lochabstand von Mitte zu Mitte |
 | Dieselbe runde Kante zweimal | Durchmesser |
 | Denselben Bogen zweimal, zum Beispiel eine abgerundete Ecke | Radius, etwa R5. Geht der Bogen über einen Halbkreis hinaus, der Durchmesser |
+| Eine weiche Rundung ohne scharfe Kante zweimal | Radius oder Durchmesser. Treffen sich dort zwei Rundungen, zum Beispiel Außenkontur und Kantenverrundung, fragt ein Fenster welche |
 | Einen Bogen, dann eine andere Stelle | Abstand ab der Mitte des Bogens |
 
-Eine Rundung braucht in Blender mindestens drei Segmente, damit sie als Bogen erkannt wird. Kanten, die ringsum weich verrundet sind, haben keine Linie zum Anklicken.
+Eine Rundung braucht in Blender mindestens drei Segmente, damit sie als Bogen erkannt wird. An Spiralen, Kegeln und freien Formen gibt es keinen einzelnen Radius, dort kommt ein Hinweis statt eines Maßes. Läuft eine Verrundung rundherum, sitzt ihr Radius an der Stelle, die auf der Zeichnung zu sehen ist. Liegt eine weiche Rundung schräg im Raum, steht ihr Maß nur in der 3D-Ansicht und nicht auf der Zeichnung.
 
 Die Maße bleiben am Teil gespeichert. Ändert sich das Teil an der Stelle, wird das Maß rot und kommt nicht mehr auf die Zeichnung. Dann löschen und neu setzen.
 

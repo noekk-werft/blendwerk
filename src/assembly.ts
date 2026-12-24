@@ -185,7 +185,7 @@ export class AssemblyView extends ItemView {
     if (an && !this.daten) { new Notice(tr("Erst eine Baugruppe laden.")); return; }
     if (an && this.markieren) this.markenModus(false);
     if (an && this.explosion) { this.explosion = 0; this.explRegler.value = "0"; this.explodieren(); new Notice(tr("Explosion zurückgesetzt, gemessen wird in Einbaulage.")); }
-    this.masse.an = an; this.masse.start = null; this.masse.gruppe.visible = an; this.massHinweis = tr("Ecke oder runde Kante anklicken.");
+    this.masse.an = an; this.masse.start = null; this.masse.gruppe.visible = an; this.massHinweis = tr("Ecke, runde Kante oder Rundung anklicken.");
     this.massBtn.toggleClass("mod-cta", an); this.renderer.domElement.style.cursor = an ? "crosshair" : ""; this.massFeld.toggle(an);
     if (an) { this.koll.hide(); this.setzeMarke(null); this.waehle(null); await this.masse.laden([...this.massTeile().map((t) => t.nummer), this.massCi()]); this.massZeigen(); }
   }
@@ -193,7 +193,7 @@ export class AssemblyView extends ItemView {
   massKlick(e: PointerEvent) {
     const r = this.renderer.domElement.getBoundingClientRect(), teile = this.massTeile();
     this.massHinweis = this.masse.klick(this.masse.suche([e.clientX - r.left, e.clientY - r.top], r.width, r.height, this.camera, teile), this.massCi(),
-      () => { this.massHinweis = tr("Gesetzt. Nächstes Maß: Ecke oder runde Kante anklicken."); this.massZeigen(); });
+      () => { this.massHinweis = tr("Gesetzt. Nächstes Maß: Ecke, runde Kante oder Rundung anklicken."); this.massZeigen(); });
     this.massZeigen();
   }
 
