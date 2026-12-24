@@ -346,6 +346,10 @@ Ist der Baum zu, holt ihn **Mehr**, **Strukturbaum zeigen** zurück. Das Achsenk
 | Zwei Ecken | Abstand, wahlweise Breite, Tiefe, Höhe oder direkt |
 | Zwei runde Kanten | Lochabstand von Mitte zu Mitte |
 | Dieselbe runde Kante zweimal | Durchmesser |
+| Denselben Bogen zweimal, zum Beispiel eine abgerundete Ecke | Radius, etwa R5. Geht der Bogen über einen Halbkreis hinaus, der Durchmesser |
+| Einen Bogen, dann eine andere Stelle | Abstand ab der Mitte des Bogens |
+
+Eine Rundung braucht in Blender mindestens drei Segmente, damit sie als Bogen erkannt wird. Kanten, die ringsum weich verrundet sind, haben keine Linie zum Anklicken.
 
 Die Maße bleiben am Teil gespeichert. Ändert sich das Teil an der Stelle, wird das Maß rot und kommt nicht mehr auf die Zeichnung. Dann löschen und neu setzen.
 

@@ -69,7 +69,7 @@ export class AssemblyView extends ItemView {
     art.onchange = () => { this.explArt = art.value as ExplosionsArt; this.explodieren(); };
     this.markBtn = bar.createEl("button", { text: tr("Marken setzen beenden"), cls: "mod-cta" }); this.markBtn.hide();
     this.markBtn.onclick = () => this.markenModus(false);
-    this.massBtn = bar.createEl("button", { text: tr("Maß setzen"), attr: { title: tr("Ecken oder runde Kanten anklicken: Abstand, Durchmesser, Lochabstand. Die Maße erscheinen in der Dreitafelprojektion.") } });
+    this.massBtn = bar.createEl("button", { text: tr("Maß setzen"), attr: { title: tr("Ecken oder runde Kanten anklicken: Abstand, Durchmesser, Radius, Lochabstand. Die Maße erscheinen in der Dreitafelprojektion.") } });
     this.massBtn.onclick = () => this.massModus(!this.masse.an);
     bar.createEl("button", { text: tr("Zeichnung (DIN)"), attr: { title: tr("Explosionszeichnung mit Stückliste oder Dreitafelprojektion eines Teils als PDF, mit Rahmen und Schriftfeld") } }).onclick = () => this.zeichnung();
     bar.createEl("button", { text: tr("Neu erzeugen"), attr: { title: tr("Teile neu aus den Blender-Dateien exportieren (dauert etwas)") } }).onclick = () => this.erzeugen();

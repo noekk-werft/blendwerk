@@ -1,7 +1,7 @@
 import { App, Modal, Setting, normalizePath } from "obsidian";
 import * as THREE from "three";
 import { anEinbau, aufsTeil, inLage, lageVon, nurVerschoben } from "./placement";
-import { Fang, Mass, Merkmale, P3, fange, gueltig, masstext, merkmale, wert, zahl } from "./snap";
+import { Fang, Kreis, Mass, Merkmale, P3, fange, gueltig, masstext, merkmale, wert, zahl } from "./snap";
 import { tr } from "./i18n";
 import { freigeben } from "./meshes";
 import { json } from "./util";
@@ -70,13 +70,17 @@ export class Masse {
     for (const c of [...this.gruppe.children]) { this.gruppe.remove(c); freigeben(c); }
     const linie = (pk: THREE.Vector3[], farbe: number) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pk), new THREE.LineBasicMaterial({ color: farbe, depthTest: false, transparent: true })); l.renderOrder = 31; this.gruppe.add(l); };
     const punkt = (p: P3, farbe: number) => { const s = new THREE.Mesh(new THREE.SphereGeometry(this.groesse * 0.005, 10, 8), new THREE.MeshBasicMaterial({ color: farbe, depthTest: false, transparent: true })); s.position.copy(v3(p)); s.renderOrder = 31; this.gruppe.add(s); };
-    const ring = (m: P3, r: number, n: P3, farbe: number) => {
-      const N = new THREE.Vector3(...n), U = new THREE.Vector3(Math.abs(n[0]) > 0.9 ? 0 : 1, Math.abs(n[0]) > 0.9 ? 1 : 0, 0).cross(N).normalize(), V = N.clone().cross(U);
-      linie(Array.from({ length: 49 }, (_, i) => v3(m).addScaledVector(U, (Math.cos((i / 24) * Math.PI) * r) / 1000).addScaledVector(V, (Math.sin((i / 24) * Math.PI) * r) / 1000)), farbe);
+    // Kreis, mit mitte und w (Grad) nur der Bogen
+    const ring = (m: P3, r: number, n: P3, farbe: number, mitte?: P3, w = 360) => {
+      const N = new THREE.Vector3(...n), U = mitte ? v3(mitte).sub(v3(m)).normalize() : new THREE.Vector3(Math.abs(n[0]) > 0.9 ? 0 : 1, Math.abs(n[0]) > 0.9 ? 1 : 0, 0).cross(N).normalize(), V = N.clone().cross(U);
+      linie(Array.from({ length: 49 }, (_, i) => { const t = ((i / 48 - 0.5) * w * Math.PI) / 180; return v3(m).addScaledVector(U, (Math.cos(t) * r) / 1000).addScaledVector(V, (Math.sin(t) * r) / 1000); }), farbe);
     };
     for (const { m: roh, w: m } of this.liste(teile, baugruppe)) {
       const ok = this.passt(roh, teile), farbe = ok ? 0x0b57d0 : 0xd32f2f, s = schild(masstext(m) + (ok ? "" : " ?"), ok ? "#0b57d0" : "#d32f2f", this.groesse * 0.035);
-      if (m.art === "durchmesser") { ring(m.a, m.r!, m.n!, farbe); s.position.copy(v3(m.a)); }
+      if (m.art !== "abstand") {
+        ring(m.a, m.r!, m.n!, farbe, m.b, m.w); s.position.copy(v3(m.a));
+        if (m.art === "radius") { const c = v3(m.a), b = v3(m.b!); linie([c, b], farbe); s.position.copy(b).addScaledVector(b.clone().sub(c).normalize(), this.groesse * 0.035); }
+      }
       else {
         const a = v3(m.a), b = v3(m.b!), k = a.clone();
         if (m.richtung === "direkt") k.copy(b); else k.setComponent({ x: 0, y: 1, z: 2 }[m.richtung!], b.getComponent({ x: 0, y: 1, z: 2 }[m.richtung!]));
@@ -84,7 +88,7 @@ export class Masse {
       }
       this.gruppe.add(s);
     }
-    if (this.start) { const f = this.start.fang; punkt(f.p, 0xff6d00); if (f.typ === "kreis") ring(f.kreis.m, f.kreis.r, f.kreis.n, 0xff6d00); }
+    if (this.start) { const f = this.start.fang; punkt(f.p, 0xff6d00); if (f.typ === "kreis") ring(f.kreis.m, f.kreis.r, f.kreis.n, 0xff6d00, f.kreis.mitte, f.kreis.w); }
   }
 
   /** Maße der sichtbaren Teile und der Baugruppe. w = Maß im Bild; bei mehreren Einbaustellen an einer davon, möglichst einer ungedrehten. */
@@ -104,10 +108,14 @@ export class Masse {
   /** Klick verarbeiten. Gibt den Hinweistext zurück, fertig wird nach dem Setzen aufgerufen. */
   klick(t: { fang: Fang; teil: MassTeil } | null, baugruppe: string, fertig: () => void): string {
     if (!t) return tr("Hier ist keine Ecke und keine runde Kante. Etwas näher heranzoomen hilft.");
-    if (!this.start) { this.start = t; return t.fang.typ === "kreis" ? tr("Runde Kante gewählt. Nochmal anklicken = Durchmesser, andere Stelle = Abstand ab Mitte.") : tr("Erster Punkt gesetzt, jetzt den zweiten anklicken."); }
+    // Radius bis zum Halbkreis, darüber wie am vollen Kreis der Durchmesser
+    const alsRadius = (k: Kreis) => k.w !== undefined && k.w <= 181;
+    if (!this.start) { this.start = t; return t.fang.typ === "kreis" ? alsRadius(t.fang.kreis) ? tr("Bogen gewählt. Nochmal anklicken = Radius, andere Stelle = Abstand ab Mitte.") : tr("Runde Kante gewählt. Nochmal anklicken = Durchmesser, andere Stelle = Abstand ab Mitte.") : tr("Erster Punkt gesetzt, jetzt den zweiten anklicken."); }
     const a = this.start; this.start = null;
     if (a.fang.typ === "kreis" && t.fang.typ === "kreis" && a.fang.kreis === t.fang.kreis) {
-      const k = a.fang.kreis; void this.dazu(aufsTeil({ art: "durchmesser", a: k.m, r: k.r, n: k.n, ta: a.teil.nummer }, lageVon(a.teil.obj)), baugruppe).then(fertig); return tr("Durchmesser gesetzt.");
+      const k = a.fang.kreis, radius = alsRadius(k), offen = k.w ? { b: k.mitte, w: k.w } : {};
+      void this.dazu(aufsTeil({ art: radius ? "radius" : "durchmesser", a: k.m, r: k.r, n: k.n, ...offen, ta: a.teil.nummer }, lageVon(a.teil.obj)), baugruppe).then(fertig);
+      return radius ? tr("Radius gesetzt.") : tr("Durchmesser gesetzt.");
     }
     const welt: Mass = { art: "abstand", richtung: "direkt", a: a.fang.p, b: t.fang.p, ta: a.teil.nummer };
     // Auch zwei Einbaustellen desselben Teils sind ein Maß der Baugruppe

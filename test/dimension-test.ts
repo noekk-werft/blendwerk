@@ -1,7 +1,7 @@
 // PLM-26: runde Kanten, Ecken, Einrasten, Gültigkeit und Staffelung der Maße.
 import * as THREE from "three";
-import { Mass, P3, fange, gueltig, masstext, merkmale } from "../src/snap";
-import { staffeln, verteile, Sicht } from "../src/dimension";
+import { Mass, P3, boegen, fange, gueltig, masstext, merkmale } from "../src/snap";
+import { aufsBlatt, staffeln, verteile, Sicht } from "../src/dimension";
 import { anEinbau, aufsTeil, einbauen, inLage } from "../src/placement";
 import { explosionslage } from "../src/explosion";
 import { plane } from "../src/threeview";
@@ -29,6 +29,7 @@ ok("Bohrung in gewölbter Fläche Ø 4", dk.length === 2 && dk.every((d) => d ==
 const oval = new THREE.Shape(); oval.absellipse(0, 0, 0.01, 0.008, 0, Math.PI * 2, false, 0);
 ok("Ellipse ist kein Kreis", merkmale(new THREE.Mesh(new THREE.ExtrudeGeometry(oval, { depth: 0.002, bevelEnabled: false, curveSegments: 24 }))).kreise.length === 0);
 
+const dreh = new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0.1, 0.2, 0.3);
 const zeige = (p: P3): [number, number] => [p[0] * 10, p[1] * 10];
 ok("Einrasten auf Ecke", fange(m, [79.7, 49.6, 6], zeige, [797, 496], 0.1)?.typ === "ecke");
 ok("Einrasten auf runde Kante", fange(m, [22.8, 25, 6], zeige, [228, 250], 0.1)?.typ === "kreis");
@@ -52,11 +53,35 @@ const geschnitten = [{ ...sichten[0], schnitt: -25 }, sichten[1], sichten[2]];
 ok("weggeschnittene Punkte wandern in die Seitenansicht", verteile([vorn], geschnitten).belegung.map((b) => b.rechts.length).join() === "0,1,0");
 belegung[2].unten.push({ p: [0, 0], q: [80, 0], von: 0, bis: 80, text: "80", ebene: 0, vor: false }); staffeln(belegung[2], 1);
 ok("langes Maß liegt außen", belegung[2].unten.find((a) => a.text === "80")!.ebene > belegung[2].unten.find((a) => a.text === "40")!.ebene, belegung[2].unten.map((a) => [a.text, a.ebene]));
+// PLM-57: Platte 80 × 50 × 6 mit zwei runden Ecken R 5 und R 12, dazu ein Langloch und eine angeflachte Welle
+const eck = new THREE.Shape(); eck.moveTo(0, 0); eck.lineTo(0.08, 0); eck.lineTo(0.08, 0.045); eck.absarc(0.075, 0.045, 0.005, 0, Math.PI / 2, false); eck.lineTo(0.012, 0.05); eck.absarc(0.012, 0.038, 0.012, Math.PI / 2, Math.PI, false); eck.closePath();
+const lang = new THREE.Path(); lang.moveTo(0.03, 0.02); lang.lineTo(0.05, 0.02); lang.absarc(0.05, 0.023, 0.003, -Math.PI / 2, Math.PI / 2, false); lang.lineTo(0.03, 0.026); lang.absarc(0.03, 0.023, 0.003, Math.PI / 2, 1.5 * Math.PI, false); eck.holes.push(lang);
+const er = merkmale(new THREE.Mesh(new THREE.ExtrudeGeometry(eck, { depth: 0.006, bevelEnabled: false, curveSegments: 8 }))), rs = er.kreise.map((k) => `${+k.r.toFixed(2)}/${k.w}`).sort();
+ok("Bögen: runde Ecken und Langlochenden", rs.join() === "12/90,12/90,3/180,3/180,3/180,3/180,5/90,5/90", rs);
+ok("Punkte im Bogen sind keine Ecken", er.ecken.length === 4, er.ecken);
+const r5 = er.kreise.find((k) => Math.abs(k.r - 5) < 0.01 && k.m[2] > 5)!, r12 = er.kreise.find((k) => Math.abs(k.r - 12) < 0.01 && k.m[2] > 5)!;
+ok("Mitte und Bogenmitte genau", Math.hypot(r5.m[0] - 75, r5.m[1] - 45) < 0.001 && Math.hypot(r5.mitte![0] - 75 - 5 * Math.SQRT1_2, r5.mitte![1] - 45 - 5 * Math.SQRT1_2) < 0.001, [r5.m, r5.mitte]);
+ok("Einrasten auf den Bogen, nicht auf seine Sehne", fange(er, [78.5, 48.5, 6], zeige, [785, 485], 0.1)?.typ === "kreis" && fange(er, [77, 46.5, 6], zeige, [770, 465], 0.1) === null);
+const mr: Mass = { art: "radius", a: r5.m, b: r5.mitte, r: r5.r, n: r5.n, w: r5.w, ta: "T" }, m12: Mass = { ...mr, a: r12.m, b: r12.mitte, r: r12.r, n: r12.n };
+ok("Radius R5, gültig am Teil", masstext(mr) === "R5" && gueltig(mr, () => [er]) && !gueltig({ ...mr, r: 6 }, () => [er]) && !gueltig(mr, () => [m]), masstext(mr));
+const br = verteile([mr, m12], sichten).belegung, blatt = aufsBlatt(br[2], sichten[2], 100, 100, 1).map((b) => (b.typ === "kreis" ? [b.text, b.radius, ...b.e.map((v) => +v.toFixed(1))] : []));
+ok("Radien in der Draufsicht, Zahl außen an der Ecke", br[2].kreise.length === 2 && JSON.stringify(blatt) === JSON.stringify([["R5", true, 182.1, 97.9], ["R12", true, 100, 100]].map((b) => (b[0] === "R12" ? ["R12", true, +(112 - 17 * Math.SQRT1_2).toFixed(1), +(112 - 17 * Math.SQRT1_2).toFixed(1)] : b))), blatt);
+const halbkreis = (mitte: P3, w: number): Mass => ({ art: "radius", a: [30, 50, 6], b: mitte, r: 7, n: [0, 0, 1], w, ta: "T" }), hin = (m: Mass) => { const b = aufsBlatt(verteile([m], sichten).belegung[2], sichten[2], 0, 0, 1)[0]; return b.typ === "kreis" ? [+(b.e[0] - 30).toFixed(1), +b.e[1].toFixed(1)] : []; };
+ok("steile Hinweislinie weicht zur Seite aus, bleibt aber am Bogen", JSON.stringify([hin(halbkreis([30, 43, 6], 180)), hin(halbkreis([30, 57, 6], 180)), hin(halbkreis([30, 43, 6], 40))]) === JSON.stringify([[-8, 11.5], [-8, -11.5], [-3.6, 13.5]]), [hin(halbkreis([30, 43, 6], 180)), hin(halbkreis([30, 57, 6], 180)), hin(halbkreis([30, 43, 6], 40))]);
+const rw = anEinbau(mr, dreh), rz = aufsTeil(rw, dreh);
+ok("Radius an gedrehter Einbaustelle und zurück", masstext(rw) === "R5" && new THREE.Vector3(...rz.b!).distanceTo(new THREE.Vector3(...r5.mitte!)) < 1e-6 && rw.w === 90);
+const kreisbogen = (von: number, bis: number, n: number, radius: number): P3[] => Array.from({ length: n + 1 }, (_, i) => { const t = ((von + ((bis - von) * i) / n) * Math.PI) / 180; return [radius * Math.cos(t), radius * Math.sin(t), 2]; });
+const welle = boegen(kreisbogen(-140, 140, 28, 4), true); ok("angeflachte Welle: ein Bogen über 180°", welle.length === 1 && welle[0].kreis.w === 280 && Math.abs(welle[0].kreis.r - 4) < 1e-6, welle.map((b) => b.kreis.w));
+const schnittbogen = kreisbogen(0, 90, 9, 20); schnittbogen[0] = kreisbogen(6, 90, 1, 20)[0]; schnittbogen.unshift([20, -30, 2]);
+const an = boegen(schnittbogen, false); ok("angeschnittener Bogen", an.length === 1 && Math.abs(an[0].kreis.r - 20) < 1e-3 && an[0].kreis.w === 84, an.map((b) => [b.kreis.r, b.kreis.w]));
+const teiler = kreisbogen(0, 90, 6, 10); teiler.splice(3, 0, [0, 1, 2].map((i) => (teiler[2][i] + teiler[3][i]) / 2) as P3);
+ok("Punkt mitten auf einer Strecke stört nicht", boegen(teiler, false)[0]?.kreis.w === 90);
+ok("Ellipse, Kette und flacher Bogen sind keine Bögen", ![kreisbogen(0, 360, 48, 10).slice(0, -1).map((p): P3 => [p[0], p[1] * 0.8, 2]), kreisbogen(0, 90, 2, 10), kreisbogen(0, 20, 8, 10), [[0, 0, 0], [5, 0, 0], [5, 5, 0], [0, 5, 0]] as P3[]].some((p, i) => boegen(p, i === 0 || i === 3).length));
 // Auf A3 passt 2:1, mit vielen Maßlinien darunter nur noch 1:1
 ok("Maßstab 1:1 auf A4, 2:1 auf A3", plane("A4", 80, 50, 6).f === 1 && plane("A3", 80, 50, 6).f === 2);
 ok("Platz für Maßlinien verkleinert den Maßstab", plane("A3", 80, 50, 6, () => [0, 0, 0].map(() => ({ u: 80, r: 0 }))).f === 1);
 // PLM-31: Maß an einer um 90° gedrehten Einbaustelle gilt am Teil selbst und umgekehrt
-const dreh = new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0.1, 0.2, 0.3), lochW = anEinbau(loch, dreh);
+const lochW = anEinbau(loch, dreh);
 ok("gedrehter Einbau: Wert bleibt", masstext(lochW) === masstext(loch) && lochW.richtung === "direkt", [masstext(lochW), lochW.a]);
 ok("hin und zurück", new THREE.Vector3(...aufsTeil(lochW, dreh).a).distanceTo(new THREE.Vector3(...loch.a)) < 1e-6);
 const stelle = (z: number, nr: string) => { const o = einbauen(platte.clone(), new THREE.Matrix4().makeTranslation(0.2, 0, z).transpose().elements); o.userData.nummer = nr; return o; };

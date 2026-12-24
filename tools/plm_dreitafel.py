@@ -61,9 +61,9 @@ def mass(p1, p2, q1, q2, v, vor=False):
     return "".join(s) + '<g transform="translate(%.2f %.2f) rotate(%.2f)">%s</g>' % (p1[0], p1[1], w, "".join(g))
 
 
-def durchmesser(c, r, e, v):
-    """Mittellinienkreuz und Hinweislinie mit Pfeil am Kreis."""
-    s = ['<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#000" stroke-width="0.18" stroke-dasharray="%s"/>' % (
+def durchmesser(c, r, e, v, radius=False):
+    """Mittellinienkreuz und Hinweislinie mit Pfeil am Kreis. Am Radius (PLM-57) nur die Hinweislinie, sie zeigt auf die Mitte des Bogens."""
+    s = [] if radius else ['<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#000" stroke-width="0.18" stroke-dasharray="%s"/>' % (
         c[0] - a * (r + 2), c[1] - b * (r + 2), c[0] + a * (r + 2), c[1] + b * (r + 2), "4 0.7 0.5 0.7" if r > 4 else "none") for a, b in ((1, 0), (0, 1))]
     dx, dy = e[0] - c[0], e[1] - c[1]
     l = math.hypot(dx, dy); dx, dy = dx / l, dy / l
@@ -117,7 +117,7 @@ svg.append(mass((xa, ya - 10), (xb, ya - 10), (xa, ya), (xb, ya), wert(B)))
 svg.append(mass((s["x"], ya - 10), (s["x"] + s["b"], ya - 10), (s["x"], ya), (s["x"] + s["b"], ya), wert(T)))
 svg.append(mass((xa - 10, ya), (xa - 10, yb), (xa, ya), (xa, yb), wert(H)))
 for m in job.get("eigene", []):  # im Navigator gesetzt, Lage kommt fertig von dort (src/dimension.ts)
-    svg.append(durchmesser(m["c"], m["r"], m["e"], m["text"]) if m["typ"] == "kreis" else mass(m["p1"], m["p2"], m["q1"], m["q2"], m["text"], m.get("vor", False)))
+    svg.append(durchmesser(m["c"], m["r"], m["e"], m["text"], m.get("radius", False)) if m["typ"] == "kreis" else mass(m["p1"], m["p2"], m["q1"], m["q2"], m["text"], m.get("vor", False)))
 
 if job.get("schnitt"):  # PLM-27
     k = job["schnitt"]

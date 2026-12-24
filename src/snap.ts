@@ -5,14 +5,29 @@ import { netze } from "./meshes";
 
 /** PLM-26: Ecken und runde Kanten eines Teils erkennen, Maße daran festmachen. Alles in mm, Einbaulage, Z oben. */
 export type P3 = [number, number, number];
-export interface Kreis { m: P3; r: number; n: P3; punkte: P3[] }
+/** w und mitte nur beim offenen Bogen (PLM-57): Öffnungswinkel in Grad und der Punkt in der Mitte des Bogens */
+export interface Kreis { m: P3; r: number; n: P3; punkte: P3[]; w?: number; mitte?: P3 }
 export interface Merkmale { ecken: P3[]; kreise: Kreis[] }
-/** Abstand zweier Punkte (längs einer Achse oder direkt) oder Durchmesser. ta/tb: Teilenummern, an denen das Maß hängt. */
-export interface Mass { art: "abstand" | "durchmesser"; richtung?: "x" | "y" | "z" | "direkt"; a: P3; b?: P3; r?: number; n?: P3; ta: string; tb?: string }
+/** Abstand zweier Punkte (längs einer Achse oder direkt), Durchmesser oder Radius. ta/tb: Teilenummern, an denen das Maß hängt.
+ *  Am offenen Bogen sind b und w die Mitte des Bogens und sein Öffnungswinkel. */
+export interface Mass { art: "abstand" | "durchmesser" | "radius"; richtung?: "x" | "y" | "z" | "direkt"; a: P3; b?: P3; r?: number; n?: P3; w?: number; ta: string; tb?: string }
 export type Fang = { typ: "ecke"; p: P3 } | { typ: "kreis"; p: P3; kreis: Kreis };
 
 const ACHSEN: P3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 export const abst = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** Zwei Achsen in der Ebene quer zu n */
+const quer = (n: P3) => { const N = new THREE.Vector3(...n), U = new THREE.Vector3(Math.abs(n[0]) > 0.9 ? 0 : 1, Math.abs(n[0]) > 0.9 ? 1 : 0, 0).cross(N).normalize(); return { N, U, V: N.clone().cross(U) }; };
+
+/** Ausgleichskreis nach Kåsa: x² + y² = 2ax + 2by + c, lineare Gleichungen 3 × 3. Gibt a, b und den Radius. */
+function ausgleich(q: number[][]): [number, number, number] | null {
+  const M = new THREE.Matrix3(), e = M.elements.fill(0), re = new THREE.Vector3();
+  for (const [x, y] of q) { const z = x * x + y * y; e[0] += x * x; e[1] += x * y; e[2] += x; e[4] += y * y; e[5] += y; e[8]++; re.x += x * z; re.y += y * z; re.z += z; }
+  e[3] = e[1]; e[6] = e[2]; e[7] = e[5];
+  if (Math.abs(M.determinant()) < 1e-12) return null;
+  const l = re.applyMatrix3(M.invert()), a = l.x / 2, b = l.y / 2;
+  return [a, b, Math.sqrt(Math.max(0, l.z + a * a + b * b))];
+}
 
 /** Kreis durch eine geschlossene Kante, auch wenn sie auf einer gewölbten Fläche liegt (Bohrung längs einer Hauptachse). */
 export function kreisAus(pk: P3[]): Kreis | null {
@@ -25,14 +40,10 @@ export function kreisAus(pk: P3[]): Kreis | null {
   const versuche: [P3, boolean][] = [[nv.toArray(), true]];
   for (const a of ACHSEN) if (Math.abs(nv.dot(new THREE.Vector3(...a))) > 0.9) versuche.unshift([a, false]);
   for (const [n, eben] of versuche) {
-    const N = new THREE.Vector3(...n), U = new THREE.Vector3(Math.abs(n[0]) > 0.9 ? 0 : 1, Math.abs(n[0]) > 0.9 ? 1 : 0, 0).cross(N).normalize(), V = N.clone().cross(U);
+    const { N, U, V } = quer(n);
     const q = pk.map((p) => { const d = new THREE.Vector3(p[0] - s[0], p[1] - s[1], p[2] - s[2]); return [d.dot(U), d.dot(V), d.dot(N)]; });
-    // Ausgleichskreis nach Kåsa: x² + y² = 2ax + 2by + c, lineare Gleichungen 3 × 3
-    const M = new THREE.Matrix3(), e = M.elements.fill(0), re = new THREE.Vector3();
-    for (const [x, y] of q) { const z = x * x + y * y; e[0] += x * x; e[1] += x * y; e[2] += x; e[4] += y * y; e[5] += y; e[8]++; re.x += x * z; re.y += y * z; re.z += z; }
-    e[3] = e[1]; e[6] = e[2]; e[7] = e[5];
-    if (Math.abs(M.determinant()) < 1e-12) continue;
-    const l = re.applyMatrix3(M.invert()), a = l.x / 2, b = l.y / 2, r = Math.sqrt(Math.max(0, l.z + a * a + b * b));
+    const k = ausgleich(q); if (!k) continue;
+    const [a, b, r] = k;
     if (!(r > 0.05) || q.some(([x, y]) => Math.abs(Math.hypot(x - a, y - b) - r) > Math.max(0.01, r * 0.006))) continue;
     if (eben && q.some((p) => Math.abs(p[2]) > Math.max(0.01, r * 0.01))) continue;
     // ringsum besetzt, keine Lücke über 60°
@@ -42,6 +53,49 @@ export function kreisAus(pk: P3[]): Kreis | null {
     return { m: m.toArray(), r, n, punkte: pk };
   }
   return null;
+}
+
+/** PLM-57: ebene Kreisbögen in einem Linienzug, zum Beispiel abgerundete Ecken. Ein Bogen besteht aus mindestens drei gleich langen Strecken mit
+ *  gleichem Knick, am Anfang und Ende darf er angeschnitten sein. innen: Nummern der Punkte im Bogen, das sind keine Ecken. */
+export function boegen(roh: P3[], zu: boolean): { kreis: Kreis; innen: number[] }[] {
+  const alle = roh.map((p) => new THREE.Vector3(...p)), z = alle.length, winkel = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => b.clone().sub(a).angleTo(c.clone().sub(b));
+  // Punkte mitten auf einer geraden Strecke stören nur
+  const nr = roh.map((_, i) => i).filter((i) => (!zu && (i === 0 || i === z - 1)) || winkel(alle[(i + z - 1) % z], alle[i], alle[(i + 1) % z]) > 0.003);
+  const P = nr.map((i) => alle[i]), n = P.length, ns = zu ? n : n - 1; if (ns < 3) return [];
+  const s = Array.from({ length: ns }, (_, i) => P[(i + 1) % n].clone().sub(P[i])), l = s.map((v) => v.length());
+  const t = s.map((v, i) => { const w = s[(i + 1) % ns]; return { w: v.angleTo(w), n: v.clone().cross(w).normalize() }; });
+  const gleich = (i: number, o: number) => t[i].w > 0.003 && t[i].w < 0.8 && Math.abs(l[(i + 1) % ns] - l[i]) <= l[i] * 0.005 + 0.0005 && Math.abs(t[i].w - t[o].w) <= Math.max(0.002, t[o].w * 0.02) && t[i].n.dot(t[o].n) > 0.999;
+  let los = 0;
+  if (zu) { while (los < ns && gleich((los + ns - 1) % ns, (los + ns - 1) % ns)) los++; if (los === ns) return []; }  // nicht mitten in einem Bogen anfangen
+  const aus: { kreis: Kreis; innen: number[] }[] = [];
+  for (let i = 0; i < ns - 2;) {
+    const a = (los + i) % ns; let anz = 1;
+    while (i + anz < ns && gleich((a + anz - 1) % ns, a)) anz++;
+    if (anz < 3) { i++; continue; }
+    const kreis = bogenAus(P, zu, a, anz, l[a], t[a].n);
+    if (kreis) aus.push({ kreis: kreis.k, innen: kreis.innen.map((j) => nr[j]) });
+    i += anz - (kreis ? 0 : 1);
+  }
+  return aus;
+}
+
+/** Kreis durch die Punkte a bis a + anz eines Linienzugs, an beiden Enden um ein kürzeres Stück verlängert, wenn es noch auf dem Kreis liegt */
+function bogenAus(P: THREE.Vector3[], zu: boolean, a: number, anz: number, lang: number, normale: THREE.Vector3): { k: Kreis; innen: number[] } | null {
+  const n = P.length, nummern = Array.from({ length: anz + 1 }, (_, i) => (a + i) % n), achse = ACHSEN.find((x) => Math.abs(normale.dot(new THREE.Vector3(...x))) > 0.99999);
+  const vorz = achse && normale.dot(new THREE.Vector3(...achse)) < 0 ? -1 : 1, { N, U, V } = quer(achse ? (achse.map((x) => x * vorz) as P3) : normale.toArray());
+  const s = nummern.reduce((x, i) => x.add(P[i]), new THREE.Vector3()).divideScalar(nummern.length);
+  const flach = (i: number) => { const d = P[i].clone().sub(s); return [d.dot(U), d.dot(V), d.dot(N)]; };
+  const g = ausgleich(nummern.map(flach)); if (!g || !(g[2] > 0.05)) return null;
+  const [x, y, r] = g, tol = Math.max(0.003, r * 0.001), drauf = (i: number) => { const q = flach(i); return Math.abs(Math.hypot(q[0] - x, q[1] - y) - r) <= tol && Math.abs(q[2]) <= tol; };
+  if (!nummern.every(drauf)) return null;
+  const phi = (i: number) => { const q = flach(i); return Math.atan2(q[1] - y, q[0] - x); }, um = (i: number, j: number) => (phi(j) - phi(i) + 4 * Math.PI) % (2 * Math.PI);
+  const vor = nummern[0] - 1, nach = nummern[anz] + 1, kurz = (i: number, j: number) => P[i].distanceTo(P[j]) < lang * 1.005 && um(i, j) < Math.PI / 3;
+  if (zu || vor >= 0) { const i = (vor + n) % n; if (!nummern.includes(i) && drauf(i) && kurz(i, nummern[0])) nummern.unshift(i); }
+  if (zu || nach < n) { const i = nach % n, e = nummern[nummern.length - 1]; if (!nummern.includes(i) && drauf(i) && kurz(e, i)) nummern.push(i); }
+  const w = nummern.slice(1).reduce((x, i, j) => x + um(nummern[j], i), 0); if (w < 0.5) return null;  // unter etwa 30° ist der Radius nicht sicher
+  const m = s.clone().addScaledVector(U, x).addScaledVector(V, y), h = phi(nummern[0]) + w / 2;
+  const mitte = m.clone().addScaledVector(U, Math.cos(h) * r).addScaledVector(V, Math.sin(h) * r);
+  return { k: { m: m.toArray(), r, n: N.toArray(), punkte: nummern.map((i) => P[i].toArray()), w: +((w * 180) / Math.PI).toFixed(1), mitte: mitte.toArray() }, innen: nummern.slice(1, -1) };
 }
 
 export function merkmale(obj: THREE.Object3D): Merkmale {
@@ -56,6 +110,7 @@ export function merkmale(obj: THREE.Object3D): Merkmale {
       const k = zu ? kreisAus(z.slice(0, -1).map(P)) : null;
       if (k) { z.forEach((i) => rund.add(i)); aus.kreise.push(k); continue; }
       const n = zu ? z.length - 1 : z.length;
+      for (const b of boegen(z.slice(0, n).map(P), zu)) { aus.kreise.push(b.kreis); b.innen.forEach((i) => rund.add(z[i])); }
       for (let i = 0; i < n; i++) {
         if (!zu && (i === 0 || i === n - 1)) { ecken.add(z[i]); continue; }
         const a = P(z[(i + n - 1) % n]), b = P(z[i]), c = P(z[(i + 1) % n]);  // Ecke, wenn die Kante um mehr als 20° abknickt
@@ -73,7 +128,7 @@ export function fange(m: Merkmale, treffer: P3, zeige: (p: P3) => [number, numbe
   const nah = jePx * tol * 2.5; let best: Fang | null = null, bd = tol;
   const px = (p: P3) => { const [x, y] = zeige(p); return Math.hypot(x - maus[0], y - maus[1]); };
   for (const p of m.ecken) if (abst(p, treffer) < nah) { const d = px(p); if (d < bd) { bd = d; best = { typ: "ecke", p }; } }
-  for (const k of m.kreise) for (let i = 0; i < k.punkte.length; i++) {
+  for (const k of m.kreise) for (let i = 0; i < k.punkte.length - (k.w ? 1 : 0); i++) {
     const a = k.punkte[i], b = k.punkte[(i + 1) % k.punkte.length];
     const [ax, ay] = zeige(a), [bx, by] = zeige(b), dx = bx - ax, dy = by - ay;
     const t = Math.min(1, Math.max(0, ((maus[0] - ax) * dx + (maus[1] - ay) * dy) / (dx * dx + dy * dy || 1)));
@@ -86,16 +141,16 @@ export function fange(m: Merkmale, treffer: P3, zeige: (p: P3) => [number, numbe
 
 /** Hängt das Maß noch an vorhandenen Ecken oder Kreisen? Nach einer Änderung am Teil sonst nicht mehr verwenden. */
 export function gueltig(mass: Mass, je: (nummer: string) => Merkmale[]): boolean {
-  const punkt = (p: P3, nr: string) => je(nr).some((m) => m.ecken.some((e) => abst(e, p) < 0.02) || m.kreise.some((k) => abst(k.m, p) < 0.02));
-  if (mass.art === "durchmesser") return je(mass.ta).some((m) => m.kreise.some((k) => abst(k.m, mass.a) < 0.02 && Math.abs(k.r - mass.r!) < 0.01));
+  const punkt = (p: P3, nr: string) => je(nr).some((m) => m.ecken.some((e) => abst(e, p) < 0.02) || m.kreise.some((k) => abst(k.m, p) < 0.02 || (k.w && k.punkte.some((q) => abst(q, p) < 0.02))));
+  if (mass.art !== "abstand") return je(mass.ta).some((m) => m.kreise.some((k) => abst(k.m, mass.a) < 0.02 && Math.abs(k.r - mass.r!) < 0.01 && (!mass.b || (!!k.mitte && abst(k.mitte, mass.b) < 0.05))));
   return punkt(mass.a, mass.ta) && punkt(mass.b!, mass.tb ?? mass.ta);
 }
 
 export function wert(m: Mass): number {
-  if (m.art === "durchmesser") return 2 * m.r!;
+  if (m.art !== "abstand") return m.art === "radius" ? m.r! : 2 * m.r!;
   if (m.richtung === "direkt") return abst(m.a, m.b!);
   const i = { x: 0, y: 1, z: 2 }[m.richtung as "x" | "y" | "z"];
   return Math.abs(m.a[i] - m.b![i]);
 }
 export const zahl = (v: number) => String(+v.toFixed(2)).replace(".", KOMMA);
-export const masstext = (m: Mass) => (m.art === "durchmesser" ? "Ø" : "") + zahl(wert(m));
+export const masstext = (m: Mass) => ({ abstand: "", durchmesser: "Ø", radius: "R" }[m.art] ?? "") + zahl(wert(m));
