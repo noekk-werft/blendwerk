@@ -203,7 +203,7 @@ Exported files carry the revision in their name, for example `Enclosure_v5.stl`.
 
 ## Renaming a part
 
-In Blender, on the object under **Object Properties**, **Custom Properties**, change the field `benennung` (description) and save. The sync renames the note and updates all links to it. If the part is used several times, changing one object is enough.
+In Blender, on the object under **Object Properties**, **Custom Properties**, change the field `benennung` (description) and save. The sync renames the note and updates all links to it. If the part is used several times, changing one object is enough. If only one position should have a different name, see [[#Naming positions]].
 
 - If you changed the name in both Blender and Obsidian since the last sync, Blendwerk overwrites nothing. Both names are then listed in [[Abgleich]]. Enter the same name on both sides.
 - If you only rename the note in Obsidian, it stays that way. Blendwerk does not change your Blender file, it lists the difference in [[Abgleich]].
@@ -215,14 +215,14 @@ Open it with the tree icon in the ribbon on the left.
 
 ![[Blendwerk-Handbook_Strukturbaum.svg]]
 
-At the top you choose assembly and depth (1), with the buttons below (2). If a part is used several times, **positions** expands the individual LOs (3).
+At the top you choose assembly and depth (1), with the buttons below (2). If a part is used several times, **positions** expands the individual LOs (3). **Expand all** and **Collapse all** are right above the tree.
 
 | Button | Effect |
 |---|---|
 | **Depth** | Down to which level the tree is expanded |
 | **Add part** | Add a part or subassembly with quantity and unit |
 | **Open in Blender** | Open the Blender file of the selected assembly |
-| **3D view** | The whole assembly in 3D |
+| **3D view** | The whole assembly in 3D. Every row of the tree then gets a checkbox to show or hide it |
 | **Parts list** | PDF and CSV |
 
 **More** contains what you need less often:
@@ -249,7 +249,9 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 | **Open in Blender** | Opens the Blender file with the part selected. If the file is already open, the running Blender is used. For an assembly made of several files, a dialog asks which one you want. |
 | **Open project folder** | Shows the folder of the project in the file explorer |
 | **Also back up to GitHub** | Creates the private copy on GitHub later on. Only shown while the project is backed up on the computer alone |
-| **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: quantity, status, note, location and rotation. |
+| **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: name, quantity, status, note, location and rotation. |
+| **Hide in 3D**, **Show in 3D** | Only while the 3D view of this assembly is open. Applies to all selected rows |
+| **Compare versions (3D)** | Look at earlier shapes of the part, see [[#Comparing versions of a part in 3D]] |
 | **Open note** | The note of the part or of the position |
 | **Copy part number**, **Copy description** or both | Puts the text on the clipboard |
 
@@ -262,6 +264,16 @@ A click selects a part, a double-click opens its note. Hold `Ctrl` to add more p
 `Ctrl+C` copies part number and description of the selected parts, one part per line. Pasted into Excel, that gives two columns.
 
 To take parts out, right-click and choose **Remove from …**, or press `Del`. Blendwerk asks first. The part, its note and the Blender file stay, and the next sync does not bring the part back. Use **Add part** to put it back.
+
+### Naming positions
+
+The same part often sits in several places, for example one pane on the left and one on the right. The part then has the neutral name **Pane**, and each position gets a name of its own:
+
+1. Expand **positions**, right-click the row, **Change properties**.
+2. Enter for example `Pane left` as **Name** and click **Save**. The tree and the 3D view show the name at once.
+3. If the object in Blender should have that name too: press `N`, tab **Blendwerk**, **Rename objects**, then save.
+
+Without a name of its own, a position shows the name of the object in Blender. If you rename the object in Blender, the name follows.
 
 ### Changing a location in Obsidian
 
@@ -276,12 +288,16 @@ Parts without a Blender model get the location at once.
 
 ## 3D view
 
-Click a name or the model to select a part, double-click the name to open its note. The axes at the bottom right turn the view.
+The list of parts for the 3D view is the structure tree in the sidebar. It opens together with the view and shows the colour of the part and a checkbox in front of every row:
+
+- The checkbox of an assembly switches everything inside it, the one of a position only that position.
+- **All parts** above the tree shows or hides everything.
+- A click on the model also selects the part in the tree, a click in the tree marks it in the model. Double-click the name to open the note.
+
+If the tree is closed, **More**, **Show structure tree** brings it back. The axes at the bottom right turn the view.
 
 | Button | Effect |
 |---|---|
-| Checkbox **All parts** above the list | Show or hide all parts |
-| **Collapse all**, **Expand all** | Collapse or expand the assemblies in the list |
 | **Selection only** | Show only the selected parts |
 | **View**, **Fit** | Direction (iso, front, top and so on) and framing |
 | **Explode** | Pull the parts apart: automatically in the direction each part comes out, upwards or radially |
@@ -343,12 +359,19 @@ The layout follows the German DIN standards, but it has not been checked against
 - **Yellow:** changed
 - **Red:** removed
 
-## Comparing two revisions in 3D
+## Comparing versions of a part in 3D
 
-Open it with the cube icon in the ribbon on the left, then choose file A and B. STL and GLB files can be compared.
+Right-click a part in the structure tree and choose **Compare versions (3D)**. Or open the comparison with the cube icon in the ribbon on the left and find a part with **Choose part**. A is the previous version, B the latest one, the lists contain all of them.
+
+The versions come from the backup of the project: every time you save in Blender counts, but only those that changed the shape are listed. Moving or rotating alone does not make a new version. The first time, Blendwerk reads all backed-up files, which can take a minute. After that it is quick.
 
 - **Side by side**, **Overlaid** with a blend slider or **Deviation of B from A**. In the deviation, B is smaller than A where it is blue and larger where it is red.
 - **Section** along X, Y or Z, **Measure** and **Marker** as in the 3D view.
+- If the origin of the part moved between the versions, Blendwerk places B on A. The line at the bottom says by how much.
+- Below the versions, both lists also contain the STL and GLB files from the project folders. This lets you compare the current version with what you printed, for example. Blendwerk does not move files. **More**, **Search files again** finds new ones.
+
+> [!note] Parts that moved
+> If a part is now in a different Blender file of the same project, its history stays together. If it got a new number, enter the earlier one as `alte_nummer` (old number) in the note of the part. The versions from that time are then listed as well.
 
 <!-- teil: Help -->
 
@@ -360,6 +383,7 @@ Open it with the cube icon in the ribbon on the left, then choose file A and B. 
 | A part is missing only in the 3D view | No model with this part number in Blender, or hidden because undecided |
 | The 3D view shows an old state | Click **Regenerate** |
 | The 3D view stays empty | The parts have no model. Assign the part number to the object in Blender, save and click **Regenerate** |
+| The comparison lists only one version | The shape has not changed since the first backup, or the project has no backup. After a new number, `alte_nummer` may be missing in the note |
 | A part was created twice by mistake | Right-click the extra one in the structure tree and choose **Remove from …**. It no longer counts anywhere |
 | A copy from Blender is missing | The first one is not part of the assembly yet, or you did not click **Regenerate** after saving |
 | Your own dimension is missing on the drawing | The part has changed, no view shows the dimension at full length, or the switch **Own dimensions** is off |

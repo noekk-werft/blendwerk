@@ -6,3 +6,4 @@ __pycache__/
 # Einstellungen und Messstände dieses Rechners
 tools/plm_config.json
 tools/plm_stand.json
+tools/versionen/

@@ -452,5 +452,22 @@
 "In der 3D-Ansicht zeigen": "Show in the 3D view",
 "Noch nicht in der 3D-Ansicht. Dort „Neu erzeugen“ anklicken.": "Not in the 3D view yet. Click “Regenerate” there.",
 "In 3D ausblenden": "Hide in 3D",
-"In 3D einblenden": "Show in 3D"
+"In 3D einblenden": "Show in 3D",
+"Teil wählen": "Choose part",
+"Ein Teil aussuchen und seine Stände aus der Sicherung vergleichen": "Pick a part and compare its versions from the backup",
+"(Stand oder Datei wählen)": "(choose version or file)",
+"Stände von {0}": "Versions of {0}",
+"Dateien (STL, GLB)": "Files (STL, GLB)",
+"Die Stände von {0} werden aus der Sicherung gelesen. Beim ersten Mal dauert das etwas …": "Reading the versions of {0} from the backup. This takes a while the first time …",
+"Nicht lesbar: {0}": "Not readable: {0}",
+"Von {0} liegt in den Blender-Dateien des Projekts kein 3D-Modell.": "The project's Blender files contain no 3D model of {0}.",
+"Von {0} gibt es bisher nur diesen einen Stand. Sobald sich die Form in Blender ändert und gespeichert ist, steht hier der nächste.": "So far there is only this one version of {0}. As soon as the shape changes in Blender and is saved, the next one appears here.",
+"Das Modell wird aus der Sicherung geholt …": "Fetching the model from the backup …",
+"B zum Vergleich gedreht und verschoben, damit es auf A liegt": "B rotated and moved to lie on A for the comparison",
+"B zum Vergleich um {0} / {1} / {2} mm verschoben, damit es auf A liegt": "B moved by {0} / {1} / {2} mm to lie on A for the comparison",
+"Stände dieses Teils vergleichen (3D)": "Compare versions of this part (3D)",
+"Stände vergleichen (3D)": "Compare versions (3D)",
+"damals {0}": "then {0}",
+"noch nicht gesichert": "not backed up yet",
+"Das Projekt von {0} hat keine Sicherung, deshalb kennt Blendwerk nur den Stand von jetzt.": "The project of {0} has no backup, so Blendwerk only knows its current version."
 }

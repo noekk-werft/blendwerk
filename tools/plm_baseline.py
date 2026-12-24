@@ -190,6 +190,10 @@ def lade_baseline(name):
     sys.exit(tr("Baseline nicht gefunden: %s") % name)
 
 
+nummern = {str(n["teilenummer"]): n for n in notes.values()}
+frueher = lambda p: re.split(r"[,;\s]+", str(nummern.get(p["teilenummer"], {}).get("alte_nummer") or ""))
+
+
 def zuordnen(pa, pb):
     """Schlüssel von B auf die von A legen: gleiche LO-Nummer ist dieselbe Einbaustelle, auch wenn davor eine entfallen ist."""
     rest, neu = dict(pb), {}
@@ -198,6 +202,11 @@ def zuordnen(pa, pb):
         kb = next((k for k, y in rest.items() if x.get("lo") and y.get("lo") == x["lo"] and eltern(k) == eltern(ka)), None)
         if kb:
             neu[ka] = rest.pop(kb)
+    for ka, x in pa.items():  # umgezogen oder neu nummeriert: das Teil trägt seine frühere Nummer in der Notiz
+        if ka not in neu and ka not in rest and x["teilenummer"] not in nummern:
+            kb = next((k for k, y in rest.items() if x["teilenummer"] in frueher(y) and k not in pa), None)
+            if kb:
+                neu[ka] = rest.pop(kb)
     for k, y in rest.items():
         z = k; n = 1
         while z in neu or (z in pa and pa[z].get("lo") and y.get("lo")):  # anderer Einbau desselben Teils
@@ -221,7 +230,7 @@ def vergleich(a):
     for k in pa.keys() & pb.keys():
         x, y = pa[k], pb[k]
         d = [("%s: %s → %s" % (lab, x[f] if x[f] not in (None, "") else "–", y[f] if y[f] not in (None, "") else "–"))
-             for f, lab in (("rev_verbaut", tr("Revision")), ("menge", tr("Menge")), ("rev_teil", tr("Rev. Teil")), ("status", tr("Status")), ("lage", tr("Lage"))) if f in x and f in y and x[f] != y[f]]
+             for f, lab in (("teilenummer", tr("Teilenummer")), ("rev_verbaut", tr("Revision")), ("menge", tr("Menge")), ("rev_teil", tr("Rev. Teil")), ("status", tr("Status")), ("lage", tr("Lage"))) if f in x and f in y and x[f] != y[f]]
         if d:
             anders.append((y, d))
     zeilen = [tr("# Vergleich %s zu %s") % (A["titel"], B["titel"]), "", tr("Erzeugt am %s mit plm_baseline.py.") % datetime.date.today().isoformat(), ""]

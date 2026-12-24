@@ -1,4 +1,4 @@
-import { ItemView, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, WorkspaceLeaf, App, Notice } from "obsidian";
+import { ItemView, Menu, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, WorkspaceLeaf, App, Notice } from "obsidian";
 import * as THREE from "three";
 import { materialien, Zeile } from "./material";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
@@ -20,7 +20,9 @@ import * as fs from "fs";
 import * as path from "path";
 import { tr, KOMMA, SPRACHEN, sprache, spracheSetzen } from "./i18n";
 import { netze, freigeben, treffbar } from "./meshes";
-import { tags } from "./util";
+import { fm, tags, text } from "./util";
+import { ausrichten } from "./align";
+import { aufruf, frage, istStand, schluessel, standText, TeilWahl, Version } from "./versions";
 
 const VIEW = "plm-navigator-compare";
 interface Settings { folders: string[]; python: string; tools: string }
@@ -67,6 +69,8 @@ class CompareView extends ItemView {
   measuring = false; measurePts: THREE.Vector3[] = []; sceneM = new THREE.Scene(); measureBox!: HTMLElement; measureBtn!: HTMLButtonElement;
   objA?: THREE.Object3D; objB?: THREE.Object3D; overA?: THREE.Object3D; overB?: THREE.Object3D;
   info!: HTMLElement; stage!: HTMLElement; raf = 0; files: string[] = [];
+  /** PLM-51: gewähltes Teil und seine Stände, der neueste zuerst. titel: was zu einer geholten STL angezeigt wird */
+  teil: TFile | null = null; teilBtn!: HTMLButtonElement; versionen: Version[] = []; titel = new Map<string, { text: string; teil: TFile }>(); versatz = "";
   constructor(leaf: WorkspaceLeaf, plugin: PlmNavigator) { super(leaf); this.plugin = plugin; }
   getViewType() { return VIEW; }
   getDisplayText() { return tr("Revisionen vergleichen"); }
@@ -75,15 +79,16 @@ class CompareView extends ItemView {
   async onOpen() {
     const root = this.contentEl; root.empty(); root.addClass("plm-nav");
     const bar = root.createDiv("plm-nav-bar");
+    this.teilBtn = bar.createEl("button", { text: tr("Teil wählen"), attr: { title: tr("Ein Teil aussuchen und seine Stände aus der Sicherung vergleichen") } });
+    this.teilBtn.onclick = () => new TeilWahl(this.app, (f) => void this.zeigeTeil(f)).open();
     const mk = (cls: string, label: string) => { bar.createSpan({ text: label, cls }); return bar.createEl("select"); };
     const selA = mk("plm-nav-a", "A"), selB = mk("plm-nav-b", "B");
     const selMode = bar.createEl("select");
     selMode.createEl("option", { value: "side", text: tr("Nebeneinander") });
     selMode.createEl("option", { value: "overlay", text: tr("Überlagert") });
     selMode.createEl("option", { value: "deviation", text: tr("Abweichung B gegen A") });
-    const reload = bar.createEl("button", { text: tr("Dateien neu suchen") });
-    bar.createSpan({ text: tr("Skala ± mm") });
-    this.scaleInput = bar.createEl("input", { type: "number", attr: { min: "0", step: "0.1", placeholder: "auto", title: tr("Farbskala der Abweichung, leer = automatisch") } });
+    const skala = bar.createSpan("plm-nav-group"); skala.createSpan({ text: tr("Skala ± mm") }); skala.hide();
+    this.scaleInput = skala.createEl("input", { type: "number", attr: { min: "0", step: "0.1", placeholder: "auto", title: tr("Farbskala der Abweichung, leer = automatisch") } });
     this.scaleInput.addClass("plm-nav-scale");
     this.scaleInput.onchange = () => this.updateDeviation();
     for (const [name, dir] of ANSICHTEN) bar.createEl("button", { text: name }).onclick = () => this.preset(dir);
@@ -110,8 +115,9 @@ class CompareView extends ItemView {
     // PLM-17: Marken und Ansicht in die Notiz
     this.markBtn = bar.createEl("button", { text: tr("Marke"), attr: { title: tr("Auf das Modell klicken und einen Text eingeben") } });
     this.markBtn.onclick = () => { this.marking = !this.marking; if (this.marking && this.measuring) this.toggleMeasure(); this.markBtn.toggleClass("mod-cta", this.marking); this.renderer!.domElement.style.cursor = this.marking ? "crosshair" : ""; };
-    bar.createEl("button", { text: tr("Marken löschen") }).onclick = () => this.marken.leeren();
     bar.createEl("button", { text: tr("Ansicht speichern"), attr: { title: tr("Aktuelles Bild mit Marken in eine Teil-Notiz übernehmen") } }).onclick = () => this.ansichtSpeichern();
+    bar.createEl("button", { text: tr("Mehr") + " ▾" }).onclick = (e) => new Menu().addItem((i) => i.setTitle(tr("Marken löschen")).setIcon("eraser").setDisabled(!this.marken.liste.length).onClick(() => this.marken.leeren()))
+      .addItem((i) => i.setTitle(tr("Dateien neu suchen")).setIcon("refresh-cw").onClick(() => { fill(); if (this.teil) void this.zeigeTeil(this.teil); })).showAtMouseEvent(e);
     this.sceneM.add(this.marken.gruppe);
     this.stage = root.createDiv("plm-nav-stage");
     this.measureBox = this.stage.createDiv("plm-nav-measure");
@@ -141,27 +147,21 @@ class CompareView extends ItemView {
       s.add(new THREE.HemisphereLight(0xffffff, 0x404050, 1.6));
       const d = new THREE.DirectionalLight(0xffffff, 1.8); d.position.set(1, -1.2, 1.5); s.add(d);
     }
+    this.selA = selA; this.selB = selB;
     const fill = () => {
       this.files = []; for (const f of this.ordner()) scan(f, this.files);
-      this.files.sort();
-      for (const sel of [selA, selB]) {
-        sel.empty();
-        sel.createEl("option", { value: "", text: tr("(Datei wählen)") });
-        for (const f of this.files) sel.createEl("option", { value: f, text: this.short(f) });
-      }
+      this.files.sort(); this.fuelle();
       this.info.setText(this.files.length + tr(" Dateien (STL, GLB) gefunden"));
     };
     fill();
-    reload.onclick = fill;
-    selA.onchange = () => this.setFile("A", selA.value);
-    selB.onchange = () => this.setFile("B", selB.value);
+    selA.onchange = () => this.waehle("A");
+    selB.onchange = () => this.waehle("B");
     selMode.onchange = () => {
       this.mode = selMode.value as "side" | "overlay" | "deviation";
-      this.blendWrap.toggle(this.mode === "overlay");
+      this.blendWrap.toggle(this.mode === "overlay"); skala.toggle(this.mode === "deviation");
       this.updateDeviation();
     };
     this.blendWrap.hide();
-    this.selA = selA; this.selB = selB;
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
     const loop = () => { this.raf = window.requestAnimationFrame(loop); this.draw(); };
@@ -171,7 +171,68 @@ class CompareView extends ItemView {
   /** Ordner aus den Einstellungen plus alle Projektordner, jeder nur einmal. */
   ordner() { return [...new Set([...this.plugin.settings.folders, ...projektOrdner(this.plugin.settings.tools)])]; }
 
+  /** Beide Auswahllisten: oben die Stände des gewählten Teils, darunter die STL- und GLB-Dateien */
+  fuelle() {
+    for (const sel of [this.selA, this.selB]) {
+      const alt = sel.value; sel.empty();
+      sel.createEl("option", { value: "", text: this.teil ? tr("(Stand oder Datei wählen)") : tr("(Datei wählen)") });
+      let in_: HTMLElement = sel;
+      if (this.teil) {
+        const nr = text(fm(this.app, this.teil).teilenummer), g = sel.createEl("optgroup", { attr: { label: tr("Stände von {0}", this.teil.basename) } });
+        for (const v of this.versionen) g.createEl("option", { value: schluessel(v), text: standText(v, nr) });
+        in_ = sel.createEl("optgroup", { attr: { label: tr("Dateien (STL, GLB)") } });
+      }
+      for (const f of this.files) in_.createEl("option", { value: f, text: this.short(f) });
+      sel.value = alt; if (sel.value !== alt) sel.value = "";
+    }
+  }
+
+  waehle(w: "A" | "B") { const v = (w === "A" ? this.selA : this.selB).value; if (istStand(v)) void this.hole(w); else this.setFile(w, v); }
+
+  /** PLM-51: Stände eines Teils aus der Sicherung lesen und die letzten zwei zeigen */
+  async zeigeTeil(f: TFile) {
+    const nr = text(fm(this.app, f).teilenummer);
+    this.teil = f; this.versionen = []; this.fuelle(); this.teilBtn.setText(`${nr} ${f.basename}`);
+    for (const w of ["A", "B"] as const) if (this.titel.has(w === "A" ? this.fileA : this.fileB)) this.setFile(w, "");
+    this.info.setText(tr("Die Stände von {0} werden aus der Sicherung gelesen. Beim ersten Mal dauert das etwas …", f.basename));
+    const r = await frage<{ versionen: Version[]; unlesbar: string[]; sicherung: boolean }>(this.plugin.settings, ["--teil", nr]);
+    if (this.teil !== f) return;  // inzwischen ein anderes gewählt
+    if (r.fehler) { this.info.setText(tr("Fehlgeschlagen: ") + r.fehler); return; }
+    this.versionen = (r.versionen ?? []).reverse(); this.fuelle();
+    const [neu, davor] = this.versionen, hinweis = r.unlesbar?.length ? " " + tr("Nicht lesbar: {0}", r.unlesbar.join(", ")) : "";
+    if (!neu) { this.info.setText(tr("Von {0} liegt in den Blender-Dateien des Projekts kein 3D-Modell.", f.basename) + hinweis); return; }
+    this.selB.value = schluessel(neu);
+    if (davor) { this.selA.value = schluessel(davor); await this.hole("A", "B"); return; }
+    if (await this.hole("B")) this.info.setText((r.sicherung ? tr("Von {0} gibt es bisher nur diesen einen Stand. Sobald sich die Form in Blender ändert und gespeichert ist, steht hier der nächste.", f.basename)
+      : tr("Das Projekt von {0} hat keine Sicherung, deshalb kennt Blendwerk nur den Stand von jetzt.", f.basename)) + hinweis);
+  }
+
+  /** Die in A und B gewählten Stände als Modell holen */
+  async hole(...welche: ("A" | "B")[]) {
+    const wahl = welche.map((w) => ({ w, sel: w === "A" ? this.selA : this.selB })).map((x) => ({ ...x, wert: x.sel.value, text: x.sel.selectedOptions[0].text })), teil = this.teil!;
+    this.info.setText(tr("Das Modell wird aus der Sicherung geholt …"));
+    const r = await frage<{ stl: string[] }>(this.plugin.settings, ["--holen", ...wahl.flatMap((x) => aufruf(x.wert))]);
+    if (this.teil !== teil || wahl.some((x) => x.sel.value !== x.wert)) return false;
+    if (!r.stl) { this.info.setText(tr("Fehlgeschlagen: ") + (r.fehler ?? "")); return false; }
+    wahl.forEach((x, i) => { this.titel.set(r.stl![i], { text: x.text, teil }); this.setFile(x.w, r.stl![i]); });
+    return true;
+  }
+
+  /** Zwei Stände übereinanderlegen, wenn dazwischen der Ursprung gewandert ist. Dateien bleiben, wo sie sind. */
+  richteAus() {
+    const b = [this.objB, this.overB].filter((o) => !!o); this.versatz = "";
+    for (const o of b) { o.position.set(0, 0, 0); o.quaternion.identity(); }
+    if (!this.objA || !this.objB || !this.titel.has(this.fileA) || !this.titel.has(this.fileB)) return;
+    const ecken = (o: THREE.Object3D) => { let p: ArrayLike<number> = []; netze(o, (m) => { p = m.geometry.attributes.position.array; }); return p; };
+    const l = ausrichten(ecken(this.objA), ecken(this.objB)); if (!l) return;
+    const [x, y, z] = l.dreh, m = new THREE.Matrix4().set(x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, 0, 0, 0, 1);
+    for (const o of b) { o.quaternion.setFromRotationMatrix(m); o.position.fromArray(l.schub); }
+    const mm = l.schub.map((v) => (+v.toFixed(2)).toString().replace(".", KOMMA));
+    this.versatz = "   |   " + (l.gedreht ? tr("B zum Vergleich gedreht und verschoben, damit es auf A liegt") : tr("B zum Vergleich um {0} / {1} / {2} mm verschoben, damit es auf A liegt", ...mm));
+  }
+
   short(f: string) {
+    const t = this.titel.get(f); if (t) return t.text;
     for (const r of this.ordner()) if (f.startsWith(r)) return path.relative(r, f);
     return f;
   }
@@ -188,7 +249,7 @@ class CompareView extends ItemView {
     const prev = which === "A" ? this.objA : this.objB; const prevO = which === "A" ? this.overA : this.overB;
     if (prev) scene.remove(prev); if (prevO) over.remove(prevO);
     if (which === "A") { this.objA = this.overA = undefined; this.fileA = file; } else { this.objB = this.overB = undefined; this.fileB = file; }
-    if (!file) { this.refit(); this.updateInfo(); this.updateDeviation(); return; }
+    if (!file) { this.richteAus(); this.refit(); this.updateInfo(); this.updateDeviation(); return; }
     try {
       const color = which === "A" ? 0xe8833a : 0x4a9eed;
       const o = loadObject(file), o2 = loadObject(file);
@@ -198,7 +259,7 @@ class CompareView extends ItemView {
       tint(o, 1); tint(o2, 0.55);
       scene.add(o); over.add(o2);
       if (which === "A") { this.objA = o; this.overA = o2; } else { this.objB = o; this.overB = o2; }
-      this.refit();
+      this.richteAus(); this.refit();
       this.applyBlend(); this.updateClip(); this.clearMeasure();
       this.updateInfo(`${which}: ${this.short(file)}`);
       this.updateDeviation();
@@ -283,8 +344,9 @@ class CompareView extends ItemView {
 
   ansichtSpeichern() {
     const datei = this.fileB || this.fileA;
-    const titel = this.fileA && this.fileB ? `${path.basename(this.fileA)} ↔ ${path.basename(this.fileB)}` : path.basename(datei || tr("Ansicht"));
-    new AnsichtSpeichern(this.app, datei ? this.notizZu(datei) : null, titel, this.marken,
+    const name = (f: string) => this.titel.get(f)?.text ?? path.basename(f), stand = this.titel.get(datei);
+    const titel = (stand ? stand.teil.basename + " " : "") + (this.fileA && this.fileB ? `${name(this.fileA)} ↔ ${name(this.fileB)}` : datei ? name(datei) : tr("Ansicht"));
+    new AnsichtSpeichern(this.app, stand?.teil ?? (datei ? this.notizZu(datei) : null), titel, this.marken,
       () => { this.draw(); return this.renderer!.domElement.toDataURL("image/png"); }).open();
   }
 
@@ -353,7 +415,7 @@ class CompareView extends ItemView {
     const lab = this.legend.createDiv("plm-nav-legend-labels");
     lab.createSpan({ text: `−${f(scale)} mm` }); lab.createSpan({ text: "0" }); lab.createSpan({ text: `+${f(scale)} mm` });
     this.legend.createDiv({ cls: "plm-nav-legend-hint", text: tr("Blau: B liegt innerhalb von A (kleiner, dünner). Rot: B liegt außerhalb (größer, dicker).") });
-    this.info.setText(tr("Abweichung B gegen A: größte +{0} mm, größte −{1} mm, Mittel |Δ| {2} mm, {3} Punkte. Farbskala ±{4} mm{5}.", f(maxP), f(-maxM), f(sumAbs / Math.max(1, d.length)), d.length, f(scale), manual > 0 ? "" : tr(" (automatisch, 98 % der Punkte)")));
+    this.info.setText(tr("Abweichung B gegen A: größte +{0} mm, größte −{1} mm, Mittel |Δ| {2} mm, {3} Punkte. Farbskala ±{4} mm{5}.", f(maxP), f(-maxM), f(sumAbs / Math.max(1, d.length)), d.length, f(scale), manual > 0 ? "" : tr(" (automatisch, 98 % der Punkte)")) + this.versatz);
   }
 
   refit() {
@@ -395,7 +457,7 @@ class CompareView extends ItemView {
     const a = this.objA ? this.new3(this.objA) : null, b = this.objB ? this.new3(this.objB) : null;
     let t = `A ${this.dims(this.objA)} mm   B ${this.dims(this.objB)} mm`;
     if (a && b) t += tr("   Unterschied B−A: {0} × {1} × {2} mm", (b.x - a.x).toFixed(1), (b.y - a.y).toFixed(1), (b.z - a.z).toFixed(1));
-    this.info.setText((msg ? msg + "   |   " : "") + t);
+    this.info.setText((msg ? msg + "   |   " : "") + t + this.versatz);
   }
   new3(o: THREE.Object3D) { return new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); }
 
@@ -435,7 +497,7 @@ export default class PlmNavigator extends Plugin {
     setAssySettings(this.settings);
     this.registerView(ASSY_VIEW, (leaf) => new AssemblyView(leaf, (ci) => void openTree(this.app, ci)));
     this.registerView(TREE_VIEW, (leaf) => new TreeView(leaf, (f) => createBom(this.app, this.settings, f),
-      (f) => new FreezeModal(this.app, this.settings, f).open(), (f) => new CompareModal(this.app, this.settings, f).open(), (f) => new NewPartModal(this.app, this.settings, f).open(), () => new NewProjectModal(this.app, this.settings).open(), () => handbuchOeffnen(this.app), this.settings));
+      (f) => new FreezeModal(this.app, this.settings, f).open(), (f) => new CompareModal(this.app, this.settings, f).open(), (f) => new NewPartModal(this.app, this.settings, f).open(), () => new NewProjectModal(this.app, this.settings).open(), () => handbuchOeffnen(this.app), this.settings, (f) => void this.vergleiche(f)));
     this.addCommand({ id: "handbook", name: tr("Handbuch öffnen"), callback: () => handbuchOeffnen(this.app) });
     this.addCommand({ id: "handbook-pdf", name: tr("Handbuch als PDF"), callback: () => handbuchDrucken(this.app, this.settings) });
     this.addCommand({ id: "check-setup", name: tr("Einrichtung prüfen"), callback: () => new PruefModal(this.app, this.settings).open() });
@@ -466,6 +528,15 @@ export default class PlmNavigator extends Plugin {
     this.addRibbonIcon("boxes", tr("Revisionen vergleichen (3D)"), () => this.open());
     this.addCommand({ id: "open-compare", name: tr("Revisionen vergleichen"), callback: () => this.open() });
     this.addCommand({
+      id: "compare-part", name: tr("Stände dieses Teils vergleichen (3D)"),
+      checkCallback: (checking) => {
+        const f = this.app.workspace.getActiveFile();
+        if (!f || !tags(this.app, f).includes("plm-ds") || !text(fm(this.app, f).teilenummer)) return false;
+        if (!checking) void this.vergleiche(f);
+        return true;
+      },
+    });
+    this.addCommand({
       id: "compare-from-note", name: tr("Revisionen aus dieser Notiz vergleichen (letzte zwei STL-Links)"),
       callback: async () => {
         const f = this.app.workspace.getActiveFile(); if (!f) return;
@@ -479,6 +550,8 @@ export default class PlmNavigator extends Plugin {
     this.addSettingTab(new Tab(this.app, this));
     this.app.workspace.onLayoutReady(() => window.setTimeout(() => void loZurueckholen(this.app), 5000));  // erst muss Obsidian die Notizen gelesen haben
   }
+  /** PLM-51: Stände eines Teils vergleichen */
+  async vergleiche(f: TFile) { const v = await this.open(); await v.zeigeTeil(f); }
   async sichere() {
     const auto = eingerichtet(), d: Partial<Settings> = { ...this.settings };
     for (const k of ["tools", "python"] as const) if (d[k] === auto[k]) delete d[k];

@@ -238,5 +238,8 @@
 "Benennung in Blender und in Obsidian geändert, nichts überschrieben: Blender „%s“, Obsidian „%s“. Bitte auf beiden Seiten denselben Namen eintragen.": "Description changed in both Blender and Obsidian, nothing overwritten: Blender “%s”, Obsidian “%s”. Please enter the same name on both sides.",
 "Benennung weicht ab: Blender „%s“, Obsidian „%s“. Nichts geändert.": "Descriptions differ: Blender “%s”, Obsidian “%s”. Nothing changed.",
 "%s heißt jetzt „%s“, wie in Blender.": "%s is now called “%s”, as in Blender.",
-"Blender konnte nicht lesen: %s. Bitte noch einmal neu erzeugen.": "Blender could not read: %s. Please generate it once more."
+"Blender konnte nicht lesen: %s. Bitte noch einmal neu erzeugen.": "Blender could not read: %s. Please generate it once more.",
+"Archiv": "Archive",
+"Dieser Stand ist nicht mehr da. Bitte das Teil noch einmal wählen.": "This version is no longer there. Please choose the part again.",
+"Blender konnte den Stand nicht lesen: %s": "Blender could not read the version: %s"
 }

@@ -11,7 +11,7 @@ echt = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
 D = sys.argv[sys.argv.index("--behalten") + 1] if "--behalten" in sys.argv else tempfile.mkdtemp(prefix="plmlo_")
 shutil.rmtree(D, ignore_errors=True)
 TOOLS, ROOT, PROJ = os.path.join(D, "tools"), os.path.join(D, "vault", "Projekte", "PLM"), os.path.join(D, "projekt")
-shutil.copytree(HERE, TOOLS, ignore=shutil.ignore_patterns(".git", "out", "__pycache__", "plm_stand.json"))
+shutil.copytree(HERE, TOOLS, ignore=shutil.ignore_patterns(".git", "out", "__pycache__", "plm_stand.json", "versionen"))
 for o in ("Teile", "Baugruppen", "Verknüpfungen"):
     os.makedirs(os.path.join(ROOT, o))
 os.makedirs(PROJ)

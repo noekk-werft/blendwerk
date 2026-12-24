@@ -200,7 +200,7 @@ Exportierte Dateien tragen die Revision im Namen, zum Beispiel `Gehaeuse_v5.stl`
 
 ## Teil umbenennen
 
-In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigenschaften**, das Feld `benennung` ändern und speichern. Der Abgleich benennt die Notiz um und zieht alle Verknüpfungen und Verweise mit. Kommt das Teil mehrfach vor, reicht ein Objekt.
+In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigenschaften**, das Feld `benennung` ändern und speichern. Der Abgleich benennt die Notiz um und zieht alle Verknüpfungen und Verweise mit. Kommt das Teil mehrfach vor, reicht ein Objekt. Soll nur eine Einbaustelle anders heißen, siehe [[#Einbaustellen eigene Namen geben]].
 
 - Hast Du den Namen seit dem letzten Abgleich in Blender und in Obsidian geändert, überschreibt Blendwerk nichts. Beide Namen stehen dann im [[Abgleich]]. Trage auf beiden Seiten denselben ein.
 - Benennst Du nur die Notiz in Obsidian um, bleibt es dabei. Blendwerk ändert Deine Blender-Datei nicht, sondern nennt den Unterschied im [[Abgleich]].
@@ -212,14 +212,14 @@ In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigensc
 
 ![[Blendwerk-Handbuch_Strukturbaum.svg]]
 
-Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt ein Teil mehrfach vor, klappt **Einbaustellen** die einzelnen LOs auf (3).
+Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt ein Teil mehrfach vor, klappt **Einbaustellen** die einzelnen LOs auf (3). **Alles aufklappen** und **Alles zuklappen** stehen direkt über dem Baum.
 
 | Knopf | Wirkung |
 |---|---|
 | **Tiefe** | Bis zu welcher Ebene aufgeklappt wird |
 | **Teil hinzufügen** | Teil oder Unterbaugruppe mit Menge und Einheit einhängen |
 | **In Blender öffnen** | Die Blender-Datei der gewählten Baugruppe öffnen |
-| **3D-Ansicht** | Die ganze Baugruppe in 3D |
+| **3D-Ansicht** | Die ganze Baugruppe in 3D. Jede Zeile im Baum bekommt dann einen Haken zum Ein- und Ausblenden |
 | **Stückliste** | PDF und CSV |
 
 Unter **Mehr** steht, was man seltener braucht:
@@ -246,7 +246,9 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 | **In Blender öffnen** | Öffnet die Blender-Datei, das Teil ist ausgewählt. Ist die Datei schon offen, wird das laufende Blender benutzt. Bei einer Baugruppe aus mehreren Dateien fragt ein Fenster, welche es sein soll. |
 | **Projektordner öffnen** | Zeigt den Ordner des Projekts im Explorer |
 | **Auch zu GitHub sichern** | Legt die private Kopie bei GitHub nachträglich an. Erscheint nur, solange das Projekt allein auf dem Rechner gesichert ist |
-| **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Menge, Status, Hinweis, Ort und Drehung. |
+| **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Name, Menge, Status, Hinweis, Ort und Drehung. |
+| **In 3D ausblenden**, **In 3D einblenden** | Nur wenn die 3D-Ansicht dieser Baugruppe offen ist. Gilt für alle ausgewählten Zeilen |
+| **Stände vergleichen (3D)** | Frühere Formen des Teils ansehen, siehe [[#Stände eines Teils in 3D vergleichen]] |
 | **Notiz öffnen** | Die Notiz des Teils oder der Einbaustelle |
 | **Teilenummer kopieren**, **Benennung kopieren** oder beides | Legt den Text in die Zwischenablage |
 
@@ -259,6 +261,16 @@ Ein Klick wählt ein Teil aus, ein Doppelklick öffnet seine Notiz. Mit `Strg` k
 `Strg+C` kopiert Teilenummer und Benennung der ausgewählten Teile, ein Teil je Zeile. In Excel eingefügt ergibt das zwei Spalten.
 
 Zum Ausbauen rechts anklicken und **Aus … entfernen** wählen oder die Taste `Entf` drücken. Blendwerk fragt vorher nach. Teil, Notiz und Blender-Datei bleiben dabei erhalten, und der nächste Abgleich holt das Teil nicht zurück. Wieder einbauen geht über **Teil hinzufügen**.
+
+### Einbaustellen eigene Namen geben
+
+Dasselbe Teil sitzt oft an mehreren Stellen, zum Beispiel eine Scheibe links und eine rechts. Das Teil heißt dann neutral **Scheibe**, jede Einbaustelle bekommt ihren eigenen Namen:
+
+1. **Einbaustellen** aufklappen, die Zeile rechts anklicken, **Eigenschaften ändern**.
+2. Bei **Name** zum Beispiel `Scheibe links` eintragen und **Speichern**. Baum und 3D-Ansicht zeigen den Namen sofort.
+3. Wenn das Objekt in Blender auch so heißen soll: Taste `N`, Reiter **Blendwerk**, **Objekte umbenennen**, danach speichern.
+
+Ohne eigenen Namen steht dort der Name des Objekts aus Blender. Benennst Du das Objekt in Blender um, zieht der Name mit.
 
 ### Lage in Obsidian ändern
 
@@ -273,12 +285,16 @@ Teile ohne Blender-Modell bekommen die Lage sofort.
 
 ## 3D-Ansicht
 
-Klick auf einen Namen oder ins Bild wählt ein Teil aus, Doppelklick auf den Namen öffnet seine Notiz. Das Achsenkreuz unten rechts dreht die Ansicht.
+Die Teileliste zur 3D-Ansicht ist der Strukturbaum in der Seitenleiste. Er geht mit auf und zeigt vor jeder Zeile die Farbe des Teils und einen Haken:
+
+- Ein Haken an einer Baugruppe schaltet alles darin, einer an einer Einbaustelle nur diese.
+- **Alle Teile** über dem Baum blendet alles ein oder aus.
+- Klick ins Bild wählt das Teil auch im Baum aus, Klick im Baum markiert es im Bild. Doppelklick auf den Namen öffnet die Notiz.
+
+Ist der Baum zu, holt ihn **Mehr**, **Strukturbaum zeigen** zurück. Das Achsenkreuz unten rechts dreht die Ansicht.
 
 | Knopf | Wirkung |
 |---|---|
-| Haken **Alle Teile** über der Liste | Alle Teile ein- oder ausblenden |
-| **Alles zuklappen**, **Alles aufklappen** | Baugruppen in der Liste zu- oder aufklappen |
 | **Nur Auswahl** | Nur die markierten Teile zeigen |
 | **Blick**, **Einpassen** | Blickrichtung (Iso, Vorne, Oben und so weiter) und Bildausschnitt |
 | **Explosion** | Teile auseinanderziehen: automatisch in die Richtung, in die sich jedes Teil herausziehen lässt, nach oben oder radial |
@@ -340,12 +356,19 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 - **Gelb:** geändert
 - **Rot:** entfallen
 
-## Zwei Revisionen in 3D vergleichen
+## Stände eines Teils in 3D vergleichen
 
-Öffnen über das Würfel-Symbol in der linken Leiste, dann Datei A und B wählen. Verglichen werden STL- und GLB-Dateien.
+Im Strukturbaum ein Teil rechts anklicken und **Stände vergleichen (3D)** wählen. Oder über das Würfel-Symbol in der linken Leiste öffnen und mit **Teil wählen** eines suchen. A ist der vorige Stand, B der neueste, in den Listen stehen alle.
+
+Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender zählt, aufgeführt wird aber nur, was die Form geändert hat. Verschieben oder Drehen allein macht keinen neuen Stand. Beim ersten Mal liest Blendwerk alle gesicherten Dateien, das kann eine Minute dauern. Danach geht es schnell.
 
 - **Nebeneinander**, **Überlagert** mit Überblendregler oder **Abweichung B gegen A**. Bei der Abweichung ist B an blauen Stellen kleiner, an roten größer als A.
 - **Schnitt** entlang X, Y oder Z, **Messen** und **Marke** wie in der 3D-Ansicht.
+- Ist der Nullpunkt des Teils zwischen den Ständen gewandert, legt Blendwerk B passend auf A. Unten steht dann, um wie viel verschoben wurde.
+- Unter den Ständen stehen in beiden Listen auch die STL- und GLB-Dateien aus den Projektordnern. So vergleichst Du zum Beispiel den jetzigen Stand mit dem, was Du gedruckt hast. Dateien verschiebt Blendwerk nicht. Neue findet **Mehr**, **Dateien neu suchen**.
+
+> [!note] Umgezogene Teile
+> Liegt ein Teil inzwischen in einer anderen Blender-Datei desselben Projekts, bleibt sein Verlauf zusammen. Hat es dabei eine neue Nummer bekommen, trage die frühere in der Teil-Notiz als `alte_nummer` ein. Dann stehen auch die Stände aus der alten Zeit in der Liste.
 
 <!-- teil: Hilfe -->
 
@@ -357,6 +380,7 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 | Teil fehlt nur in der 3D-Ansicht | Kein Modell mit dieser Teilenummer in Blender, oder ausgeblendet weil offen |
 | 3D-Ansicht zeigt alten Stand | **Neu erzeugen** anklicken |
 | 3D-Ansicht bleibt leer | Die Teile haben kein Modell. Die Teilenummer in Blender am Objekt vergeben, speichern und **Neu erzeugen** anklicken |
+| Beim Vergleich steht nur ein Stand | Die Form hat sich seit der ersten Sicherung nicht geändert, oder das Projekt hat keine Sicherung. Nach einer neuen Nummer fehlt vielleicht `alte_nummer` in der Notiz |
 | Teil aus Versehen doppelt angelegt | Das überzählige im Strukturbaum mit der rechten Maustaste anklicken und **Aus … entfernen** wählen. Es zählt dann nirgends mehr mit |
 | Kopie aus Blender fehlt | Das erste Exemplar hängt noch nicht in der Baugruppe, oder nach dem Speichern wurde nicht **Neu erzeugt** |
 | Eigenes Maß fehlt auf der Zeichnung | Teil hat sich geändert, Maß ist in keiner Ansicht unverkürzt, oder der Schalter **Eigene Maße** ist aus |

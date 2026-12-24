@@ -11,16 +11,16 @@ You design in Blender. Blendwerk gives every part a number and a note in Obsidia
 - **Parts list as PDF and CSV** with weight and price. The material price of printed parts is calculated from their weight.
 - **The same part several times:** every position has its own location, the part is designed only once
 - **Baselines:** freeze an assembly and see later what is new, changed or removed
-- **Compare two revisions in 3D**, with the deviation in colour
+- **Compare versions of a part in 3D**, straight from the saved Blender files, with the deviation in colour
 - **English and German**
 
 | Drawing | Section and dimensions | Parts list |
 |---|---|---|
 | ![Exploded drawing](docs/images/exploded-drawing.png) | ![Three-view drawing](docs/images/three-view.png) | ![Parts list](docs/images/parts-list.png) |
 
-| In Blender | Comparing two revisions |
+| In Blender | Comparing two versions |
 |---|---|
-| ![Tab Blendwerk in Blender](docs/images/blender.png) | ![Deviation between two revisions](docs/images/compare.png) |
+| ![Tab Blendwerk in Blender](docs/images/blender.png) | ![Deviation between two versions](docs/images/compare.png) |
 
 ## Installation
 

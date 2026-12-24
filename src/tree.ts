@@ -27,7 +27,7 @@ export class TreeView extends ItemView {
   ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = []; /** Pfade aller Teile mit einem LO, auch einem entfallenen */ eingehaengt = new Set<string>();
   auswahl = new Set<string>(); zeilen: Zeile[] = []; anker = ""; /** von Hand auf- oder zugeklappt, überlebt das Neuzeichnen */ klapp = new Map<string, boolean>(); /** „Alles auf-/zuklappen“, gilt bis zur nächsten Tiefe */ alles: "auf" | "zu" | null = null; gezeigt = "";
   kopf!: HTMLElement; alleBox?: HTMLInputElement; body!: HTMLElement; sel!: HTMLSelectElement;
-  constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void, private s?: BomSettings) { super(leaf); }
+  constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void, private s?: BomSettings, private onStaende?: (f: TFile) => void) { super(leaf); }
   getViewType() { return TREE_VIEW; }
   getDisplayText() { return tr("Strukturbaum"); }
   getIcon() { return "list-tree"; }
@@ -354,6 +354,7 @@ export class TreeView extends ItemView {
     e.preventDefault(); if (ausbau) this.sichtMenue(menu);
     const ci = !!f && this.tags(f).includes("plm-ci"), projekt = nr ? projektVon(s.tools, nr) : undefined;
     if (nr && (ci || text(m.blender))) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(this.app, s, name, nr, ci ? "" : lo?.objekt ?? "")));
+    if (f && nr && !ci && text(m.blender)) menu.addItem((i) => i.setTitle(tr("Stände vergleichen (3D)")).setIcon("boxes").onClick(() => this.onStaende?.(f)));
     if (projekt) menu.addItem((i) => i.setTitle(tr("Projektordner öffnen ({0})", projekt.name)).setIcon("folder-open").onClick(() => ordnerOeffnen(projekt)));
     if (projekt && nurLokal(projekt)) menu.addItem((i) => i.setTitle(tr("Auch zu GitHub sichern ({0})", projekt.name)).setIcon("upload-cloud").onClick(() => new GithubModal(this.app, s, projekt).open()));
     if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));

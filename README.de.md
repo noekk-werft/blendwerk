@@ -11,16 +11,16 @@ Du konstruierst in Blender. Blendwerk gibt jedem Teil eine Nummer und eine Notiz
 - **Stückliste als PDF und CSV** mit Gewicht und Preis. Der Materialpreis der Druckteile wird aus dem Gewicht gerechnet.
 - **Dasselbe Teil mehrfach:** Jede Einbaustelle hat ihre eigene Lage, konstruiert ist das Teil nur einmal
 - **Stände:** eine Baugruppe einfrieren und später sehen, was neu, geändert oder entfallen ist
-- **Zwei Revisionen in 3D vergleichen**, Abweichungen farbig
+- **Stände eines Teils in 3D vergleichen**, direkt aus den gesicherten Blender-Dateien, Abweichungen farbig
 - **Deutsch und Englisch**
 
 | Zeichnung | Schnitt und Maße | Stückliste |
 |---|---|---|
 | ![Explosionszeichnung](docs/images/exploded-drawing.png) | ![Dreitafelprojektion](docs/images/three-view.png) | ![Stückliste](docs/images/parts-list.png) |
 
-| In Blender | Zwei Revisionen vergleichen |
+| In Blender | Zwei Stände vergleichen |
 |---|---|
-| ![Reiter Blendwerk in Blender](docs/images/blender.png) | ![Abweichung zwischen zwei Revisionen](docs/images/compare.png) |
+| ![Reiter Blendwerk in Blender](docs/images/blender.png) | ![Abweichung zwischen zwei Ständen](docs/images/compare.png) |
 
 Die Bilder zeigen die englische Oberfläche.
 
