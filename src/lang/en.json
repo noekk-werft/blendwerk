@@ -485,5 +485,7 @@
 "Trotzdem archivieren": "Archive anyway",
 "Alle Baugruppen gehören zu archivierten Projekten. Unter „Mehr“ lassen sie sich zeigen und zurückholen.": "All assemblies belong to archived projects. Under “More” you can show them and bring them back.",
 "Archivierte Projekte fehlen hier, im Strukturbaum lassen sie sich unter „Mehr“ zeigen.": "Archived projects are not listed here, the structure tree can show them under “More”.",
-"Das Projekt {0} ist damit wieder aktiv.": "This makes the project {0} active again."
+"Das Projekt {0} ist damit wieder aktiv.": "This makes the project {0} active again.",
+"Echte Farben": "Real colours",
+"Für alle echten Farben einmal neu erzeugen, diese Ansicht stammt noch aus einer älteren Version.": "Generate this view again to get all real colours, it was made with an older version."
 }

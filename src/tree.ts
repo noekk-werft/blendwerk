@@ -182,7 +182,8 @@ export class TreeView extends ItemView {
       if (z.wege[0]) leer.setAttr("title", s.ohne.some((o) => z.wege.some((w) => liegtIn(o, w))) ? tr("Kein 3D-Modell gefunden (Teilenummer nicht in einer Blender-Datei)") : tr("Noch nicht in der 3D-Ansicht. Dort „Neu erzeugen“ anklicken."));
     }
     const punkt = z.el.createSpan("plm-tree-farbe");
-    if (farben.size === 1 && z.wege[0]) { punkt.addClass("is-da"); punkt.style.background = "#" + [...farben][0].toString(16).padStart(6, "0"); }
+    const farbe = farben.size === 1 && z.wege[0] ? [...farben][0] : null;
+    if (farbe !== null) { punkt.addClass("is-da"); punkt.style.background = "#" + farbe.toString(16).padStart(6, "0"); }
   }
 
   hakenStand() {

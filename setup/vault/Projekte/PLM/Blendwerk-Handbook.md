@@ -319,12 +319,15 @@ If the tree is closed, **More**, **Show structure tree** brings it back. The axe
 | **Add dimension** | Your own dimensions for the drawing, see [[#Adding dimensions]] |
 | **Drawing** | Drawing as a PDF |
 | **Regenerate** | Fetch the models from Blender again |
+| **More**, **Real colours** | The materials from Blender instead of one colour per part. A click then goes through glass to the part behind it |
 | **More**, **Check clashes** | Overlaps and smallest clearances of the visible parts |
 | **More**, **Add marker** | Text marker at a point of the model |
 | **More**, **Save view** | Put the picture with its markers into a note |
 
 > [!important] After changes in Blender
 > The 3D view shows the models as they were last generated. If they no longer match the notes or the Blender files, a message appears at the top. Click **Regenerate** first, then check or draw.
+
+**Real colours** shows colours, images, colour attributes and transparency. Of computed patterns such as noise only the average colour remains, and parts without a material keep their part colour. The coloured dots in the structure tree disappear while it is on. Blendwerk remembers your choice.
 
 ## Adding dimensions
 

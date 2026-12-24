@@ -148,7 +148,7 @@ for k in knoten:
     del k["_lo"], k["_eltern"]
 
 json.dump({"baugruppe": ci["_name"], "nummer": ci.get("teilenummer", ""), "revision": ci.get("revision", ""),
-           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "dateien": sorted(auftraege), "fehler": fehler, "knoten": knoten},
+           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "dateien": sorted(auftraege), "fehler": fehler, "farben": 1, "knoten": knoten},
           open(os.path.join(ziel, "baugruppe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 ohne = [k["name"] for k in knoten if not k["baugruppe"] and not k["glb"]]
 print(tr("Teile mit 3D-Modell: %d, ohne: %d%s") % (len(gefunden), len(ohne), (" (" + ", ".join(ohne) + ")") if ohne else ""))

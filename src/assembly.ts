@@ -15,6 +15,7 @@ import { einbauen } from "./placement";
 import { masstext } from "./snap";
 import { tr, KOMMA } from "./i18n";
 import { netze, freigeben } from "./meshes";
+import { deckend, entsorge, ersterFester, faerbe, hatEchte, leuchte, raumlicht, stoffeAnlegen } from "./colors";
 import { DREH, LAGE, loNotizen, stellenname, zahl } from "./lo";
 import { beiAuswahl, glied, liegtIn, melde, meldeSicht, Sicht, sicht3d } from "./selection";
 import { fm, linkName, text, skriptfehler } from "./util";
@@ -26,8 +27,9 @@ let settings: BomSettings | null = null;
 export const setAssySettings = (s: BomSettings) => (settings = s);
 
 interface Knoten { pos: string; ebene: number; name: string; nummer: string; revision: string; menge: unknown; einheit: string; offen: boolean; baugruppe: boolean; art: string; glb: string | null; lo?: string; mehrfach?: boolean; matrix?: number[]; /** Lage laut LO beim Erzeugen */ lage?: number[] | null }
-interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; /** Blender-Dateien, aus denen die Modelle stammen */ dateien?: string[]; /** Dateien, die Blender nicht lesen konnte */ fehler?: string[]; knoten: Knoten[] }
+interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; /** Blender-Dateien, aus denen die Modelle stammen */ dateien?: string[]; /** Dateien, die Blender nicht lesen konnte */ fehler?: string[]; /** Materialien sind für die Ansicht vereinfacht, fehlt bei älteren Exporten */ farben?: number; knoten: Knoten[] }
 
+const ECHT = "blendwerk-echte-farben";  // merkt sich Obsidian auf diesem Rechner
 const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb, 0x80cbc4, 0xc5b358, 0xf48fb1, 0x90a4ae, 0xa1887f];
 
 export class AssemblyView extends ItemView {
@@ -41,6 +43,7 @@ export class AssemblyView extends ItemView {
   marken = new Marken(0.001); markieren = false; markBtn!: HTMLButtonElement;
   explosion = 0; explArt: ExplosionsArt = "stecken"; explRegler!: HTMLInputElement;
   masse = new Masse(this.app); massBtn!: HTMLButtonElement; massFeld!: HTMLElement; massHinweis = "";
+  echt = false; himmel = new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6); sonne = new THREE.DirectionalLight(0xffffff, 1.4); raum: THREE.Texture | null = null;
 
   constructor(leaf: WorkspaceLeaf, private onTree?: (ci: TFile | null) => void) { super(leaf); }
   getViewType() { return ASSY_VIEW; }
@@ -84,9 +87,11 @@ export class AssemblyView extends ItemView {
     this.renderer.setPixelRatio(window.devicePixelRatio); this.renderer.autoClear = false;
     this.bild.appendChild(this.renderer.domElement);
     this.scene.background = new THREE.Color(0xf2f3f5);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6)); this.scene.add(this.marken.gruppe); this.scene.add(this.masse.gruppe);
-    const sonne = new THREE.DirectionalLight(0xffffff, 1.4); sonne.position.set(1, 2, 1.5); this.camera.add(sonne); this.scene.add(this.camera);
+    this.scene.add(this.himmel); this.scene.add(this.marken.gruppe); this.scene.add(this.masse.gruppe);
+    this.sonne.position.set(1, 2, 1.5); this.camera.add(this.sonne); this.scene.add(this.camera);
     this.camera.up.set(0, 0, 1);  // Z oben wie in Blender
+    this.scene.environmentRotation.set(Math.PI / 2, 0, 0);  // auch das Raumlicht kommt von oben
+    this.echt = !!this.app.loadLocalStorage(ECHT); this.licht();
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.ro = new ResizeObserver(() => this.groesse()); this.ro.observe(this.bild);
     let down = { x: 0, y: 0 };
@@ -114,8 +119,9 @@ export class AssemblyView extends ItemView {
 
   /** Seltener gebraucht, damit die Leiste kurz bleibt */
   mehr(e: MouseEvent) {
-    const menu = new Menu().setUseNativeMenu(false), punkt = (name: string, bild: string, tu: () => void) => menu.addItem((i) => i.setTitle(name).setIcon(bild).onClick(tu));
+    const menu = new Menu().setUseNativeMenu(false), punkt = (name: string, bild: string, tu: () => void, haken = false) => menu.addItem((i) => i.setTitle(name).setIcon(bild).setChecked(haken).onClick(tu));
     punkt(tr("Strukturbaum zeigen"), "list-tree", () => this.onTree?.(this.ci));
+    punkt(tr("Echte Farben"), "palette", () => this.echteFarben(!this.echt), this.echt);
     punkt(tr("Kollision prüfen"), "scan-search", () => this.kollision());
     menu.addSeparator();
     punkt(tr("Marke setzen"), "map-pin", () => { this.markenModus(true); new Notice(tr("Auf das Modell klicken und einen Text eingeben (z. B. „hier Wand zu dünn“)")); });
@@ -123,6 +129,23 @@ export class AssemblyView extends ItemView {
     punkt(tr("Ansicht speichern"), "image", () => this.ansichtSpeichern());
     menu.showAtMouseEvent(e);
   }
+
+  /** PLM-54: Materialien aus Blender statt einer Farbe je Teil */
+  echteFarben(an: boolean) {
+    this.echt = an; this.app.saveLocalStorage(ECHT, an ? true : null); this.licht();
+    for (const g of this.teile.values()) netze(g, (o) => faerbe(o, an));
+    for (const [pos, s] of this.stand) s.farbe = this.punktfarbe(this.teile.get(pos)!);
+    this.markiere([...this.gewaehlt]); this.pruefeStand();
+    if (this.sicht && sicht3d() === this.sicht) meldeSicht(this.sicht, true);
+  }
+  licht() {
+    if (this.echt) this.raum ??= raumlicht(this.renderer);
+    this.scene.environment = this.echt ? this.raum : null; this.scene.environmentIntensity = 0.45;
+    this.himmel.intensity = this.echt ? 0.45 : 1.6; this.sonne.intensity = this.echt ? 1.3 : 1.4;
+  }
+  /** Farbpunkt im Strukturbaum. Mit echten Farben gibt es keinen, er zeigte sonst eine Farbe, die im Bild fehlt. */
+  punktfarbe(g: THREE.Object3D) { return this.echt && hatEchte(g) ? null : (g.userData.farbe as number); }
+
   markenModus(an: boolean) {
     if (an && this.masse.an) void this.massModus(false);
     this.markieren = an; this.markBtn.toggle(an); this.renderer.domElement.style.cursor = an ? "crosshair" : "";
@@ -137,7 +160,7 @@ export class AssemblyView extends ItemView {
   treffer(e: PointerEvent) {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
-    return ray.intersectObjects([...this.teile.values()].filter((g) => g.visible), true)[0];
+    return ersterFester(ray.intersectObjects([...this.teile.values()].filter((g) => g.visible), true));
   }
 
   markeSetzen(e: PointerEvent) {
@@ -211,7 +234,7 @@ export class AssemblyView extends ItemView {
       } }).open();
   }
 
-  async onClose() { if (this.sicht && sicht3d() === this.sicht) meldeSicht(null, true); window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.renderer?.dispose(); }
+  async onClose() { if (this.sicht && sicht3d() === this.sicht) meldeSicht(null, true); window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.raum?.dispose(); this.renderer?.dispose(); }
 
   groesse() {
     const w = this.bild.clientWidth, h = this.bild.clientHeight;
@@ -250,10 +273,11 @@ export class AssemblyView extends ItemView {
     const was = !namen.length ? tr("In dieser Baugruppe hängt noch kein Teil. Im Strukturbaum auf „Teil hinzufügen“ klicken.")
       : alt ? tr("Diese Ansicht ist nicht mehr aktuell: Seit dem letzten Erzeugen hat sich etwas geändert.")
       : d.fehler?.length ? tr("Blender konnte nicht alles lesen: {0}. Bitte noch einmal neu erzeugen.", d.fehler.join(", "))
-      : !this.teile.size ? tr("Keins der Teile hat ein 3D-Modell. Dafür muss die Teilenummer in Blender am Objekt vergeben sein.") : "";
+      : !this.teile.size ? tr("Keins der Teile hat ein 3D-Modell. Dafür muss die Teilenummer in Blender am Objekt vergeben sein.")
+      : this.echt && !d.farben ? tr("Für alle echten Farben einmal neu erzeugen, diese Ansicht stammt noch aus einer älteren Version.") : "";
     if (!was) return;
     h.show(); h.createSpan({ text: was });
-    if ((alt || d.fehler?.length) && namen.length) h.createEl("button", { cls: "mod-cta", text: tr("Neu erzeugen") }).onclick = () => this.erzeugen();
+    if ((alt || d.fehler?.length || (this.echt && !d.farben)) && namen.length) h.createEl("button", { cls: "mod-cta", text: tr("Neu erzeugen") }).onclick = () => this.erzeugen();
   }
 
   lauf = 0; exportiert = false;
@@ -281,7 +305,7 @@ export class AssemblyView extends ItemView {
           modelle.set(k.glb, modell);
         }
         const g = einbauen(modell.clone(), k.matrix);
-        netze(g, (o) => { o.material = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide }); o.userData.pos = k.pos; });
+        netze(g, (o) => { stoffeAnlegen(o, farbe); faerbe(o, this.echt); o.userData.pos = k.pos; });
         g.userData.farbe = farbe; g.userData.nummer = k.nummer;
         this.teile.set(k.pos, g); this.scene.add(g);
       } catch (e) { console.error("PLM 3D", k.glb, e); }
@@ -294,7 +318,7 @@ export class AssemblyView extends ItemView {
 
   /** Alte Teile aus dem Bild nehmen */
   raeumen() {
-    for (const o of this.teile.values()) this.scene.remove(o);
+    for (const o of this.teile.values()) { this.scene.remove(o); entsorge(o); }
     if (this.masse.an) void this.massModus(false);
     this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null; this.gewaehlt.clear();
   }
@@ -309,7 +333,7 @@ export class AssemblyView extends ItemView {
       this.wege.set(k.pos, weg);
       const g = this.teile.get(k.pos), menge = zahl(k.menge) ?? 1;
       if (!g) { if (!k.baugruppe) ohne.push(weg); continue; }
-      teile.set(k.pos, { weg, an: !k.offen, farbe: g.userData.farbe as number, hinweis: k.offen ? tr("Zuordnung offen, deshalb anfangs ausgeblendet")
+      teile.set(k.pos, { weg, an: !k.offen, farbe: this.punktfarbe(g), hinweis: k.offen ? tr("Zuordnung offen, deshalb anfangs ausgeblendet")
         : k.einheit === "Stück" && menge > 1 ? tr("Menge {0}, einmal gezeigt. Für jede Einbaustelle in Blender eine verknüpfte Kopie setzen (Alt+D) und speichern, dann erscheinen alle.", menge) : "" });
     }
     this.stand = teile;
@@ -339,14 +363,12 @@ export class AssemblyView extends ItemView {
   /** Gewählte Teile hervorheben, bei einer Baugruppe alles darin */
   markiere(pos: string[]) {
     this.gewaehlt = new Set(pos); this.auswahl = pos[0] ?? null; this.undurchsichtig();
-    for (const [p, g] of this.teile) { const an = this.inAuswahl(p); netze(g, (o) => { o.material.emissive.setHex(an ? 0x664400 : 0x000000); }); }
+    for (const [p, g] of this.teile) { const an = this.inAuswahl(p); netze(g, (o) => { leuchte(o.material, an ? 0x664400 : 0); }); }
   }
   inAuswahl(pos: string) { return [...this.gewaehlt].some((a) => pos === a || pos.startsWith(a + ".")); }
 
   pick(e: PointerEvent) {
-    const r = this.renderer.domElement.getBoundingClientRect();
-    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
-    const hit = ray.intersectObjects([...this.teile.values()].filter((g) => g.visible), true)[0];
+    const hit = this.treffer(e);
     this.waehle(hit ? (hit.object.userData.pos as string) : null);
   }
 
@@ -395,7 +417,7 @@ export class AssemblyView extends ItemView {
     const box = new THREE.Box3(); for (const pos of [p.a, p.b]) { const g = this.teile.get(pos); if (g) box.expandByObject(g); }
     const groesse = box.getSize(new THREE.Vector3()).length();
     this.setzeMarke(markierung(p, groesse));
-    for (const [pos, g] of this.teile) netze(g, (o) => { o.material.emissive.setHex(pos === p.a || pos === p.b ? 0x332200 : 0); o.material.transparent = true; o.material.opacity = pos === p.a || pos === p.b ? 0.45 : 0.12; o.material.depthWrite = false; });
+    for (const [pos, g] of this.teile) netze(g, (o) => { leuchte(o.material, pos === p.a || pos === p.b ? 0x332200 : 0); o.material.transparent = true; o.material.opacity = pos === p.a || pos === p.b ? 0.45 : 0.12; o.material.depthWrite = false; });
     const ziel = new THREE.Box3();
     if (p.linien.length) ziel.setFromPoints(p.linien); else if (p.p1 && p.p2) ziel.setFromPoints([p.p1, p.p2]); else ziel.copy(box);
     const c = ziel.getCenter(new THREE.Vector3()), r = Math.max(ziel.getSize(new THREE.Vector3()).length() / 2, groesse * 0.08);
@@ -404,7 +426,7 @@ export class AssemblyView extends ItemView {
     this.controls.target.copy(c); this.camera.position.copy(c).add(dir.multiplyScalar(d)); this.controls.update();
   }
 
-  undurchsichtig() { for (const g of this.teile.values()) netze(g, (o) => { o.material.transparent = false; o.material.opacity = 1; o.material.depthWrite = true; }); }
+  undurchsichtig() { for (const g of this.teile.values()) netze(g, (o) => deckend(o.material)); }
 
   alle(an: boolean) { for (const k of this.daten?.knoten ?? []) this.sichtbar.set(k.pos, an); this.anwenden(); }
   isolieren() {

@@ -10,7 +10,7 @@ export function beiAuswahl(h: Hoerer) { hoerer.add(h); return () => { hoerer.del
 export function melde(baugruppe: string, wege: string[], von: Quelle) { for (const h of hoerer) h(baugruppe, wege, von); }
 
 /** PLM-53: Die Teileliste der 3D-Ansicht ist der Strukturbaum. Hier steht, was die Ansicht gerade zeigt. */
-export interface Teil3d { weg: string; an: boolean; farbe: number; hinweis: string }
+export interface Teil3d { weg: string; an: boolean; /** null: das Teil zeigt seine Farben aus Blender */ farbe: number | null; hinweis: string }
 export interface Sicht { baugruppe: string; name: string; /** alles mit 3D-Modell */ teile: Teil3d[]; /** Wege ohne Modell */ ohne: string[]; schalte(wege: string[], an: boolean): void }
 let sicht: Sicht | null = null;
 const seher = new Set<(neu: boolean) => void>();
