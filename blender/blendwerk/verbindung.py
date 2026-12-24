@@ -1,16 +1,16 @@
 """PLM-33/34: Aufträge aus Obsidian annehmen (Teil auswählen) und neue Lagen aus Obsidian anbieten.
 
 ~/Blendwerk/offen/<pid>.json sagt, welche Datei hier offen ist, <pid>.auftrag.json ist ein Auftrag (tools/plm_blender.py).
-Eine neue Lage verschiebt erst etwas, wenn „Übernehmen“ geklickt wird. Gespeichert wird nur von Hand.
+Eine neue Lage oder ein neuer Name ändert erst etwas, wenn „Übernehmen“ geklickt wird. Gespeichert wird nur von Hand.
 """
-import atexit, bpy, json, math, os, subprocess
+import atexit, bpy, json, math, os, re, subprocess
 from mathutils import Euler, Matrix, Vector
 from .sprache import tr
 
 OFFEN = os.path.join(os.path.expanduser("~"), "Blendwerk", "offen")
 MELDUNG = os.path.join(OFFEN, "%d.json" % os.getpid())
 AUFTRAG = os.path.join(OFFEN, "%d.auftrag.json" % os.getpid())
-stand = {"blend": None, "wuensche": [], "lauf": None}
+stand = {"blend": None, "wuensche": [], "namen": [], "lauf": None}
 werkzeuge = None  # setzt __init__: liefert (Ordner der Skripte, Python)
 gleich = lambda a, b: bool(a and b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
@@ -35,7 +35,7 @@ def skript(*args):
 def neu_lesen():
     stand["lauf"] = skript("--wuensche", bpy.data.filepath) if bpy.data.filepath else None
     if not bpy.data.filepath:
-        stand["wuensche"] = []
+        stand.update(wuensche=[], namen=[])
 
 
 def neu_zeichnen():
@@ -121,7 +121,8 @@ def takt():
         if lauf and lauf.poll() is not None:
             stand["lauf"] = None
             zeilen = lauf.stdout.read().strip().splitlines(); lauf.stdout.close()
-            stand["wuensche"] = json.loads(zeilen[-1]).get("wuensche", []) if zeilen else []
+            aus = json.loads(zeilen[-1]) if zeilen else {}
+            stand.update(wuensche=aus.get("wuensche", []), namen=merke(aus.get("namen", [])))
             neu_zeichnen()
     except Exception as e:  # Blender darf daran nie scheitern
         print("Blendwerk:", e)
@@ -205,8 +206,56 @@ class PLM_OT_lage_verwerfen(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# --- Neuer Name (PLM-52) ---
+sauber = lambda s: re.sub(r"[_\s]+", " ", re.sub(r"\.\d{3,}$", "", s)).strip()  # wie in tools/plm_lo.py
+
+
+def merke(namen):
+    """Objekte festhalten, bevor sich ihre Namen ändern. Beim Tauschen trägt ein anderes Objekt den alten Namen."""
+    paare = [(w, bpy.data.objects.get(w["objekt"])) for w in namen]
+    return [dict(w, uid=o.session_uid) for w, o in paare if o and not o.library]
+
+
+def umzubenennen():
+    """[(Objekt, neuer Name)] aus dieser Datei, die in Obsidian anders heißen."""
+    da = {o.session_uid: o for o in bpy.data.objects}
+    return [(da[w["uid"]], w["name"]) for w in stand["namen"] if w["uid"] in da and sauber(da[w["uid"]].name) != sauber(w["name"])]
+
+
+class PLM_OT_namen_uebernehmen(bpy.types.Operator):
+    bl_idname = "plm.namen_uebernehmen"
+    bl_label = tr("Objekte umbenennen")
+    bl_description = tr("Objekte so nennen wie ihre Einbaustellen in Obsidian. Strg+Z macht es rückgängig, gespeichert wird von Hand")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        paare = umzubenennen()
+        if not paare:
+            self.report({"ERROR"}, tr("Objekt nicht gefunden")); return {"CANCELLED"}
+        for o, _ in paare:  # erst alle alten Namen frei machen, sonst hängt Blender beim Tauschen eine Nummer an
+            o.name = "blendwerk_umbenennen"
+        for o, n in paare:
+            o.name = n
+        self.report({"INFO"}, tr("%d Objekte umbenannt, bitte speichern") % len(paare))
+        return {"FINISHED"}
+
+
+def zeichne_namen(layout):
+    paare = umzubenennen()
+    if paare:
+        box = layout.box(); box.label(text=tr("Neue Namen aus Obsidian"), icon="IMPORT")
+        for o, n in paare[:6]:
+            box.label(text="%s \u2192 %s" % (o.name, n))
+        if len(paare) > 6:
+            box.label(text=tr("und %d weitere") % (len(paare) - 6))
+        box.operator("plm.namen_uebernehmen", icon="CHECKMARK")
+    elif stand["namen"]:
+        layout.box().label(text=tr("Umbenannt, bitte speichern"), icon="CHECKMARK")
+
+
 def zeichne(layout):
-    """Wartende Lagen im Reiter Blendwerk."""
+    """Wartende Lagen und Namen im Reiter Blendwerk."""
+    zeichne_namen(layout)
     zahl = lambda v: "%g" % round(v, 2)
     for w in stand["wuensche"]:
         o, l = bpy.data.objects.get(w["objekt"]), w["lage"]
@@ -225,7 +274,7 @@ def zeichne(layout):
         z.operator("plm.lage_verwerfen", icon="X").lo = w["lo"]
 
 
-CLASSES = (PLM_OT_lage_uebernehmen, PLM_OT_lage_verwerfen)
+CLASSES = (PLM_OT_lage_uebernehmen, PLM_OT_lage_verwerfen, PLM_OT_namen_uebernehmen)
 
 
 def an(finder):
@@ -241,7 +290,7 @@ def an(finder):
 def aus():
     if bpy.app.timers.is_registered(takt):
         bpy.app.timers.unregister(takt)
-    stand.update(blend=None, wuensche=[], lauf=None)
+    stand.update(blend=None, wuensche=[], namen=[], lauf=None)
     weg()
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

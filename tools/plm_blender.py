@@ -4,7 +4,7 @@
   python plm_blender.py --oeffnen KI-CI-0001 [--datei <Pfad>]         ebenso für eine Baugruppe, bei mehreren Dateien kommt erst die Auswahl zurück
   python plm_blender.py --dateien KI-CI-0001                          nur nachsehen: Blender-Dateien einer Baugruppe
   python plm_blender.py --melden KI-DS-0001                           offenem Blender sagen, dass eine neue Lage wartet
-  python plm_blender.py --wuensche <datei.blend>                      wartende Lagen für diese Datei (fragt die Erweiterung ab)
+  python plm_blender.py --wuensche <datei.blend>                      wartende Lagen und Namen für diese Datei (fragt die Erweiterung ab)
   python plm_blender.py --verwerfen AQ-LO-0009                        wartende Lage aus der LO-Notiz entfernen
 
 Die Blender-Erweiterung meldet in ~/Blendwerk/offen/<pid>.json, welche Datei offen ist, und holt sich dort Aufträge ab
@@ -219,16 +219,23 @@ def oeffnen(nr, objekt, datei=None):
 
 
 def wuensche(blend):
-    root = os.path.join(cfg["vault"], cfg["note_dir"]); aus = []; teile = None
+    """Was in Obsidian geändert ist und in Blender noch nicht: Lagen (PLM-34) und Namen der Einbaustellen (PLM-52)."""
+    root = os.path.join(cfg["vault"], cfg["note_dir"]); aus = {"wuensche": [], "namen": []}; teile = None
     for lo in plm_lo.alle_los(root):
-        w = plm_lo.wunsch(lo)
-        if not w or plm_lo.entfallen(lo) or not lo.get("objekt"):
+        w = plm_lo.wunsch(lo); name = str(lo.get("name") or "").strip()
+        if plm_lo.sauber(name) == plm_lo.sauber(lo.get("objekt")):
+            name = ""
+        if not (w or name) or plm_lo.entfallen(lo) or not lo.get("objekt"):
             continue
         teile = teile if teile is not None else {os.path.basename(p)[:-3]: fm for p, fm in notizen()}
         fm = teile.get(plm_lo.link(lo.get("ds"))) or {}; nr = str(fm.get("teilenummer") or "")
         b = blend_von(nr, str(fm.get("blender") or "")) if nr else None
         if b and gleich(b, blend):
-            aus.append({"lo": str(lo.get("lo_nummer") or ""), "objekt": str(lo["objekt"]), "lage": w})
+            wer = {"lo": str(lo.get("lo_nummer") or ""), "objekt": str(lo["objekt"])}
+            if w:
+                aus["wuensche"].append(dict(wer, lage=w))
+            if name:
+                aus["namen"].append(dict(wer, name=name))
     return aus
 
 
@@ -245,7 +252,7 @@ if __name__ == "__main__":
     elif a.melden:
         b = blend_von(a.melden); aus = {"offen": melde(b) if b else 0}
     elif a.wuensche:
-        aus = {"wuensche": wuensche(a.wuensche)}
+        aus = wuensche(a.wuensche)
     elif a.verwerfen:
         n = 0
         for lo in plm_lo.alle_los(os.path.join(cfg["vault"], cfg["note_dir"])):

@@ -2,6 +2,7 @@
 
 Felder der LO-Notiz: lo_nummer (KI-LO-0001), lage_x/y/z in mm und dreh_x/y/z in Grad (wie im Blender-Reiter Element,
 Drehung XYZ), objekt = Name in Blender. Ohne Lage sitzt das Teil dort, wo sein Modell in Blender steht.
+name = eigener Name der Einbaustelle (PLM-52), z. B. „Scheibe links“. Ohne ihn heißt sie wie das Objekt in Blender.
 LOs mit status "entfallen" zählen nirgends mehr mit. Der Abgleich setzt ihn, wenn die Kopie in Blender gelöscht wurde, und merkt sich
 den alten Stand in status_vorher. Ohne status_vorher ist die Einbaustelle mit Absicht entfernt: Das Objekt darf in Blender bleiben.
 """
@@ -32,6 +33,16 @@ def entfallen(lo):
 
 def hat_lage(lo):
     return any(zahl(lo.get(k)) is not None for k in LAGE + DREH)
+
+
+def sauber(objekt):
+    """Objektname aus Blender lesbar: „Glas_Links.001“ wird „Glas Links“. Wie in src/lo.ts."""
+    return re.sub(r"[_\s]+", " ", re.sub(r"\.\d{3,}$", "", str(objekt or ""))).strip()
+
+
+def stellenname(lo):
+    """Name der Einbaustelle: der eigene, sonst der des Objekts in Blender."""
+    return str(lo.get("name") or "").strip() or sauber(lo.get("objekt"))
 
 
 def lagetext(lo):
@@ -223,13 +234,20 @@ def abgleichen(los, ds, stellen, praefix):
                 paare.append((l, s)); frei_l.remove(l); frei_s.remove(s)
 
     gleich = lambda l, s: hat_lage(l) and all(abs((zahl(l.get(k)) or 0) - s["lage"][k]) < 0.01 for k in LAGE + DREH)
+    benannt = lambda l, s: bool(l.get("name")) and sauber(l["name"]) == sauber(s["objekt"])  # Name aus Obsidian ist in Blender übernommen
+    paare_nach(lambda l, s: l.get("objekt") == s["objekt"] and gleich(l, s))
+    paare_nach(lambda l, s: benannt(l, s) and gleich(l, s))  # vor dem alten Namen: Den kann jetzt ein anderes Objekt tragen
     paare_nach(lambda l, s: l.get("objekt") == s["objekt"])
+    paare_nach(benannt)
     paare_nach(gleich)  # in Blender umbenannt oder in Obsidian von Hand angelegt
     paare_nach(lambda l, s: not l.get("objekt") and not hat_lage(l) and not entfallen(l))
     entfernt = [s for s in frei_s if s["objekt"] in weg]  # mit Absicht entfernt, kein neues LO anlegen
     frei_s = [s for s in frei_s if s["objekt"] not in weg]
     for l, s in paare:
-        w = dict({"objekt": s["objekt"]}, **s["lage"])
+        w = dict({"objekt": s["objekt"]}, **s["lage"]); alt = l.get("objekt")
+        if alt and alt != s["objekt"] and l.get("name") and sauber(l["name"]) == sauber(alt) != sauber(s["objekt"]):  # hieß überall gleich, der Name geht mit
+            w["name"] = sauber(s["objekt"])
+            bericht.append(tr("%s heißt jetzt „%s“, wie in Blender.") % (l.get("lo_nummer") or "", w["name"]))
         if entfallen(l):  # Kopie ist wieder da
             w.update(status=l["status_vorher"], status_vorher="")
             bericht.append(tr("%s ist wieder in Blender, Status zurückgesetzt.") % (l.get("lo_nummer") or ""))

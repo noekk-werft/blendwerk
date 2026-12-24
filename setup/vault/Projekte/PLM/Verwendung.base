@@ -6,6 +6,8 @@ filters:
 properties:
   note.lo_nummer:
     displayName: LO-Nummer
+  note.name:
+    displayName: Name der Stelle
   note.lage_x:
     displayName: X in mm
   note.lage_y:
@@ -34,6 +36,7 @@ views:
       - revision
       - status
       - lo_nummer
+      - name
       - lage_x
       - lage_y
       - lage_z

@@ -3,7 +3,7 @@ import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile } from "obsidian"
 import * as fs from "fs";
 import * as path from "path";
 import { BomSettings } from "./bom";
-import { DREH, LAGE, WUNSCH, zahl } from "./lo";
+import { DREH, LAGE, sauber, WUNSCH, zahl } from "./lo";
 import { KOMMA, tr } from "./i18n";
 import { starte } from "./python";
 import { fm, json, skriptfehler, tags, text } from "./util";
@@ -78,11 +78,12 @@ export class PropertiesModal extends Modal {
   private einbaustelle(c: HTMLElement, f: TFile) {
     const m = fm(this.app, f), wartet = WUNSCH.some((k) => zahl(m[k]) !== null);
     this.objekt = text(m.objekt);
-    for (const k of ["menge", "einheit", "status", "hinweis"]) this.lo[k] = text(m[k]);
+    for (const k of ["name", "menge", "einheit", "status", "hinweis"]) this.lo[k] = text(m[k]);
     this.lo.einheit ||= "Stück"; this.lo.status ||= "aktiv"; this.lo.menge = this.lo.menge.replace(".", KOMMA);
     [...LAGE, ...DREH].forEach((k, i) => (this.lage[k] = kommaZahl(m[wartet ? WUNSCH[i] : k])));
     this.loAlt = { ...this.lo }; this.lageAlt = { ...this.lage };
     new Setting(c).setName(tr("Einbaustelle {0}", text(m.lo_nummer))).setHeading();
+    this.feld(c, this.lo, "name", tr("Name"), this.objekt ? tr("Zum Beispiel „Scheibe links“. Ohne Eintrag heißt sie wie das Objekt in Blender: {0}.", sauber(this.objekt)) : tr("Zum Beispiel „Scheibe links“. Der Name gilt nur für diese Einbaustelle, das Teil behält seinen."));
     this.feld(c, this.lo, "menge", tr("Menge"));
     const einheiten: Record<string, string> = { "Stück": tr("Stück"), mm: "mm", cm: "cm", m: "m", g: "g", ml: "ml" }; einheiten[this.lo.einheit] ??= this.lo.einheit;
     new Setting(c).setName(tr("Einheit")).addDropdown((d) => d.addOptions(einheiten).setValue(this.lo.einheit).onChange((v) => (this.lo.einheit = v)));
@@ -129,7 +130,7 @@ export class PropertiesModal extends Modal {
     if (teil.includes("preis") && preis && !/^\d+([.,]\d+)?$/.test(preis)) { new Notice(tr("Den Preis bitte nur als Zahl eintragen, z. B. 9,99.")); return; }
     let wartet = false;
     if (this.loNotiz && (lo.length || lageNeu)) await this.app.fileManager.processFrontMatter(this.loNotiz, (m: Record<string, unknown>) => {
-      for (const k of lo) m[k] = k === "menge" ? menge : this.lo[k].trim();
+      for (const k of lo) if (k === "name" && !this.lo.name.trim()) delete m.name; else m[k] = k === "menge" ? menge : this.lo[k].trim();
       if (lo.includes("status")) delete m.status_vorher;  // von Hand gesetzt, der Abgleich soll es nicht zurückdrehen
       if (!lageNeu) return;
       const werte = felder.map((k) => zahl(this.lage[k].trim()) ?? 0);
@@ -145,7 +146,7 @@ export class PropertiesModal extends Modal {
       gewicht(m, dichten);
     });
     this.close();
-    if (!lageNeu || !this.objekt || !this.teilNotiz) return;
+    if (!(lageNeu || lo.includes("name")) || !this.objekt || !this.teilNotiz) return;
     if (wartet) new Notice(tr("Die neue Lage wartet in Blender: Taste N, Reiter Blendwerk, „Übernehmen“."), 10000);
     starte(this.s, "plm_blender.py", ["--melden", text(fm(this.app, this.teilNotiz).teilenummer)], 30, () => { /* ohne offenes Blender liest es die Lage beim nächsten Öffnen */ });
   }

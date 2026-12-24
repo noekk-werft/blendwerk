@@ -236,5 +236,7 @@
 "Benennung aus Blender übernommen: „%s“ heißt jetzt „%s“": "Description taken over from Blender: “%s” is now “%s”",
 "Benennung „%s“ aus Blender nicht übernommen: %s": "Description “%s” not taken over from Blender: %s",
 "Benennung in Blender und in Obsidian geändert, nichts überschrieben: Blender „%s“, Obsidian „%s“. Bitte auf beiden Seiten denselben Namen eintragen.": "Description changed in both Blender and Obsidian, nothing overwritten: Blender “%s”, Obsidian “%s”. Please enter the same name on both sides.",
-"Benennung weicht ab: Blender „%s“, Obsidian „%s“. Nichts geändert.": "Descriptions differ: Blender “%s”, Obsidian “%s”. Nothing changed."
+"Benennung weicht ab: Blender „%s“, Obsidian „%s“. Nichts geändert.": "Descriptions differ: Blender “%s”, Obsidian “%s”. Nothing changed.",
+"%s heißt jetzt „%s“, wie in Blender.": "%s is now called “%s”, as in Blender.",
+"Blender konnte nicht lesen: %s. Bitte noch einmal neu erzeugen.": "Blender could not read: %s. Please generate it once more."
 }

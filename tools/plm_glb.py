@@ -71,7 +71,8 @@ def aufloesen(name, prefix, ebene, pfad, offen_erbe, eltern=plm_lo.EINS):
         knoten.append({"pos": p, "ebene": ebene, "name": n["_name"], "nummer": n.get("teilenummer", ""),
                        "revision": lo.get("revision") or n.get("revision", ""), "menge": lo.get("menge"), "einheit": lo.get("einheit") or "Stück",
                        "offen": offen, "baugruppe": unter, "art": n.get("art", ""), "glb": None,
-                       "lo": lo.get("lo_nummer") or "", "mehrfach": mehrfach.count(ds) > 1, "_lo": lo, "_eltern": eltern})
+                       "lo": lo.get("lo_nummer") or "", "mehrfach": mehrfach.count(ds) > 1,
+                       "lage": [plm_lo.zahl(lo.get(f)) or 0.0 for f in plm_lo.LAGE + plm_lo.DREH] if plm_lo.hat_lage(lo) else None, "_lo": lo, "_eltern": eltern})
         if unter:
             aufloesen(ds, p + ".", ebene + 1, pfad | {ds}, offen, plm_lo.mal(eltern, plm_lo.matrix(lo)))
 
@@ -115,14 +116,18 @@ ziel = os.path.join(root, "Export", ci.get("teilenummer", ci["_name"]))
 os.makedirs(ziel, exist_ok=True)
 for alt in glob.glob(os.path.join(ziel, "*.glb")):
     os.remove(alt)
-gefunden, lagen, ungenau = {}, {}, []
+gefunden, lagen, ungenau, fehler = {}, {}, [], []
 for blend, items in auftraege.items():
     with tempfile.TemporaryDirectory() as td:
         jp, out = os.path.join(td, "job.json"), os.path.join(td, "out.json")
         json.dump({"out": out, "dir": ziel, "bekannt": plm_lo.bekannt(los, lambda n: notes.get(n, {}).get("teilenummer")), "items": list(items.values())}, open(jp, "w", encoding="utf-8"))
-        r = subprocess.run([cfg["blender"], "-b", blend, "--factory-startup", "-P", os.path.join(HERE, "blender_glb.py"), "--", jp],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
-        if not os.path.exists(out):
+        for _ in range(2):  # Blender startet manchmal nicht, zum Beispiel während der Rechner gerade herunterfährt
+            r = subprocess.run([cfg["blender"], "-b", blend, "--factory-startup", "-P", os.path.join(HERE, "blender_glb.py"), "--", jp],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
+            if os.path.exists(out):
+                break
+        else:
+            fehler.append(os.path.basename(blend))
             print(tr("Blender-Fehler bei %s:\n%s") % (blend, (r.stdout + r.stderr)[-1500:]), file=sys.stderr); continue
         for key, info in json.load(open(out, encoding="utf-8"))["items"].items():
             if info.get("gefunden"):
@@ -143,10 +148,12 @@ for k in knoten:
     del k["_lo"], k["_eltern"]
 
 json.dump({"baugruppe": ci["_name"], "nummer": ci.get("teilenummer", ""), "revision": ci.get("revision", ""),
-           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "dateien": sorted(auftraege), "knoten": knoten},
+           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "dateien": sorted(auftraege), "fehler": fehler, "knoten": knoten},
           open(os.path.join(ziel, "baugruppe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 ohne = [k["name"] for k in knoten if not k["baugruppe"] and not k["glb"]]
 print(tr("Teile mit 3D-Modell: %d, ohne: %d%s") % (len(gefunden), len(ohne), (" (" + ", ".join(ohne) + ")") if ohne else ""))
+if fehler:
+    print(tr("Blender konnte nicht lesen: %s. Bitte noch einmal neu erzeugen.") % ", ".join(fehler))
 if ungenau:
     print(tr("Ohne Einbaulage, liegen am Ort des Modells: ") + ", ".join(ungenau))
 print("JSON:", os.path.join(ziel, "baugruppe.json"))

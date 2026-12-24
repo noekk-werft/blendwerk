@@ -5,13 +5,13 @@ import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { worldGeometry, signedDeviation, devColor } from "./deviation";
-import { TreeView, TREE_VIEW, openTree } from "./tree";
+import { TreeView, TREE_VIEW, open3d, openTree } from "./tree";
 import { NewPartModal } from "./new-part";
 import { NewProjectModal, projektOrdner } from "./new-project";
 import { createBom } from "./bom";
 import { FreezeModal, CompareModal } from "./baseline";
 import { loZurueckholen } from "./lo";
-import { AssemblyView, ASSY_VIEW, openAssembly, setAssySettings } from "./assembly";
+import { AssemblyView, ASSY_VIEW, setAssySettings } from "./assembly";
 import { Kompass, ANSICHTEN, bodenraster } from "./compass";
 import { Marken, MarkenText, AnsichtSpeichern } from "./snapshot";
 import { PruefModal, eingerichtet, handbuchDrucken, handbuchOeffnen, werkzeugeDa } from "./setup";
@@ -433,7 +433,7 @@ export default class PlmNavigator extends Plugin {
     if (!werkzeugeDa(this.settings)) new Notice(tr("Blendwerk: Die Blendwerk-Skripte sind auf diesem Rechner noch nicht eingerichtet. Bitte Installieren.cmd aus dem Installationspaket starten."), 15000);
     this.registerView(VIEW, (leaf) => new CompareView(leaf, this));
     setAssySettings(this.settings);
-    this.registerView(ASSY_VIEW, (leaf) => new AssemblyView(leaf));
+    this.registerView(ASSY_VIEW, (leaf) => new AssemblyView(leaf, (ci) => void openTree(this.app, ci)));
     this.registerView(TREE_VIEW, (leaf) => new TreeView(leaf, (f) => createBom(this.app, this.settings, f),
       (f) => new FreezeModal(this.app, this.settings, f).open(), (f) => new CompareModal(this.app, this.settings, f).open(), (f) => new NewPartModal(this.app, this.settings, f).open(), () => new NewProjectModal(this.app, this.settings).open(), () => handbuchOeffnen(this.app), this.settings));
     this.addCommand({ id: "handbook", name: tr("Handbuch öffnen"), callback: () => handbuchOeffnen(this.app) });
@@ -451,7 +451,7 @@ export default class PlmNavigator extends Plugin {
     });
     ciCmd("freeze-baseline", tr("Stand der Baugruppe einfrieren"), (f) => new FreezeModal(this.app, this.settings, f).open());
     ciCmd("compare-baselines", tr("Stände der Baugruppe vergleichen"), (f) => new CompareModal(this.app, this.settings, f).open());
-    ciCmd("open-assembly", tr("Baugruppe in 3D zeigen"), (f) => void openAssembly(this.app, f));
+    ciCmd("open-assembly", tr("Baugruppe in 3D zeigen"), (f) => void open3d(this.app, f));
     this.addCommand({
       id: "create-bom", name: tr("Stückliste der Baugruppe erstellen (PDF, CSV)"),
       checkCallback: (checking) => {

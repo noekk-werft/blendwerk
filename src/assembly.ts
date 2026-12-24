@@ -15,34 +15,34 @@ import { einbauen } from "./placement";
 import { masstext } from "./snap";
 import { tr, KOMMA } from "./i18n";
 import { netze, freigeben } from "./meshes";
-import { loNotizen } from "./lo";
-import { beiAuswahl, glied, melde } from "./selection";
+import { DREH, LAGE, loNotizen, stellenname, zahl } from "./lo";
+import { beiAuswahl, glied, liegtIn, melde, meldeSicht, Sicht, sicht3d } from "./selection";
 import { fm, linkName, text, skriptfehler } from "./util";
 
 /** PLM-07: Baugruppe in 3D (DMU-Navigator-Stil). Liest Projekte/PLM/Export/<Nummer>/baugruppe.json + GLB je Teil,
- *  erzeugt mit tools/plm_glb.py. Teile ein-/ausblenden, auswählen (Liste oder Klick ins Bild), isolieren. */
+ *  erzeugt mit tools/plm_glb.py. Die Teileliste dazu ist der Strukturbaum (PLM-53), dort sitzen Haken und Farben. */
 export const ASSY_VIEW = "plm-navigator-assembly";
 let settings: BomSettings | null = null;
 export const setAssySettings = (s: BomSettings) => (settings = s);
 
-interface Knoten { pos: string; ebene: number; name: string; nummer: string; revision: string; menge: unknown; einheit: string; offen: boolean; baugruppe: boolean; art: string; glb: string | null; lo?: string; mehrfach?: boolean; matrix?: number[] }
-interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; /** Blender-Dateien, aus denen die Modelle stammen */ dateien?: string[]; knoten: Knoten[] }
+interface Knoten { pos: string; ebene: number; name: string; nummer: string; revision: string; menge: unknown; einheit: string; offen: boolean; baugruppe: boolean; art: string; glb: string | null; lo?: string; mehrfach?: boolean; matrix?: number[]; /** Lage laut LO beim Erzeugen */ lage?: number[] | null }
+interface Daten { baugruppe: string; nummer: string; revision: string; erzeugt: string; /** Blender-Dateien, aus denen die Modelle stammen */ dateien?: string[]; /** Dateien, die Blender nicht lesen konnte */ fehler?: string[]; knoten: Knoten[] }
 
 const FARBEN = [0x7fa7d9, 0xe0a458, 0x8cc084, 0xd98c8c, 0xb39ddb, 0x80cbc4, 0xc5b358, 0xf48fb1, 0x90a4ae, 0xa1887f];
 
 export class AssemblyView extends ItemView {
   ci: TFile | null = null; daten: Daten | null = null;
-  liste!: HTMLElement; bild!: HTMLElement; info!: HTMLElement; hinweis!: HTMLElement;
+  leer!: HTMLElement; bild!: HTMLElement; info!: HTMLElement; hinweis!: HTMLElement;
   renderer!: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(40, 1, 0.0001, 1000);
-  controls!: OrbitControls; teile = new Map<string, THREE.Object3D>(); zeilen = new Map<string, HTMLElement>();
-  sichtbar = new Map<string, boolean>(); auswahl: string | null = null; /** alles Gewählte, aus dem Strukturbaum können es mehrere sein */ gewaehlt = new Set<string>(); wege = new Map<string, string>(); zu = new Set<string>(); alleBox?: HTMLInputElement; klappBtn?: HTMLElement; frame = 0; ro?: ResizeObserver;
+  controls!: OrbitControls; teile = new Map<string, THREE.Object3D>();
+  sichtbar = new Map<string, boolean>(); auswahl: string | null = null; /** alles Gewählte, aus dem Strukturbaum können es mehrere sein */ gewaehlt = new Set<string>(); wege = new Map<string, string>(); sicht: Sicht | null = null; stand = new Map<string, Sicht["teile"][number]>(); frame = 0; ro?: ResizeObserver;
   kompass = new Kompass(); raster: THREE.GridHelper | null = null;
   koll!: HTMLElement; bisMm = 2; marke: THREE.Object3D | null = null;
   marken = new Marken(0.001); markieren = false; markBtn!: HTMLButtonElement;
   explosion = 0; explArt: ExplosionsArt = "stecken"; explRegler!: HTMLInputElement;
   masse = new Masse(this.app); massBtn!: HTMLButtonElement; massFeld!: HTMLElement; massHinweis = "";
 
-  constructor(leaf: WorkspaceLeaf) { super(leaf); }
+  constructor(leaf: WorkspaceLeaf, private onTree?: (ci: TFile | null) => void) { super(leaf); }
   getViewType() { return ASSY_VIEW; }
   getDisplayText() { return this.daten ? `3D: ${this.daten.baugruppe}` : tr("Baugruppe 3D"); }
   getIcon() { return "box"; }
@@ -70,15 +70,14 @@ export class AssemblyView extends ItemView {
     this.massBtn.onclick = () => this.massModus(!this.masse.an);
     bar.createEl("button", { text: tr("Zeichnung (DIN)"), attr: { title: tr("Explosionszeichnung mit Stückliste oder Dreitafelprojektion eines Teils als PDF, mit Rahmen und Schriftfeld") } }).onclick = () => this.zeichnung();
     bar.createEl("button", { text: tr("Neu erzeugen"), attr: { title: tr("Teile neu aus den Blender-Dateien exportieren (dauert etwas)") } }).onclick = () => this.erzeugen();
-    bar.createEl("button", { text: tr("Mehr") + " ▾", attr: { title: tr("Kollision prüfen, Marken, Ansicht speichern") } }).onclick = (e) => this.mehr(e);
+    bar.createEl("button", { text: tr("Mehr") + " ▾", attr: { title: tr("Strukturbaum, Kollision prüfen, Marken, Ansicht speichern") } }).onclick = (e) => this.mehr(e);
     this.info = bar.createSpan({ cls: "plm-assy-info" });
     this.hinweis = root.createDiv("plm-assy-hinweis"); this.hinweis.hide();
     this.register(beiAuswahl((ci, wege, von) => { if (von !== "3d" && ci === this.ci?.path) this.markiere([...this.wege].filter(([, w]) => wege.includes(w)).map(([pos]) => pos)); }));
     const spaeter = debounce(() => this.pruefeStand(), 600);
     this.registerEvent(this.app.metadataCache.on("changed", spaeter)); this.registerEvent(this.app.metadataCache.on("resolved", spaeter));
-    const body = root.createDiv("plm-assy-body");
-    this.liste = body.createDiv("plm-assy-liste");
-    this.bild = body.createDiv("plm-assy-bild");
+    this.bild = root.createDiv("plm-assy-bild");
+    this.leer = this.bild.createDiv("plm-assy-leer");
     this.koll = this.bild.createDiv("plm-assy-koll"); this.koll.hide();
     this.massFeld = this.bild.createDiv("plm-assy-koll"); this.massFeld.hide();
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -107,12 +106,16 @@ export class AssemblyView extends ItemView {
       this.zeichnen();
     };
     loop();
-    this.liste.setText(tr("Baugruppe im Strukturbaum wählen und dort „3D-Ansicht“ klicken."));
+    this.meldung(tr("Baugruppe im Strukturbaum wählen und dort „3D-Ansicht“ klicken."));
   }
+
+  /** Text mitten im Bild, solange es noch nichts zu sehen gibt */
+  meldung(t: string) { this.leer.setText(t); this.leer.toggle(!!t); }
 
   /** Seltener gebraucht, damit die Leiste kurz bleibt */
   mehr(e: MouseEvent) {
     const menu = new Menu().setUseNativeMenu(false), punkt = (name: string, bild: string, tu: () => void) => menu.addItem((i) => i.setTitle(name).setIcon(bild).onClick(tu));
+    punkt(tr("Strukturbaum zeigen"), "list-tree", () => this.onTree?.(this.ci));
     punkt(tr("Kollision prüfen"), "scan-search", () => this.kollision());
     menu.addSeparator();
     punkt(tr("Marke setzen"), "map-pin", () => { this.markenModus(true); new Notice(tr("Auf das Modell klicken und einen Text eingeben (z. B. „hier Wand zu dünn“)")); });
@@ -208,7 +211,7 @@ export class AssemblyView extends ItemView {
       } }).open();
   }
 
-  async onClose() { window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.renderer?.dispose(); }
+  async onClose() { if (this.sicht && sicht3d() === this.sicht) meldeSicht(null, true); window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.renderer?.dispose(); }
 
   groesse() {
     const w = this.bild.clientWidth, h = this.bild.clientHeight;
@@ -218,49 +221,51 @@ export class AssemblyView extends ItemView {
 
   ordner(ci: TFile) { return normalizePath(`Projekte/PLM/Export/${text(fm(this.app, ci).teilenummer) || ci.basename}`); }
 
-  /** Einbaustellen laut Notizen (Name des Teils, offen ja/nein) und wann zuletzt eine davon geändert wurde */
+  /** Einbaustellen laut Notizen: Name des Teils, offen ja/nein, LO-Nummer mit Lage und wann zuletzt eine Notiz geändert wurde */
   soll(ci: TFile) {
-    const los = new Map<string, { ds: string; offen: boolean; zeit: number }[]>(), namen: string[] = []; let zeit = 0;
+    const los = new Map<string, { ds: string; offen: boolean; zeit: number; lo: string; lage: number[] | null }[]>(), namen: string[] = [], lagen = new Map<string, number[] | null>(); let zeit = 0;
     for (const f of loNotizen(this.app)) {
       const m = fm(this.app, f), c = linkName(m.ci), ds = linkName(m.ds), status = text(m.status).trim().toLowerCase();
-      if (c && ds && status !== "entfallen") los.set(c, [...(los.get(c) ?? []), { ds, offen: status === "offen", zeit: f.stat.mtime }]);
+      if (c && ds && status !== "entfallen") los.set(c, [...(los.get(c) ?? []), { ds, offen: status === "offen", zeit: f.stat.mtime, lo: text(m.lo_nummer), lage: [...LAGE, ...DREH].some((k) => zahl(m[k]) !== null) ? [...LAGE, ...DREH].map((k) => zahl(m[k]) ?? 0) : null }]);
     }
     const sammle = (name: string, pfad: string[], offen: boolean) => {
       for (const l of los.get(name) ?? []) {
-        namen.push(`${l.ds}|${offen || l.offen}`); zeit = Math.max(zeit, l.zeit);
+        namen.push(`${l.ds}|${offen || l.offen}`); zeit = Math.max(zeit, l.zeit); lagen.set(l.lo, l.lage);
         if (!pfad.includes(l.ds)) sammle(l.ds, [...pfad, l.ds], offen || l.offen);
       }
     };
     sammle(ci.basename, [ci.basename], false);
-    return { namen: namen.sort(), zeit };
+    return { namen: namen.sort(), zeit, lagen };
   }
 
   /** PLM-45: sagen, wenn die Ansicht leer ist oder nicht mehr zu Notizen und Blender-Dateien passt */
   pruefeStand() {
     const d = this.daten, h = this.hinweis; h.empty(); h.hide();
     if (!this.ci || !d || this.exportiert) return;
-    const { namen, zeit } = this.soll(this.ci), seit = new Date(d.erzeugt).getTime() + 1000;
+    const { namen, zeit, lagen } = this.soll(this.ci), seit = new Date(d.erzeugt).getTime() + 1000;
     const datei = (p: string) => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
-    const alt = namen.join("\n") !== d.knoten.map((k) => `${k.name}|${k.offen}`).sort().join("\n") || zeit > seit || (d.dateien ?? []).some((p) => datei(p) > seit);
+    // Ein neuer Name oder Hinweis am LO macht das Bild nicht alt, eine neue Lage schon. Ältere Exporte kennen die Lage noch nicht.
+    const verschoben = d.knoten.every((k) => k.lage !== undefined) ? d.knoten.some((k) => { const l = k.lo ? lagen.get(k.lo) : undefined; return l !== undefined && (l === null ? k.lage !== null : !k.lage || l.some((v, i) => Math.abs(v - k.lage![i]) > 0.01)); }) : zeit > seit;
+    const alt = namen.join("\n") !== d.knoten.map((k) => `${k.name}|${k.offen}`).sort().join("\n") || verschoben || (d.dateien ?? []).some((p) => datei(p) > seit);
     const was = !namen.length ? tr("In dieser Baugruppe hängt noch kein Teil. Im Strukturbaum auf „Teil hinzufügen“ klicken.")
       : alt ? tr("Diese Ansicht ist nicht mehr aktuell: Seit dem letzten Erzeugen hat sich etwas geändert.")
+      : d.fehler?.length ? tr("Blender konnte nicht alles lesen: {0}. Bitte noch einmal neu erzeugen.", d.fehler.join(", "))
       : !this.teile.size ? tr("Keins der Teile hat ein 3D-Modell. Dafür muss die Teilenummer in Blender am Objekt vergeben sein.") : "";
     if (!was) return;
     h.show(); h.createSpan({ text: was });
-    if (alt && namen.length) h.createEl("button", { cls: "mod-cta", text: tr("Neu erzeugen") }).onclick = () => this.erzeugen();
+    if ((alt || d.fehler?.length) && namen.length) h.createEl("button", { cls: "mod-cta", text: tr("Neu erzeugen") }).onclick = () => this.erzeugen();
   }
 
   lauf = 0; exportiert = false;
   async zeige(ci: TFile, frisch = false) {
     this.ci = ci; const meinLauf = ++this.lauf;
     const json = this.ordner(ci) + "/baugruppe.json";
-    if (!(await this.app.vault.adapter.exists(json))) { await this.erzeugen(); return; }
+    if (!(await this.app.vault.adapter.exists(json))) { this.leeren(); await this.erzeugen(); return; }
+    this.meldung("");
     this.daten = JSON.parse(await this.app.vault.adapter.read(json)) as typeof this.daten;
     if (!frisch && !this.daten!.knoten.length && this.soll(ci).namen.length) { await this.erzeugen(); return; }  // leer angelegt, inzwischen hängen Teile darin
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
-    for (const o of this.teile.values()) this.scene.remove(o);
-    if (this.masse.an) void this.massModus(false);
-    this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null; this.gewaehlt.clear(); this.zu.clear();
+    this.raeumen();
     const loader = new GLTFLoader();
     const farben = new Map<string, number>(), modelle = new Map<string, THREE.Group>();
     for (const k of this.daten!.knoten) {
@@ -281,49 +286,36 @@ export class AssemblyView extends ItemView {
         this.teile.set(k.pos, g); this.scene.add(g);
       } catch (e) { console.error("PLM 3D", k.glb, e); }
     }
-    this.liste_bauen(); this.anwenden(); this.einpassen(new THREE.Vector3(1, -1.2, 0.9));
+    this.teileliste(ci); this.anwenden(); this.einpassen(new THREE.Vector3(1, -1.2, 0.9));
     const ohne = this.daten!.knoten.filter((k) => !k.baugruppe && !k.glb).length;
     this.info.setText(`${this.daten!.nummer} ${this.daten!.revision}${tr(" · erzeugt {0}", this.daten!.erzeugt.replace("T", " ").slice(0, 16))}${ohne ? tr(" · {0} ohne 3D-Modell", ohne) : ""}`);
     this.pruefeStand();
   }
 
-  liste_bauen() {
-    this.liste.empty(); this.zeilen.clear(); this.wege.clear();
-    const knoten = this.daten!.knoten, eltern = new Set(knoten.map((k) => k.pos.split(".").slice(0, -1).join(".")));
-    // Kopfzeile bleibt beim Blättern stehen: Haken für alles, daneben auf- und zuklappen
-    const kopf = this.liste.createDiv("plm-assy-row plm-assy-kopf"), alle = kopf.createEl("label", { attr: { title: tr("Alle Teile ein- oder ausblenden") } });
-    this.alleBox = alle.createEl("input", { type: "checkbox" }); this.alleBox.onchange = () => this.alle(this.alleBox!.checked); alle.createSpan({ text: tr("Alle Teile") });
-    this.klappBtn = kopf.createEl("a"); this.klappBtn.toggle(eltern.size > 1);
-    this.klappBtn.onclick = () => { if (this.zu.size) this.zu.clear(); else for (const p of eltern) if (p) this.zu.add(p); this.klappen(); };
-    for (const k of knoten) {
-      const vater = this.wege.get(k.pos.split(".").slice(0, -1).join("."));
-      this.wege.set(k.pos, (vater ? vater + "/" : "") + glied(k.lo ?? "", k.name));
-      const row = this.liste.createDiv("plm-assy-row"); row.style.paddingLeft = `${(k.ebene - 1) * 14 + 4}px`;
-      const cb = row.createEl("input", { type: "checkbox" }); cb.checked = this.sichtbar.get(k.pos)!;
-      cb.onchange = () => { for (const kk of this.daten!.knoten) if (kk.pos === k.pos || kk.pos.startsWith(k.pos + ".")) this.sichtbar.set(kk.pos, cb.checked); this.anwenden(); };
-      const g = this.teile.get(k.pos);
-      if (eltern.has(k.pos)) row.createSpan({ cls: "plm-assy-klapp" }).onclick = () => { if (!this.zu.delete(k.pos)) this.zu.add(k.pos); this.klappen(); };
-      else { const punkt = row.createSpan({ cls: "plm-assy-farbe" }); if (g) punkt.style.background = "#" + (g.userData.farbe as number).toString(16).padStart(6, "0"); }
-      row.createSpan({ cls: "plm-tree-num", text: k.nummer });
-      const n = row.createEl("a", { cls: "plm-tree-name", text: this.name(k.pos) + (k.baugruppe ? tr(" (Baugruppe)") : "") });
-      const mz = parseFloat(text(k.menge).replace(",", "."));
-      if (k.glb && k.einheit === "Stück" && mz > 1) row.createSpan({ cls: "plm-tree-foot", text: tr(" Menge {0}, einmal gezeigt", mz) }).setAttr("title", tr("Für jede Einbaustelle in Blender eine verknüpfte Kopie setzen (Alt+D) und speichern, dann erscheinen alle."));
-      n.onclick = () => this.waehle(k.pos);
-      n.ondblclick = () => { const f = this.app.metadataCache.getFirstLinkpathDest(k.name, ""); if (f) void this.app.workspace.getLeaf("tab").openFile(f); };
-      if (k.offen) { row.addClass("is-offen"); row.setAttr("title", tr("Zuordnung offen, deshalb anfangs ausgeblendet")); }
-      if (!k.baugruppe && !k.glb) { row.addClass("is-ohne"); row.setAttr("title", tr("Kein 3D-Modell gefunden (Teilenummer nicht in einer Blender-Datei)")); }
-      this.zeilen.set(k.pos, row);
-    }
-    this.liste.createDiv({ cls: "plm-tree-foot", text: tr("Klick wählt aus, Doppelklick öffnet die Notiz. Klick ins Bild wählt das Teil dort. Achsenkreuz unten rechts: Klick auf eine Achse zeigt die Ansicht von dort (Z oben, -Y vorne). Raster 10 mm.") });
-    this.klappen();
+  /** Alte Teile aus dem Bild nehmen */
+  raeumen() {
+    for (const o of this.teile.values()) this.scene.remove(o);
+    if (this.masse.an) void this.massModus(false);
+    this.masse.neu(); this.teile.clear(); this.sichtbar.clear(); this.auswahl = null; this.gewaehlt.clear();
   }
+  /** Nichts mehr zeigen, auch keine Haken im Strukturbaum */
+  leeren() { this.raeumen(); this.daten = null; this.wege.clear(); this.stand.clear(); this.info.setText(""); this.hinweis.hide(); if (this.sicht && sicht3d() === this.sicht) meldeSicht(null, true); this.sicht = null; }
 
-  klappen() {
-    for (const [pos, row] of this.zeilen) {
-      row.toggle(![...this.zu].some((z) => pos.startsWith(z + ".")));
-      row.querySelector(".plm-assy-klapp")?.setText(this.zu.has(pos) ? "▸" : "▾");
+  /** Meldet dem Strukturbaum, welche Teile hier zu sehen sind. Er zeigt dazu Haken und Farben. */
+  teileliste(ci: TFile) {
+    this.wege.clear(); const teile = new Map<string, Sicht["teile"][number]>(), ohne: string[] = [];
+    for (const k of this.daten!.knoten) {
+      const vater = this.wege.get(k.pos.split(".").slice(0, -1).join(".")), weg = (vater ? vater + "/" : "") + glied(k.lo ?? "", k.name);
+      this.wege.set(k.pos, weg);
+      const g = this.teile.get(k.pos), menge = zahl(k.menge) ?? 1;
+      if (!g) { if (!k.baugruppe) ohne.push(weg); continue; }
+      teile.set(k.pos, { weg, an: !k.offen, farbe: g.userData.farbe as number, hinweis: k.offen ? tr("Zuordnung offen, deshalb anfangs ausgeblendet")
+        : k.einheit === "Stück" && menge > 1 ? tr("Menge {0}, einmal gezeigt. Für jede Einbaustelle in Blender eine verknüpfte Kopie setzen (Alt+D) und speichern, dann erscheinen alle.", menge) : "" });
     }
-    this.klappBtn?.setText(this.zu.size ? tr("Alles aufklappen") : tr("Alles zuklappen"));
+    this.stand = teile;
+    this.sicht = { baugruppe: ci.path, name: this.daten!.baugruppe, teile: [...teile.values()], ohne,
+      schalte: (wege, an) => { for (const [pos, weg] of this.wege) if (wege.some((w) => liegtIn(weg, w))) this.sichtbar.set(pos, an); this.anwenden(); } };
+    meldeSicht(this.sicht, true);
   }
 
   explodieren() {
@@ -333,9 +325,8 @@ export class AssemblyView extends ItemView {
 
   anwenden() {
     for (const [pos, g] of this.teile) g.visible = this.sichtbar.get(pos) ?? true;
-    for (const [pos, row] of this.zeilen) (row.querySelector("input") as HTMLInputElement).checked = this.sichtbar.get(pos) ?? true;
-    const an = [...this.sichtbar.values()].filter(Boolean).length;
-    if (this.alleBox) { this.alleBox.checked = an > 0 && an === this.sichtbar.size; this.alleBox.indeterminate = an > 0 && an < this.sichtbar.size; }
+    for (const [pos, s] of this.stand) s.an = this.sichtbar.get(pos) ?? true;
+    if (this.sicht && sicht3d() === this.sicht) meldeSicht(this.sicht, false);
     if (this.explosion) this.explodieren();
     if (this.masse.an) void this.masse.laden(this.massTeile().map((t) => t.nummer)).then(() => this.massZeigen());
   }
@@ -349,9 +340,6 @@ export class AssemblyView extends ItemView {
   markiere(pos: string[]) {
     this.gewaehlt = new Set(pos); this.auswahl = pos[0] ?? null; this.undurchsichtig();
     for (const [p, g] of this.teile) { const an = this.inAuswahl(p); netze(g, (o) => { o.material.emissive.setHex(an ? 0x664400 : 0x000000); }); }
-    for (const [p, row] of this.zeilen) row.toggleClass("is-selected", this.gewaehlt.has(p));
-    if (pos.some((p) => [...this.zu].some((z) => p.startsWith(z + ".")))) { for (const z of [...this.zu]) if (pos.some((p) => p.startsWith(z + "."))) this.zu.delete(z); this.klappen(); }
-    if (pos.length) this.zeilen.get(pos[0])?.scrollIntoView({ block: "nearest" });
   }
   inAuswahl(pos: string) { return [...this.gewaehlt].some((a) => pos === a || pos.startsWith(a + ".")); }
 
@@ -362,8 +350,14 @@ export class AssemblyView extends ItemView {
     this.waehle(hit ? (hit.object.userData.pos as string) : null);
   }
 
-  /** Bei mehreren Einbaustellen mit LO-Nummer, damit man sie auseinanderhält */
-  name(pos: string) { const k = this.daten?.knoten.find((x) => x.pos === pos); return k ? k.name + (k.mehrfach && k.lo ? ` (${k.lo.replace(/^[A-Z]+-/, "")})` : "") : pos; }
+  /** Bei mehreren Einbaustellen mit deren Namen, heißen sie gleich, mit der LO-Nummer, damit man sie auseinanderhält */
+  name(pos: string) {
+    const k = this.daten?.knoten.find((x) => x.pos === pos); if (!k) return pos;
+    if (!k.mehrfach || !k.lo) return k.name;
+    const namen = new Map(loNotizen(this.app).map((f) => { const m = fm(this.app, f); return [text(m.lo_nummer), stellenname(m)]; })), n = namen.get(k.lo);
+    const gleiche = this.daten!.knoten.filter((x) => x.name === k.name && x.lo !== k.lo && namen.get(x.lo ?? "") === n);
+    return `${k.name} (${n && !gleiche.length ? n : k.lo.replace(/^[A-Z]+-/, "")})`;
+  }
 
   kollision() {
     if (this.masse.an) void this.massModus(false);
@@ -442,7 +436,7 @@ export class AssemblyView extends ItemView {
     this.exportiert = true; this.hinweis.hide();
     const ci = this.ci, s = settings, nr = text(fm(this.app, ci).teilenummer) || ci.basename;
     const busy = new Notice(tr("3D-Modelle für {0} werden aus Blender exportiert …", ci.basename), 0);
-    this.liste.setText(tr("Export läuft …"));
+    if (!this.teile.size) this.meldung(tr("Export läuft …"));
     await new Promise<void>((ok) => starte(s, "plm_glb.py", [nr], 900,
       (err, stdout, stderr) => {
         busy.hide();
@@ -452,12 +446,14 @@ export class AssemblyView extends ItemView {
       }));
     this.exportiert = false;
     if (await this.app.vault.adapter.exists(this.ordner(ci) + "/baugruppe.json")) await this.zeige(ci, true);
+    else if (this.ci === ci) this.meldung(tr("Von {0} gibt es noch keine 3D-Ansicht. Oben auf „Neu erzeugen“ klicken.", ci.basename));
   }
 }
 
-export async function openAssembly(app: App, ci: TFile) {
+/** Reiter mit der 3D-Ansicht, bei Bedarf neu */
+export async function assemblyView(app: App): Promise<AssemblyView> {
   let leaf = app.workspace.getLeavesOfType(ASSY_VIEW)[0];
   if (!leaf) { leaf = app.workspace.getLeaf("tab"); await leaf.setViewState({ type: ASSY_VIEW, active: true }); }
-  void app.workspace.revealLeaf(leaf);
-  await (leaf.view as AssemblyView).zeige(ci);
+  await app.workspace.revealLeaf(leaf);
+  return leaf.view as AssemblyView;
 }

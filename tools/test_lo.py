@@ -140,6 +140,25 @@ ok("übernommen, auch an einem Elternobjekt", open(antwort).read() == "None" and
 plm_lo.setze(rechts(), dict(zip(plm_lo.WUNSCH, (1, 2, 3, 0, 0, 0)))); nr = rechts()["lo_nummer"]
 ok("verwerfen", json.loads(tool("plm_blender.py", "--verwerfen", nr))["verworfen"] == 1 and not wuensche() and plm_lo.gleiche_lage(rechts(), lage) and "# LO" in open(rechts()["_pfad"], encoding="utf-8").read(), rechts())
 ok("unbekannte Nummer: verständliche Meldung", "XX-DS-0099" in json.loads(tool("plm_blender.py", "--oeffnen", "XX-DS-0099"))["fehler"])
+# PLM-52: Einbaustellen mit eigenem Namen
+namen = lambda: json.loads(tool("plm_blender.py", "--wuensche", BLEND))["namen"]
+stelle = lambda nr: next(x for x in los("Winkel") if x["lo_nummer"] == nr)
+ok("ohne eigenen Namen gilt der des Objekts", plm_lo.stellenname(rechts()) == "Winkel rechts" and plm_lo.sauber("Glas_Links.001") == "Glas Links" and not namen(), rechts())
+x = next(y for y in da("Winkel") if y["objekt"] == "Winkel.003"); hinten = x["lo_nummer"]
+plm_lo.setze(rechts(), {"name": "Winkel vorn"}); plm_lo.setze(x, {"name": "Winkel_rechts"})
+sync(); w = {z["objekt"]: z["name"] for z in namen()}
+ok("neue Namen warten in Blender, der Abgleich ändert keinen", w == {"Winkel_rechts": "Winkel vorn", "Winkel.003": "Winkel_rechts"} and stelle(nr)["name"] == "Winkel vorn", (w, stelle(nr)))
+# getauschte Namen und dabei auch noch verschoben: Die LOs müssen trotzdem ihr Objekt behalten
+blender(ERW + "V.stand['namen'] = V.merke(%r); bpy.utils.register_class(V.PLM_OT_namen_uebernehmen); a, b = O['Winkel_rechts'], O['Winkel.003']; r = bpy.ops.plm.namen_uebernehmen(); json.dump([str(r), a.name, b.name, V.umzubenennen() == []], open(%r, 'w')); b.location.y += 3" % (namen(), antwort))
+aus = sync(); a = json.load(open(antwort, encoding="utf-8"))
+ok("in Blender übernommen, jede Einbaustelle behält ihr LO", a == ["{'FINISHED'}", "Winkel vorn", "Winkel_rechts", True] and stelle(nr)["objekt"] == "Winkel vorn" and stelle(hinten)["objekt"] == "Winkel_rechts" and not namen() and len(da("Winkel")) == 4, (a, los("Winkel")))
+blender("O['Winkel vorn'].name = 'Ecke_vorn'"); aus = sync()
+ok("danach in Blender umbenannt: der Name geht mit", stelle(nr)["name"] == "Ecke vorn" and "heißt jetzt" in aus and not namen(), (aus, stelle(nr)))
+plm_lo.setze(stelle(nr), {"name": "Mein Name"}); blender("O['Ecke_vorn'].name = 'Ganz_anders'"); sync()
+ok("hier und dort anders: nichts wird überschrieben", stelle(nr)["name"] == "Mein Name" and stelle(nr)["objekt"] == "Ganz_anders" and [z["name"] for z in namen()] == ["Mein Name"], (stelle(nr), namen()))
+blender("O['Ganz_anders'].name = 'Winkel_rechts2'"); plm_lo.loesche(stelle(nr), ("name",)); sync()
+j = json.load(open(glob.glob(os.path.join(ROOT, "Export", "*", "baugruppe.json"))[0], encoding="utf-8")) if tool("plm_glb.py", "Kiste") else {}
+ok("3D-Export nennt die Lage aus dem LO und keine Fehler", j["fehler"] == [] and all(k["lage"] == [stelle(k["lo"])[f] for f in plm_lo.LAGE + plm_lo.DREH] for k in j["knoten"] if k["name"] == "Winkel"), j)
 # PLM-48: gleiche Objekte in einem Schritt nummerieren. Alle Ursprünge liegen im Nullpunkt, wie nach „Transformation anwenden“
 notiz("Teile/Scheibe", "tags: [plm-ds]", "teilenummer: XX-DS-0003", "revision: v1", "blender: Kiste.blend")
 plm_lo.anlegen(plm_lo.alle_los(ROOT), os.path.join(ROOT, "Verknüpfungen"), "Kiste", "Scheibe", "v1", "XX")

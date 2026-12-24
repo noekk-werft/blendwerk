@@ -16,18 +16,23 @@
 .plm-nav-measure { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 10px; border-radius: 6px; background: rgba(20, 22, 27, 0.85); color: #ffd400; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: pre; }
 .plm-tree { display: flex; flex-direction: column; height: 100%; }
 .plm-tree-body { flex: 1; overflow: auto; padding: 6px 8px; font-size: var(--font-ui-small); }
+.plm-tree-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 4px 8px; border-bottom: 1px solid var(--background-modifier-border); font-size: var(--font-ui-small); color: var(--text-muted); }
+.plm-tree-kopf label { display: inline-flex; gap: 6px; align-items: center; color: var(--text-normal); }
+.plm-tree-kopf-rechts { display: inline-flex; gap: 12px; margin-left: auto; }
+.plm-tree-haken { flex: none; width: var(--checkbox-size); margin: 0; align-self: center; }
+.plm-tree-farbe { flex: none; width: 10px; height: 10px; align-self: center; } .plm-tree-farbe.is-da { border-radius: 2px; border: 1px solid var(--background-modifier-border); }
 .plm-tree-body:focus { outline: none; }
 .plm-tree-wahl { cursor: default; user-select: none; }
 .plm-tree-wahl:hover { background: var(--background-modifier-hover); }
 .plm-tree-wahl.is-selected { background: var(--background-modifier-active-hover); box-shadow: inset 3px 0 0 var(--interactive-accent); }
 .plm-weg-liste { max-height: 40vh; overflow: auto; }
 .plm-tree-list { list-style: none; margin: 0; padding-left: 16px; }
-.plm-tree-body > .plm-tree-list { padding-left: 0; }
-.plm-tree-row { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.plm-tree-body > .plm-tree-list { padding-left: 0; min-width: max-content; }
+.plm-tree-row { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; padding: 2px 0; border-bottom: 1px solid var(--background-modifier-border); }
 .plm-tree-row.is-offen { opacity: 0.6; border-bottom-style: dashed; }
 .plm-tree-tog { width: 24px; cursor: pointer; color: var(--text-accent); flex: none; }
-.plm-tree-pos { color: var(--text-faint); min-width: 28px; }
-.plm-tree-qty { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.plm-tree-pos { color: var(--text-faint); min-width: 24px; }
+.plm-tree-qty { min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
 .plm-tree-num { font-family: var(--font-monospace); color: var(--text-muted); min-width: 84px; }
 .plm-tree-name { cursor: pointer; font-weight: 600; }
 .plm-tree-rev { color: var(--text-muted); }
@@ -41,18 +46,9 @@
 .plm-assy { display: flex; flex-direction: column; }
 .workspace-leaf-content[data-type="plm-navigator-assembly"] .view-content.plm-assy { padding: 0; }
 .plm-assy-hinweis { display: flex; gap: 12px; align-items: center; padding: 6px 8px; background: var(--background-modifier-message, var(--background-secondary)); border-bottom: 1px solid var(--background-modifier-border); color: var(--text-warning); font-size: var(--font-ui-small); }
-.plm-assy-body { flex: 1; display: flex; min-height: 0; }
-.plm-assy-liste { width: 300px; overflow: auto; border-right: 1px solid var(--background-modifier-border); font-size: var(--font-ui-small); }
+.plm-assy-leer { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #555; pointer-events: none; }
 .plm-assy-bild { flex: 1; position: relative; min-width: 0; }
 .plm-assy-bild canvas { position: absolute; inset: 0; }
-.plm-assy-row { display: flex; gap: 6px; align-items: center; padding: 2px 4px; border-bottom: 1px solid var(--background-modifier-border); }
-.plm-assy-row.is-selected { background: var(--background-modifier-hover); font-weight: 600; }
-.plm-assy-row.is-offen { opacity: 0.6; font-style: italic; }
-.plm-assy-row.is-ohne .plm-tree-name { color: var(--text-faint); }
-.plm-assy-kopf { position: sticky; top: 0; z-index: 1; justify-content: space-between; background: var(--background-primary); }
-.plm-assy-kopf label { display: flex; gap: 6px; align-items: center; }
-.plm-assy-klapp { width: 10px; flex: none; cursor: pointer; color: var(--text-accent); }
-.plm-assy-farbe { width: 10px; height: 10px; border-radius: 2px; flex: none; border: 1px solid var(--background-modifier-border); }
 .plm-assy-info { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-left: auto; }
 /* PLM-15 Raumanalyse */
 .plm-assy-koll { position: absolute; top: 8px; left: 8px; z-index: 2; max-width: 460px; max-height: 45%; overflow: auto; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 6px; padding: 6px 8px; font-size: var(--font-ui-small); box-shadow: var(--shadow-s); }

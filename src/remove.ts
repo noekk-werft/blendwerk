@@ -2,7 +2,7 @@ import { App, Modal, Notice, Setting, TFile } from "obsidian";
 import { tr } from "./i18n";
 import { WUNSCH } from "./lo";
 
-export interface Ausbau { file: TFile; teil: string; nummer: string; baugruppe: string }
+export interface Ausbau { file: TFile; teil: string; /** Name der Einbaustelle */ stelle: string; nummer: string; baugruppe: string }
 
 /** Teile aus ihrer Baugruppe nehmen: Die Einbaustellen (LO) bekommen den Status „entfallen“, gelöscht wird nichts. */
 export class RemoveModal extends Modal {
@@ -10,7 +10,7 @@ export class RemoveModal extends Modal {
 
   onOpen() {
     const c = this.contentEl, n = this.los.length;
-    this.titleEl.setText(n === 1 ? tr("„{0}“ aus {1} entfernen?", this.los[0].teil, this.los[0].baugruppe) : tr("{0} Einbaustellen entfernen?", n));
+    this.titleEl.setText(n === 1 ? tr("„{0}“ aus {1} entfernen?", this.los[0].stelle || this.los[0].teil, this.los[0].baugruppe) : tr("{0} Einbaustellen entfernen?", n));
     if (n > 1) {
       const gruppen = new Map<string, number>();
       for (const l of this.los) { const k = tr("{0} aus {1}", l.teil, l.baugruppe); gruppen.set(k, (gruppen.get(k) ?? 0) + 1); }
@@ -29,7 +29,7 @@ export class RemoveModal extends Modal {
       for (const k of WUNSCH) delete m[k];
     });
     this.fertig();
-    new Notice(this.los.length === 1 ? tr("„{0}“ ist aus {1} entfernt.", this.los[0].teil, this.los[0].baugruppe) : tr("{0} Einbaustellen entfernt.", this.los.length));
+    new Notice(this.los.length === 1 ? tr("„{0}“ ist aus {1} entfernt.", this.los[0].stelle || this.los[0].teil, this.los[0].baugruppe) : tr("{0} Einbaustellen entfernt.", this.los.length));
   }
   onClose() { this.contentEl.empty(); }
 }

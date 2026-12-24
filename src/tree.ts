@@ -1,22 +1,22 @@
 import { ItemView, Menu, Notice, TFile, WorkspaceLeaf, App } from "obsidian";
-import { lagetext, loNotizen, WUNSCH, zahl as zahlOderNull } from "./lo";
+import { lagetext, loNotizen, stellenname, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
 import { LinkModal } from "./link";
-import { beiAuswahl, glied, melde } from "./selection";
+import { beiAuswahl, beiSicht, glied, liegtIn, melde, sicht3d, Teil3d } from "./selection";
 import { Ausbau, RemoveModal } from "./remove";
 import { PartPicker } from "./part-picker";
-import { openAssembly } from "./assembly";
+import { ASSY_VIEW, assemblyView } from "./assembly";
 import { FolderModal, GithubModal, nurLokal, ordnerOeffnen, projekte, projektVon } from "./new-project";
 import { tr, KOMMA, wert } from "./i18n";
 import { fm, linkName, tags, text } from "./util";
 
 export const TREE_VIEW = "plm-navigator-tree";
 
-interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string; objekt: string; /** neue Lage wartet in Blender */ wartet: boolean }
+interface Lo { file: TFile; ci: TFile | null; ds: TFile | null; dsName: string; menge: number | null; einheit: string; revision: string; status: string; hinweis: string; nummer: string; lage: string; objekt: string; /** selbst vergebener Name der Einbaustelle */ eigen: string; /** der, sonst der Objektname */ name: string; /** neue Lage wartet in Blender */ wartet: boolean }
 interface Knoten { file: TFile | null; name: string; lo?: Lo; menge: number | null; einheit: string; kinder: Knoten[]; /** Einbaustellen, wenn dasselbe Teil mehrfach vorkommt */ stellen: Lo[] }
 /** Zeile im Baum. wege: alle Einbaustellen, für die sie steht, siehe selection.ts */
-interface Zeile { el: HTMLElement; wege: string[]; los: Lo[] }
+interface Zeile { el: HTMLElement; wege: string[]; los: Lo[]; haken?: HTMLInputElement; teile?: Teil3d[] }
 interface Teil { nummer: string; name: string }
 
 const zahl = (v: unknown) => { const n = parseFloat(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
@@ -25,8 +25,8 @@ const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).re
 /** PLM-18: Strukturbaum einer Baugruppe aus den Verknüpfungen (LO), mit Tiefenbegrenzung. */
 export class TreeView extends ItemView {
   ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = []; /** Pfade aller Teile mit einem LO, auch einem entfallenen */ eingehaengt = new Set<string>();
-  auswahl = new Set<string>(); zeilen: Zeile[] = []; anker = ""; /** von Hand auf- oder zugeklappt, überlebt das Neuzeichnen */ klapp = new Map<string, boolean>(); gezeigt = "";
-  body!: HTMLElement; sel!: HTMLSelectElement;
+  auswahl = new Set<string>(); zeilen: Zeile[] = []; anker = ""; /** von Hand auf- oder zugeklappt, überlebt das Neuzeichnen */ klapp = new Map<string, boolean>(); /** „Alles auf-/zuklappen“, gilt bis zur nächsten Tiefe */ alles: "auf" | "zu" | null = null; gezeigt = "";
+  kopf!: HTMLElement; alleBox?: HTMLInputElement; body!: HTMLElement; sel!: HTMLSelectElement;
   constructor(leaf: WorkspaceLeaf, private onBom?: (ci: TFile) => void, private onFreeze?: (ci: TFile) => void, private onCompare?: (ci: TFile) => void, private onNew?: (ci: TFile | null) => void, private onProject?: () => void, private onHelp?: () => void, private s?: BomSettings) { super(leaf); }
   getViewType() { return TREE_VIEW; }
   getDisplayText() { return tr("Strukturbaum"); }
@@ -45,14 +45,15 @@ export class TreeView extends ItemView {
     bar.createSpan({ text: tr("Tiefe") });
     const t = bar.createEl("input", { type: "number", attr: { min: "1", max: "20", value: String(this.tiefe), title: tr("Bis zu dieser Ebene aufgeklappt (Depth expand limit)") } });
     t.addClass("plm-nav-scale");
-    t.onchange = () => { this.tiefe = Math.max(1, parseInt(t.value) || 1); this.klapp.clear(); this.render(); };
+    t.onchange = () => { this.tiefe = Math.max(1, parseInt(t.value) || 1); this.klapp.clear(); this.alles = null; this.render(); };
     bar.createDiv("plm-nav-umbruch");
     const knopf = (name: string, hinweis: string, tu: (e: MouseEvent) => void) => { const b = bar.createEl("button", { text: name, attr: { title: hinweis } }); b.onclick = tu; return b; };
     knopf(tr("Teil hinzufügen"), tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)"), () => { if (this.ci) new PartPicker(this.app, this.ci, this.s?.tools).open(); });
     knopf(tr("In Blender öffnen"), tr("Blender-Datei dieser Baugruppe öffnen"), () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); });
-    knopf(tr("3D-Ansicht"), tr("Ganze Baugruppe in 3D, Teile ein- und ausblenden"), () => { if (this.ci) void openAssembly(this.app, this.ci); });
+    knopf(tr("3D-Ansicht"), tr("Ganze Baugruppe in 3D. Hier im Baum bekommt dann jede Zeile einen Haken zum Ein- und Ausblenden."), () => { if (this.ci) void open3d(this.app, this.ci); });
     knopf(tr("Stückliste"), tr("Stückliste der Baugruppe erstellen (PDF, CSV)"), () => { if (this.ci && this.onBom) this.onBom(this.ci); });
     knopf(tr("Mehr") + " ▾", tr("Anlegen, Stände, Projektordner, Anzeige, Handbuch"), (e) => this.mehr(e));
+    this.kopf = root.createDiv("plm-tree-kopf");
     this.body = root.createDiv("plm-tree-body"); this.body.tabIndex = 0;
     this.body.onkeydown = (e) => {
       if (e.key === "Delete" && this.auswahl.size) { e.preventDefault(); this.entfernen(); }
@@ -60,6 +61,7 @@ export class TreeView extends ItemView {
       if (e.key === "Escape" && this.auswahl.size) { e.preventDefault(); this.setzeAuswahl([]); }
     };
     this.register(beiAuswahl((ci, wege, von) => { if (von !== "baum" && ci === this.ci?.path) this.zeigeAuswahl(wege); }));
+    this.register(beiSicht((neu) => { if (neu) this.render(); else this.hakenStand(); }));
     this.registerEvent(this.app.metadataCache.on("resolved", () => this.render()));
     this.registerEvent(this.app.metadataCache.on("changed", () => this.render()));
     this.fromActive();
@@ -78,7 +80,7 @@ export class TreeView extends ItemView {
       if (ds) this.eingehaengt.add(ds.path);
       if (text(m.status).trim().toLowerCase() === "entfallen") continue;  // Kopie in Blender gelöscht
       this.los.push({ file: f, ci: this.resolve(linkName(m.ci), f), ds, dsName: dsName ?? "?",
-        menge: zahl(m.menge), einheit: (text(m.einheit) || "Stück"), revision: text(m.revision), status: text(m.status), hinweis: text(m.hinweis), nummer: text(m.lo_nummer), lage: lagetext(m), objekt: text(m.objekt), wartet: WUNSCH.some((k) => zahlOderNull(m[k]) !== null) });
+        menge: zahl(m.menge), einheit: (text(m.einheit) || "Stück"), revision: text(m.revision), status: text(m.status), hinweis: text(m.hinweis), nummer: text(m.lo_nummer), lage: lagetext(m), objekt: text(m.objekt), eigen: text(m.name).trim(), name: stellenname(m), wartet: WUNSCH.some((k) => zahlOderNull(m[k]) !== null) });
     }
     this.los.sort((a, b) => a.nummer.localeCompare(b.nummer));
   }
@@ -120,16 +122,58 @@ export class TreeView extends ItemView {
     for (const f of cis) this.sel.createEl("option", { value: f.path, text: `${f.basename} (${text(this.fm(f).teilenummer) || "–"})` });
     if (!this.ci && cis.length) this.ci = cis[0];
     if (this.ci) this.sel.value = this.ci.path;
-    const oben = this.body.scrollTop; this.body.empty(); this.zeilen = [];
-    if (this.gezeigt !== (this.ci?.path ?? "")) { this.gezeigt = this.ci?.path ?? ""; this.auswahl.clear(); this.klapp.clear(); this.anker = ""; }
+    const oben = this.body.scrollTop; this.body.empty(); this.kopf.empty(); this.alleBox = undefined; this.zeilen = [];
+    if (this.gezeigt !== (this.ci?.path ?? "")) { this.gezeigt = this.ci?.path ?? ""; this.auswahl.clear(); this.klapp.clear(); this.alles = null; this.anker = ""; }
     if (!this.ci) { this.body.setText(tr("Keine Baugruppe (Tag plm-ci) gefunden.")); return; }
     const m = this.fm(this.ci);
     const tree = this.build(this.ci, this.ci.basename, 1, "Stück", new Set());
+    this.kopfzeile(this.ci, tree);
     const ul = this.body.createEl("ul", { cls: "plm-tree-list" });
     this.node(ul, tree, 0, "", [""]);
     this.loseTeile(this.ci);
-    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, kopieren, entfernen.", m.teilenummer ?? "", m.revision ?? "") });
-    this.markiere(); this.body.scrollTop = oben;
+    this.body.createDiv({ cls: "plm-tree-foot", text: tr("{0} {1} · Mengen je Zweig mit der übergeordneten Menge multipliziert · Klick wählt aus, mit Strg oder Umschalt mehrere. Doppelklick öffnet die Notiz. Rechtsklick: in Blender öffnen, Eigenschaften, ausblenden, kopieren, entfernen.", m.teilenummer ?? "", m.revision ?? "") });
+    this.markiere(); this.hakenStand(); this.body.scrollTop = oben;
+  }
+
+  /** PLM-53: Was die 3D-Ansicht zeigt, wenn es dieselbe Baugruppe ist. Sonst hätten die Haken nichts zu schalten. */
+  sicht() { const s = sicht3d(); return s && s.baugruppe === this.ci?.path ? s : null; }
+
+  /** Über dem Baum, bleibt beim Blättern stehen: links alle Teile ein- und ausblenden, rechts auf- und zuklappen */
+  kopfzeile(ci: TFile, baum: Knoten) {
+    const s = this.sicht(), andere = s ? null : sicht3d(), links = this.kopf.createSpan("plm-tree-kopf-links");
+    if (s?.teile.length) {
+      const l = links.createEl("label", { attr: { title: tr("Alle Teile ein- oder ausblenden") } });
+      const box = this.alleBox = l.createEl("input", { type: "checkbox" }); l.createSpan({ text: tr("Alle Teile") });
+      box.onchange = () => s.schalte([""], box.checked);
+    } else if (andere) {
+      links.createSpan({ text: tr("Die 3D-Ansicht zeigt {0}.", andere.name) + " " });
+      links.createEl("a", { text: tr("{0} in 3D zeigen", ci.basename) }).onclick = () => void open3d(this.app, ci);
+    }
+    const rechts = this.kopf.createSpan("plm-tree-kopf-rechts"), klappt = baum.kinder.some((k) => k.kinder.length || k.stellen.length > 1);
+    if (klappt) for (const [name, wie] of [[tr("Alles aufklappen"), "auf"], [tr("Alles zuklappen"), "zu"]] as const)
+      rechts.createEl("a", { text: name }).onclick = () => { this.alles = wie; this.klapp.clear(); this.render(); };
+    this.kopf.toggle(!!andere || !!s?.teile.length || klappt);
+  }
+
+  /** Haken und Farbe aus der 3D-Ansicht. Eine Baugruppe oder ein mehrfach verbautes Teil schaltet alles darin. */
+  haken(z: Zeile) {
+    const s = this.sicht(); if (!s?.teile.length) return;
+    const teile = s.teile.filter((t) => z.wege.some((w) => liegtIn(t.weg, w))), farben = new Set(teile.map((t) => t.farbe));
+    if (teile.length && z.wege[0]) {
+      const h = z.haken = z.el.createEl("input", { type: "checkbox", cls: "plm-tree-haken", attr: { title: [tr("In der 3D-Ansicht zeigen"), ...new Set(teile.length === 1 ? [teile[0].hinweis] : [])].filter(Boolean).join("\n") } }); z.teile = teile;
+      h.onclick = (e) => e.stopPropagation(); h.ondblclick = (e) => e.stopPropagation(); h.onchange = () => s.schalte(z.wege, h.checked);
+    } else {
+      const leer = z.el.createSpan("plm-tree-haken");
+      if (z.wege[0]) leer.setAttr("title", s.ohne.some((o) => z.wege.some((w) => liegtIn(o, w))) ? tr("Kein 3D-Modell gefunden (Teilenummer nicht in einer Blender-Datei)") : tr("Noch nicht in der 3D-Ansicht. Dort „Neu erzeugen“ anklicken."));
+    }
+    const punkt = z.el.createSpan("plm-tree-farbe");
+    if (farben.size === 1 && z.wege[0]) { punkt.addClass("is-da"); punkt.style.background = "#" + [...farben][0].toString(16).padStart(6, "0"); }
+  }
+
+  hakenStand() {
+    const setze = (h: HTMLInputElement, teile: Teil3d[]) => { const an = teile.filter((t) => t.an).length; h.checked = an > 0 && an === teile.length; h.indeterminate = an > 0 && an < teile.length; };
+    for (const z of this.zeilen) if (z.haken) setze(z.haken, z.teile!);
+    if (this.alleBox) setze(this.alleBox, this.sicht()?.teile ?? []);
   }
 
   /** PLM-45: Teile des Projekts, die noch in keiner Baugruppe hängen */
@@ -217,7 +261,7 @@ export class TreeView extends ItemView {
   }
 
   entfernen() {
-    const los: Ausbau[] = this.gewaehlte().map((l) => ({ file: l.file, teil: l.ds?.basename ?? l.dsName, nummer: l.nummer, baugruppe: l.ci?.basename ?? "?" }));
+    const los: Ausbau[] = this.gewaehlte().map((l) => ({ file: l.file, teil: l.ds?.basename ?? l.dsName, stelle: l.eigen, nummer: l.nummer, baugruppe: l.ci?.basename ?? "?" }));
     if (los.length) new RemoveModal(this.app, los, () => this.setzeAuswahl([])).open();
   }
 
@@ -225,20 +269,22 @@ export class TreeView extends ItemView {
     const li = parent.createEl("li");
     const row = li.createDiv("plm-tree-row");
     const hatKinder = n.kinder.length > 0;
-    const auto = ebene < this.tiefe; let auf = wege.map((w) => this.klapp.get(w)).find((x) => x !== undefined) ?? auto;
-    this.waehlbar({ el: row, wege, los: n.stellen }, n.file);
+    const auto = this.alles ? this.alles === "auf" || !ebene : ebene < this.tiefe; let auf = wege.map((w) => this.klapp.get(w)).find((x) => x !== undefined) ?? auto;
+    const z: Zeile = { el: row, wege, los: n.stellen }; this.waehlbar(z, n.file);
     const tog = row.createSpan({ cls: "plm-tree-tog", text: hatKinder ? (auf ? "▾" : "›››") : "" });
+    this.haken(z);
     if (pos) row.createSpan({ cls: "plm-tree-pos", text: pos });
     if (ebene > 0) row.createSpan({ cls: "plm-tree-qty", text: `${fmt(n.menge)} ${wert(n.einheit)}` });
     const fm = n.file ? this.fm(n.file) : {};
     row.createSpan({ cls: "plm-tree-num", text: text(fm.teilenummer) });
     const a = row.createEl("a", { cls: "plm-tree-name", text: n.name });
     if (!n.file) a.addClass("is-unresolved");
+    const eigen = n.stellen.length === 1 ? n.stellen[0].eigen : ""; if (eigen && eigen !== n.name) row.createSpan({ cls: "plm-tree-rev", text: eigen });
     row.oncontextmenu = (e) => this.kontext(wege, e, n.file, n.name, n.stellen.length === 1 ? n.stellen[0] : undefined, n.stellen.length);
     const status = n.lo?.status || text(fm.status);
     if (status) row.createSpan({ cls: "plm-tree-status " + this.statusCls(status), text: wert(status) });
     if (n.lo?.revision || fm.revision) row.createSpan({ cls: "plm-tree-rev", text: n.lo?.revision || String(fm.revision) });
-    const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");
+    const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.name, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");
     if (tip) row.setAttr("title", tip);
     if (n.stellen.some((l) => l.wartet)) this.wartet(row);
     if (n.stellen.length > 1) this.stellen(li, row, n.stellen, wege);
@@ -250,7 +296,7 @@ export class TreeView extends ItemView {
     const fuelle = () => { if (gebaut) return; gebaut = true; n.kinder.forEach((k, i) => this.node(ul, k, ebene + 1, (pos ? pos + "." : "") + (i + 1), wege.flatMap((w) => k.stellen.map((l) => (w ? w + "/" : "") + glied(l.nummer, l.dsName))))); };
     if (auf) fuelle();
     zeige();
-    tog.onclick = (e) => { e.stopPropagation(); auf = !auf; for (const w of wege) this.klapp.set(w, auf); if (auf) { fuelle(); this.markiere(); } zeige(); };
+    tog.onclick = (e) => { e.stopPropagation(); auf = !auf; for (const w of wege) this.klapp.set(w, auf); if (auf) { fuelle(); this.markiere(); this.hakenStand(); } zeige(); };
     tog.ondblclick = (e) => e.stopPropagation();
   }
 
@@ -290,15 +336,22 @@ export class TreeView extends ItemView {
     const teile = this.zeilen.filter((z) => z.los.length && z.wege.some((w) => this.auswahl.has(w)) && !z.el.hasClass("plm-tree-stelle")).length;
     if (teile > 1) {
       e.preventDefault();
-      const menu = new Menu(); this.kopierMenue(menu, this.gewaehlteTeile());
+      const menu = new Menu(); this.sichtMenue(menu); this.kopierMenue(menu, this.gewaehlteTeile());
       menu.addSeparator().addItem((i) => i.setTitle(tr("{0} Einbaustellen entfernen", this.gewaehlte().length)).setIcon("trash-2").onClick(() => this.entfernen())).showAtMouseEvent(e);
     } else this.menue(e, f, name, lo, anzahl, true);
+  }
+
+  /** Auswahl in der 3D-Ansicht aus- oder wieder einblenden */
+  sichtMenue(menu: Menu) {
+    const s = this.sicht(), wege = [...this.auswahl], teile = s?.teile.filter((t) => wege.some((w) => liegtIn(t.weg, w))) ?? []; if (!s || !teile.length) return;
+    const an = teile.some((t) => t.an);
+    menu.addItem((i) => i.setTitle(an ? tr("In 3D ausblenden") : tr("In 3D einblenden")).setIcon(an ? "eye-off" : "eye").onClick(() => s.schalte(wege, !an))).addSeparator();
   }
 
   /** PLM-33/34/40: Rechtsklick auf ein Teil, eine Baugruppe oder eine Einbaustelle */
   menue(e: MouseEvent, f: TFile | null, name: string, lo: Lo | undefined, anzahl: number, ausbau = false) {
     const s = this.s, m = f ? this.fm(f) : {}, nr = text(m.teilenummer), menu = new Menu(); if (!s) return;
-    e.preventDefault();
+    e.preventDefault(); if (ausbau) this.sichtMenue(menu);
     const ci = !!f && this.tags(f).includes("plm-ci"), projekt = nr ? projektVon(s.tools, nr) : undefined;
     if (nr && (ci || text(m.blender))) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(this.app, s, name, nr, ci ? "" : lo?.objekt ?? "")));
     if (projekt) menu.addItem((i) => i.setTitle(tr("Projektordner öffnen ({0})", projekt.name)).setIcon("folder-open").onClick(() => ordnerOeffnen(projekt)));
@@ -318,24 +371,33 @@ export class TreeView extends ItemView {
     const ul = li.createEl("ul", { cls: "plm-tree-list" }), merker = "stellen:" + alle[0];
     for (const l of los) {
       const z = ul.createEl("li").createDiv("plm-tree-row plm-tree-stelle"), wege = alle.filter((w) => w.endsWith(glied(l.nummer, l.dsName)));
-      this.waehlbar({ el: z, wege, los: [l] }, l.file);
-      z.createSpan({ cls: "plm-tree-tog" }); z.createSpan({ cls: "plm-tree-num", text: l.nummer || "LO" });
-      z.createEl("a", { cls: "plm-tree-name", text: l.lage ? tr("Lage {0}", l.lage) : tr("ohne Lage") });
+      const zeile: Zeile = { el: z, wege, los: [l] }, lage = l.lage ? tr("Lage {0}", l.lage) : tr("ohne Lage"); this.waehlbar(zeile, l.file);
+      z.createSpan({ cls: "plm-tree-tog" }); this.haken(zeile); z.createSpan({ cls: "plm-tree-num", text: l.nummer || "LO" });
+      z.createEl("a", { cls: "plm-tree-name", text: l.name || lage }); if (l.name) z.createSpan({ cls: "plm-tree-rev", text: lage });
       if (l.hinweis) z.setAttr("title", l.hinweis);
       if (l.wartet) this.wartet(z);
       z.oncontextmenu = (e) => this.kontext(wege, e, l.ds, l.ds?.basename ?? l.dsName, l, 1);
     }
     // eine einzelne Einbaustelle ist gewählt: Liste zeigen, sonst sieht man nicht, welche
     const teilweise = alle.some((w) => this.auswahl.has(w)) && !alle.every((w) => this.auswahl.has(w));
-    let auf = teilweise || (this.klapp.get(merker) ?? false);
+    let auf = teilweise || (this.klapp.get(merker) ?? this.alles === "auf");
     const zeige = () => { ul.toggle(auf); knopf.setText(tr("{0} Einbaustellen", los.length) + (auf ? " ▾" : " ›")); }; zeige();
     knopf.onclick = (e) => { e.stopPropagation(); auf = !auf; this.klapp.set(merker, auf); zeige(); }; knopf.ondblclick = (e) => e.stopPropagation();
   }
 }
 
-export async function openTree(app: App) {
-  let leaf = app.workspace.getLeavesOfType(TREE_VIEW)[0];
-  if (!leaf) { leaf = app.workspace.getRightLeaf(false) ?? app.workspace.getLeaf("tab"); await leaf.setViewState({ type: TREE_VIEW, active: true }); }
-  void app.workspace.revealLeaf(leaf);
-  (leaf.view as TreeView).fromActive();
+/** ci: diese Baugruppe zeigen, sonst die der offenen Notiz */
+export async function openTree(app: App, ci?: TFile | null) {
+  const w = app.workspace, belegt = ci ? w.getLeavesOfType(ASSY_VIEW).map((l) => l.parent) : [];
+  let leaf = w.getLeavesOfType(TREE_VIEW).find((l) => !belegt.includes(l.parent));  // im selben Reiter würde der Baum die 3D-Ansicht verdecken
+  if (!leaf) { leaf = w.getRightLeaf(false) ?? w.getLeaf("tab"); await leaf.setViewState({ type: TREE_VIEW, active: !ci }); }
+  await w.revealLeaf(leaf);
+  if (!(leaf.view instanceof TreeView)) return;
+  if (!ci) leaf.view.fromActive(); else if (leaf.view.ci?.path !== ci.path) { leaf.view.ci = ci; leaf.view.render(); }
+}
+
+/** 3D-Ansicht mit dem Strukturbaum daneben, denn der ist ihre Teileliste */
+export async function open3d(app: App, ci: TFile) {
+  const v = await assemblyView(app);
+  await openTree(app, ci); await v.zeige(ci);
 }

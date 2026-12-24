@@ -32,6 +32,11 @@ export const LAGE = ["lage_x", "lage_y", "lage_z"] as const, DREH = ["dreh_x", "
 export const WUNSCH = ["wunsch_x", "wunsch_y", "wunsch_z", "wunsch_dreh_x", "wunsch_dreh_y", "wunsch_dreh_z"] as const;
 export const zahl = (v: unknown) => { const n = v === null || v === undefined || v === "" ? NaN : Number(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
 
+/** PLM-52: Objektname aus Blender lesbar, „Glas_Links.001“ wird „Glas Links“. Wie in tools/plm_lo.py. */
+export const sauber = (s: string) => s.replace(/\.\d{3,}$/, "").replace(/[_\s]+/g, " ").trim();
+/** Name der Einbaustelle: der eigene, sonst der des Objekts in Blender */
+export const stellenname = (m: Record<string, unknown>) => text(m.name).trim() || sauber(text(m.objekt));
+
 export function lagetext(m: Record<string, unknown>): string {
   if (![...LAGE, ...DREH].some((k) => zahl(m[k]) !== null)) return "";
   const f = (k: string) => String(+(zahl(m[k]) ?? 0).toFixed(2) + 0).replace(".", KOMMA), gedreht = DREH.some((k) => Math.abs(zahl(m[k]) ?? 0) >= 0.005);

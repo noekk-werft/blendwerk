@@ -5,7 +5,8 @@ import { builtinModules } from "module";
 
 const watch = process.argv[2] === "watch";
 const listFile = "deploy-vaults.txt";
-const vaults = (fs.existsSync(listFile) ? fs.readFileSync(listFile, "utf8").split("\n") : []).map((v) => v.trim()).filter(Boolean);
+// --ohne-vault: nur bauen, zum Ausprobieren im Beispielprojekt
+const vaults = process.argv.includes("--ohne-vault") ? [] : (fs.existsSync(listFile) ? fs.readFileSync(listFile, "utf8").split("\n") : []).map((v) => v.trim()).filter(Boolean);
 const deploy = () => {
   for (const vault of vaults) {
     const out = path.join(vault, ".obsidian", "plugins", "blendwerk");
