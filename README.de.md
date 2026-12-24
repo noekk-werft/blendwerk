@@ -12,7 +12,7 @@ Du konstruierst in Blender. Blendwerk gibt jedem Teil eine Nummer und eine Notiz
 - **Dasselbe Teil mehrfach:** Jede Einbaustelle hat ihre eigene Lage, konstruiert ist das Teil nur einmal
 - **Stände:** eine Baugruppe einfrieren und später sehen, was neu, geändert oder entfallen ist
 - **Stände eines Teils in 3D vergleichen**, direkt aus den gesicherten Blender-Dateien, Abweichungen farbig, Schnittflächen schraffiert
-- **Deutsch und Englisch**
+- **Deutsch, Englisch, Französisch und Niederländisch**
 
 | Zeichnung | Schnitt und Maße | Stückliste |
 |---|---|---|

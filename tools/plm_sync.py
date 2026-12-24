@@ -7,7 +7,7 @@ Fehlt eine Notiz, wird sie NICHT angelegt, sondern im Bericht als 'neu erkannt' 
 Löscht nichts.
 """
 import json, os, re, shutil, subprocess, sys, datetime, tempfile
-from plm_sprache import tr, KOMMA, abschnitt
+from plm_sprache import tr, KOMMA, TAUSENDER, abschnitt
 
 import plm_lo, plm_name
 
@@ -104,7 +104,7 @@ def block(key, info, blend, mtime):
              tr("| Messwert | Wert |"), "|---|---|",
              tr("| Blender-Datei | `%s` (gespeichert %s) |") % (os.path.basename(blend), mtime.replace("T", " ")),
              tr("| Maße B × T × H | %s × %s × %s mm |") % (b, br, h),
-             tr("| Dreiecke | %s |") % format(info["dreiecke"], ",").replace(",", "." if KOMMA == "," else ","),
+             tr("| Dreiecke | %s |") % format(info["dreiecke"], ",").replace(",", TAUSENDER),
              tr("| Volumen | %s cm³%s |") % (de(info.get("volumen_cm3")), "" if not info.get("offene_kanten") else
                                           tr(" (Mesh nicht geschlossen, %d offene Kanten, Wert unsicher)") % info["offene_kanten"]),
              tr("| Gewicht als Vollkörper | %s |") % gewicht_text(info),

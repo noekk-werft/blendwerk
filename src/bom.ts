@@ -65,7 +65,7 @@ function ersteller(tools: string): string {
 /** Outlook-Entwurf mit Anhang anlegen und anzeigen (tools/outlook_entwurf.ps1). Verschickt wird nichts. */
 function mailDraft(tools: string, pdf: string, name: string, art: string) {
   const ps1 = path.join(tools, "outlook_entwurf.ps1");
-  const text = tr("Hallo,\r\n\r\nanbei {0} {1} {2}.\r\n\r\nGrüße\r\n{3}", art === "Handbuch" ? "das" : "die", art, name, ersteller(tools));
+  const text = tr("Hallo,\r\n\r\nanbei: {0} {1}\r\n\r\nGrüße\r\n{2}", art, name, ersteller(tools));
   execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", ps1, "-Datei", pdf, "-Betreff", `${art} ${name}`, "-Text", text],
     { windowsHide: true, timeout: 60000 }, (err) => {
       if (err) {

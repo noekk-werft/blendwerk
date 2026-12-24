@@ -88,7 +88,7 @@ export class PropertiesModal extends Modal {
     const einheiten: Record<string, string> = { "Stück": tr("Stück"), mm: "mm", cm: "cm", m: "m", g: "g", ml: "ml" }; einheiten[this.lo.einheit] ??= this.lo.einheit;
     new Setting(c).setName(tr("Einheit")).addDropdown((d) => d.addOptions(einheiten).setValue(this.lo.einheit).onChange((v) => (this.lo.einheit = v)));
     const status: Record<string, string> = { aktiv: tr("aktiv"), offen: tr("offen"), entfallen: tr("entfallen") }; status[this.lo.status] ??= this.lo.status;
-    new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt") + tr("; entfallen = ausgebaut, zählt nirgends mehr mit")).addDropdown((d) => d.addOptions(status).setValue(this.lo.status).onChange((v) => (this.lo.status = v)));
+    new Setting(c).setName(tr("Status")).setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt") + tr("; entfallen = ausgebaut, zählt nirgends mehr mit")).addDropdown((d) => d.addOptions(status).setValue(this.lo.status).onChange((v) => (this.lo.status = v)));
     this.feld(c, this.lo, "hinweis", tr("Hinweis"));
     const nr = this.teilNotiz ? text(fm(this.app, this.teilNotiz).teilenummer) : "";
     const sammlung = !!this.objekt && (this.config.jobs ?? []).some((j) => j.items.some((i) => i.key === nr && i.collection));
@@ -109,7 +109,7 @@ export class PropertiesModal extends Modal {
     this.teilAlt = { ...this.teil };
     new Setting(c).setName(ci ? tr("Baugruppe") : tr("Teil")).setHeading().setDesc(this.weitere > 1 ? tr("Gilt für alle {0} Einbaustellen. Menge und Lage änderst Du an der einzelnen Einbaustelle, sie steht aufgeklappt darunter.", this.weitere) : this.loNotiz ? tr("Gilt überall, wo das Teil vorkommt.") : "");
     const alle = (k: string) => [...new Set(this.app.vault.getMarkdownFiles().filter((x) => tags(this.app, x).includes(ci ? "plm-ci" : "plm-ds")).map((x) => text(fm(this.app, x)[k]).trim()).filter(Boolean))].sort();
-    this.feld(c, this.teil, "status", "Status", tr("Freier Text, zum Beispiel in Arbeit, aktuell oder veraltet"), alle("status"));
+    this.feld(c, this.teil, "status", tr("Status"), tr("Freier Text, zum Beispiel in Arbeit, aktuell oder veraltet"), alle("status"));
     if (!ci) werkstoffWahl(c, this.app, this.s, this.teil.material, (v) => (this.teil.material = v));
     if (!kauf) return;
     this.feld(c, this.teil, "hersteller", tr("Hersteller")); this.feld(c, this.teil, "lieferant", tr("Lieferant")); this.feld(c, this.teil, "artikelnummer", tr("Artikelnummer"));

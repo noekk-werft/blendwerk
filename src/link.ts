@@ -25,7 +25,7 @@ export class LinkModal extends Modal {
     if (alt) c.createEl("p", { cls: "mod-warning", text: tr("Das Teil hängt schon in dieser Baugruppe ({0}). Hier kommt eine weitere Einbaustelle dazu. Steht das Teil in Blender, setze dort lieber eine verknüpfte Kopie (Alt+D), dann entsteht das LO beim Speichern von selbst.", alt.basename) });
     new Setting(c).setName(tr("Menge")).addText((t) => { t.setValue(this.menge).onChange((v) => (this.menge = v)); window.setTimeout(() => t.inputEl.select(), 0); });
     new Setting(c).setName(tr("Einheit")).addDropdown((d) => d.addOptions({ "Stück": tr("Stück"), "mm": "mm", "cm": "cm", "m": "m", "g": "g", "ml": "ml" }).setValue(this.einheit).onChange((v) => (this.einheit = v)));
-    new Setting(c).setName("Status").setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt"))
+    new Setting(c).setName(tr("Status")).setDesc(tr("offen = noch nicht entschieden, erscheint in der Stückliste getrennt"))
       .addDropdown((d) => d.addOptions({ aktiv: tr("aktiv"), offen: tr("offen") }).setValue(this.status).onChange((v) => (this.status = v)));
     const d = c.createEl("details"); d.createEl("summary", { text: tr("Einbaulage von Hand eintragen") });
     d.createEl("p", { cls: "setting-item-description", text: tr("Nur nötig, wenn die Lage nicht aus Blender kommt. Werte wie in Blender im Reiter Element: Ort in mm, Drehung in Grad. Leer heißt: am Ort des Modells.") });

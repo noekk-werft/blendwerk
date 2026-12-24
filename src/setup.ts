@@ -2,11 +2,11 @@ import { App, Modal, Notice, TFile } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
 import { BomModal, BomSettings } from "./bom";
-import { ORT, sprache, tr } from "./i18n";
+import { ORT, grund, tr } from "./i18n";
 import { starte } from "./python";
 import { json, skriptfehler } from "./util";
 
-const NOTIZEN = ["Blendwerk-Handbuch", "Blendwerk-Handbook"];
+const HANDBUCH: Record<string, string> = { de: "Blendwerk-Handbuch", en: "Blendwerk-Handbook", fr: "Blendwerk-Manuel", nl: "Blendwerk-Handleiding" };
 
 /** PLM-30: Ort der Skripte, wie ihn plm_einrichten.py hinterlegt. Die Blender-Erweiterung liest dieselbe Datei. */
 export function eingerichtet(): BomSettings {
@@ -23,7 +23,7 @@ const skript = (s: BomSettings, name: string, args: string[]) => new Promise<str
     (err, stdout, stderr) => ok(stdout.trim() || "FEHLER|" + skriptfehler(err, "", stderr, tr("keine Antwort")))));
 
 export function handbuchOeffnen(app: App) {
-  const namen = sprache === "de" ? NOTIZEN : [...NOTIZEN].reverse();  // fehlt die Fassung der Sprache, dann die andere
+  const namen = [HANDBUCH[grund], HANDBUCH.en, HANDBUCH.de];  // fehlt die Fassung der Sprache, dann die englische, dann die deutsche
   const f = namen.map((n) => app.metadataCache.getFirstLinkpathDest(n, "")).find((x) => x);
   if (f instanceof TFile) void app.workspace.getLeaf("tab").openFile(f); else new Notice(tr("Die Notiz „{0}“ fehlt im Vault.", namen[0]));
 }

@@ -1,0 +1,60 @@
+filters:
+  and:
+    - '!file.inFolder("templates")'
+properties:
+  note.teilenummer:
+    displayName: Onderdeelnummer
+  note.revision:
+    displayName: Revisie
+  note.status:
+    displayName: Status
+  note.ci:
+    displayName: Samenstelling (CI)
+  note.ds:
+    displayName: Onderdeel (DS)
+  note.menge:
+    displayName: Aantal
+  note.hinweis:
+    displayName: Opmerking
+views:
+  - type: table
+    name: Onderdelen zonder nummer of revisie
+    filters:
+      and:
+        - file.hasTag("plm-ds")
+        - or:
+            - teilenummer.isEmpty()
+            - revision.isEmpty()
+    order:
+      - file.name
+      - teilenummer
+      - revision
+      - status
+  - type: table
+    name: Koppelingen zonder samenstelling, onderdeel of aantal
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - or:
+            - ci.isEmpty()
+            - ds.isEmpty()
+            - menge.isEmpty()
+    order:
+      - file.name
+      - ci
+      - ds
+      - menge
+      - status
+      - hinweis
+  - type: table
+    name: Onbesliste koppelingen
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - status != "aktiv"
+    order:
+      - file.name
+      - ds
+      - revision
+      - status
+      - hinweis

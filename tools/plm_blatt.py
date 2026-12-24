@@ -4,7 +4,7 @@ Angelehnt an: DIN EN ISO 5457 (Format, Rand 20/10 mm, Mittenmarken, Feldeinteilu
 Datenfelder), DIN ISO 7573 (Stückliste). Eigentümer und Ersteller stehen in plm_config.json unter "schriftfeld".
 """
 import datetime, html, json, os, subprocess
-from plm_sprache import tr, SPRACHE
+from plm_sprache import tr, GRUND
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
@@ -116,7 +116,7 @@ def schriftfeld(fmt, d):
     feld(120, 9, 60, 9, tr("Sachnummer"), d["nummer"], 3.5, True)
     feld(120, 18, 12, 9, tr("Änd."), d["revision"])
     feld(132, 18, 24, 9, tr("Ausgabedatum"), d.get("datum") or datetime.date.today().isoformat())
-    feld(156, 18, 10, 9, tr("Spr."), SPRACHE)
+    feld(156, 18, 10, 9, tr("Spr."), GRUND)
     feld(166, 18, 14, 9, tr("Blatt"), "%s/%s" % (d["blatt"], d["blaetter"]))
     s.append(rechteck(x, y, 180, FELD_H, 0.7))
     return "".join(s)

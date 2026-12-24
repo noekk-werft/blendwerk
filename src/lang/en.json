@@ -77,7 +77,7 @@
 "Per Mail (Entwurf)": "By e-mail (draft)",
 "Im Ordner zeigen": "Show in folder",
 "CSV öffnen": "Open CSV",
-"Hallo,\r\n\r\nanbei {0} {1} {2}.\r\n\r\nGrüße\r\n{3}": "Hello,\r\n\r\nplease find attached {0} {1} {2}.\r\n\r\nKind regards\r\n{3}",
+"Hallo,\r\n\r\nanbei: {0} {1}\r\n\r\nGrüße\r\n{2}": "Hello,\r\n\r\nplease find attached: {0} {1}\r\n\r\nKind regards\r\n{2}",
 "Outlook-Entwurf ging nicht, der Ordner wird geöffnet. Bitte die Datei von Hand anhängen.": "The Outlook draft did not work, opening the folder instead. Please attach the file yourself.",
 "Vorne": "Front",
 "Hinten": "Back",
@@ -512,5 +512,8 @@
 "Die Blender-Dateien bleiben, wo sie sind: {0}. Dort bietet Blender beim nächsten Öffnen an, die neuen Nummern zu übernehmen.": "The Blender files stay where they are: {0}. The next time you open them, Blender offers to take over the new numbers.",
 "{0} ({1}) bleibt, es steckt auch in {2}.": "{0} ({1}) stays, it is also used in {2}.",
 "Wird umgezogen …": "Moving …",
-"Umgezogen nach {0}": "Moved to {0}"
+"Umgezogen nach {0}": "Moved to {0}",
+"Status": "Status",
+"Revision": "Revision",
+"Text": "Text"
 }

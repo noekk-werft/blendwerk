@@ -1,0 +1,43 @@
+filters:
+  and:
+    - file.hasTag("plm-lo")
+    - file.hasLink(this.file)
+    - status != "entfallen"
+properties:
+  note.lo_nummer:
+    displayName: LO-nummer
+  note.name:
+    displayName: Naam van de inbouwplaats
+  note.lage_x:
+    displayName: X in mm
+  note.lage_y:
+    displayName: Y in mm
+  note.lage_z:
+    displayName: Z in mm
+  note.ci:
+    displayName: Samenstelling (CI)
+  note.menge:
+    displayName: Aantal
+  note.einheit:
+    displayName: Eenheid
+  note.revision:
+    displayName: Revisie
+  note.status:
+    displayName: Status
+  note.hinweis:
+    displayName: Opmerking
+views:
+  - type: table
+    name: Gebruikt in
+    order:
+      - ci
+      - menge
+      - einheit
+      - revision
+      - status
+      - lo_nummer
+      - name
+      - lage_x
+      - lage_y
+      - lage_z
+      - hinweis

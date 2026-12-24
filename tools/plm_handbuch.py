@@ -1,4 +1,4 @@
-"""PLM-30: Druckt das Handbuch aus der Notiz Blendwerk-Handbuch.md (englisch Blendwerk-Handbook.md) als PDF, mit Titelblatt, Inhaltsverzeichnis und Seitenzahlen.
+"""PLM-30: Druckt das Handbuch aus der Notiz Blendwerk-Handbuch.md (andere Sprachen: HANDBUCH in plm_sprache.py) als PDF, mit Titelblatt, Inhaltsverzeichnis und Seitenzahlen.
 Der Titel kommt aus der Überschrift der Notiz, die Schaubilder zeichnet plm_handbuch_bilder.py.
 
   python plm_handbuch.py [--ordner <Notizen>] [--ziel <Datei.pdf>]      ohne --ordner der eigene Vault, ohne --ziel neben die Notiz
@@ -9,10 +9,10 @@ import markdown, pypdf
 
 import plm_blatt as pb
 import plm_handbuch_bilder as bilder
-from plm_sprache import SPRACHE, tr
+from plm_sprache import DATUM, GRUND, HANDBUCH, SPRACHE, tr
 
 NOTIZEN = sys.argv[sys.argv.index("--ordner") + 1] if "--ordner" in sys.argv else os.path.join(pb.cfg["vault"], pb.cfg["note_dir"])
-NAME = "Blendwerk-Handbuch" if SPRACHE == "de" else "Blendwerk-Handbook"  # weitere Sprachen bekommen das englische
+NAME = next((n for n in ("Blendwerk-" + HANDBUCH.get(g, "") for g in (GRUND, "en", "de")) if os.path.exists(os.path.join(NOTIZEN, n + ".md"))), "Blendwerk-Handbook")  # fehlt die Sprache, dann englisch
 CSS = """
 @page { size: A4; margin: 24mm 20mm 22mm 24mm;
   @bottom-left { content: "TITEL"; font: 8.5pt "Segoe UI", sans-serif; color: #5b6b7c }
@@ -25,7 +25,7 @@ a { color: #1f5fa8; text-decoration: none }
 .titel h1 { font: 600 40pt/1.1 "Segoe UI", sans-serif; margin: 0; letter-spacing: -.5pt } .titel p { margin: 4mm 0 0; font-size: 14pt; color: #b9d3ee }
 .titel svg { flex: 1; min-height: 0; width: 100%; margin: 8mm 0 } .titel .stand { font-size: 10.5pt; margin: 0 }
 .inhalt { break-after: page } .inhalt > h1 { font: 600 24pt "Segoe UI", sans-serif; color: #14213d; margin: 0 0 6mm }
-.inhalt h2 { font: 600 9.5pt "Segoe UI", sans-serif; letter-spacing: .6pt; color: #c4651c; margin: 5mm 0 .5mm; padding: 0; background: none } .inhalt a { display: flex; color: #1d2733; padding: 1mm 0; border-bottom: .2mm solid #dde5ee; font-size: 11pt }
+.inhalt h2 { font: 600 9.5pt "Segoe UI", sans-serif; letter-spacing: .6pt; color: #c4651c; margin: 5mm 0 .5mm; padding: 0; background: none } .inhalt a { display: flex; color: #1d2733; padding: .6mm 0; border-bottom: .2mm solid #dde5ee; font-size: 11pt }
 .inhalt a span:first-child { flex: 1 } .inhalt a span:last-child { color: #1f5fa8; font-weight: 600 }
 section { break-before: page } section > .teil { background: #14213d; color: #fff; padding: 5mm 7mm 6mm; border-radius: 2.5mm; margin: 0 0 8mm }
 .teil b { display: block; font: 600 9.5pt "Segoe UI", sans-serif; color: #ffb27a; letter-spacing: .6pt } .teil span { font: 600 22pt/1.25 "Segoe UI", sans-serif }
@@ -45,7 +45,7 @@ pre { background: #14213d; color: #e4edf7; padding: 4mm; border-radius: 2mm; whi
 .kasten.important { background: #fdeee1 } .kasten.important::before { content: "!"; background: #e8833a } .kasten b.kopf { display: block; font-weight: 600; color: #14213d }
 img { max-width: 100%; display: block; margin: 5mm auto; break-inside: avoid } img.blatt { border: .2mm solid #c9d3de; max-height: 104mm; width: auto }
 """
-TASTEN = re.compile(r"`((?:Strg|Ctrl|Alt|Shift|Umschalt)\+\w|[A-Z])`")
+TASTEN = re.compile(r"`((?:Strg|Ctrl|Alt|Shift|Umschalt|Maj)\+\w|[A-Z])`")
 
 
 def anker(s):
@@ -101,12 +101,12 @@ def dokument(text, seiten):
         koerper += '<section style="page: teil%d"><div class="teil"><b>%s</b><span>%s</span></div>%s</section>' % (n, tr("Teil %d") % n, html.escape(name), markdown.markdown(
             kaesten(md), extensions=["tables", "fenced_code", "sane_lists", "md_in_html", "toc"], extension_configs={"toc": {"slugify": lambda s, _: anker(s)}}))
         kopfzeilen += '@page teil%d { @top-right { content: "%s"; font: 8.5pt "Segoe UI", sans-serif; color: #5b6b7c } }\n' % (n, name)
-        inhalt += "<h2>%s: %s</h2>" % (tr("Teil %d") % n, html.escape(name)) + "".join('<a href="#%s"><span>%s</span><span>%s</span></a>' % (
+        inhalt += "<h2>%s%s: %s</h2>" % (tr("Teil %d") % n, "&nbsp;" if GRUND == "fr" else "", html.escape(name)) + "".join('<a href="#%s"><span>%s</span><span>%s</span></a>' % (
             anker(k), html.escape(k), seiten.get(k, "")) for k in re.findall(r"^## (.+)$", md, re.M))
     return ('<!DOCTYPE html><html lang="%s"><head><meta charset="utf-8"><title>%s</title><style>%s</style></head><body>'
             '<div class="titel"><h1>%s</h1><p>%s</p>%s<p class="stand">%s</p></div>'
             '<div class="inhalt"><h1>%s</h1>%s</div>%s</body></html>') % (SPRACHE, titel, CSS.replace("TITEL", titel) + kopfzeilen, titel, tr("Teileverwaltung für Blender-Projekte in Obsidian"), bilder.titelbild(),
-                                                                              tr("Stand %s") % datetime.date.today().strftime("%d.%m.%Y" if SPRACHE == "de" else "%Y-%m-%d"), tr("Inhalt"), inhalt, koerper)
+                                                                              tr("Stand %s") % datetime.date.today().strftime(DATUM), tr("Inhalt"), inhalt, koerper)
 
 
 def seitenzahlen(pdf):

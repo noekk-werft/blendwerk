@@ -196,7 +196,7 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
     art: bpy.props.EnumProperty(name=tr("Art"), items=[("DS", tr("Teil (DS)"), ""), ("CI", tr("Baugruppe (CI)"), "")])
     baugruppe: bpy.props.EnumProperty(name=tr("Einhängen in"), description=tr("In dieser Baugruppe erscheint das Teil im Strukturbaum und in der Stückliste"), items=baugruppe_items)
     benennung: bpy.props.StringProperty(name=tr("Benennung"))
-    revision: bpy.props.StringProperty(name="Revision", default="v1")
+    revision: bpy.props.StringProperty(name=tr("Revision"), default="v1")
     mehrere: bpy.props.BoolProperty(name=tr("Gleiche Objekte sind dasselbe Teil"), description=tr("Ein Teil mit mehreren Einbaustellen. Die Objekte teilen sich danach ein Netz"), default=True)
     vorhanden: bpy.props.BoolProperty(name=tr("Als weitere Einbaustelle eintragen"), description=tr("Kein neues Teil: Das Objekt bekommt die Nummer des gleichen Teils"), default=False)
 

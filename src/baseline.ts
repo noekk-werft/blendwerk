@@ -37,7 +37,7 @@ export class FreezeModal extends Modal {
   onOpen() {
     const c = this.contentEl; c.empty();
     c.createEl("h3", { text: tr("Stand einfrieren: {0}", this.ci.basename) });
-    new Setting(c).setName("Name").setDesc(tr("z. B. „Druck 20.12.“ oder „Variante rund“")).addText((t) => { t.onChange((v) => (this.name = v)); window.setTimeout(() => t.inputEl.focus(), 0); });
+    new Setting(c).setName(tr("Name")).setDesc(tr("z. B. „Druck 20.12.“ oder „Variante rund“")).addText((t) => { t.onChange((v) => (this.name = v)); window.setTimeout(() => t.inputEl.focus(), 0); });
     c.createEl("p", { text: tr("Positionen (Haken = gehört zu diesem Stand). Offene Zuordnungen sind abgewählt, ein Haken nimmt sie als Variante auf."), cls: "setting-item-description" });
     const los = loNotizen(this.app).filter((f) => linkName(fm(this.app, f).ci) === this.ci.basename
       && text(fm(this.app, f).status).trim().toLowerCase() !== "entfallen");

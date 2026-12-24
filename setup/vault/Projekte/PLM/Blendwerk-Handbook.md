@@ -71,7 +71,7 @@ The tree icon and the cube icon appear in the ribbon on the left. Obsidian is re
 > Blendwerk needs no account and no cloud. GitHub is optional and can be chosen for each project. Git, too, is only there to keep old versions. Without Git, only the backup and the change log are missing.
 
 > [!tip] Changing the language
-> Blendwerk is available in English and German: in Obsidian under Settings, Blendwerk, **Sprache / Language**. This also applies to Blender (restart it), parts lists and drawings. Existing notes stay as they are.
+> Blendwerk is available in English, French, German and Dutch, French and Dutch also with the dates used in Belgium: in Obsidian under Settings, Blendwerk, **Sprache / Language**. This also applies to Blender (restart it), parts lists and drawings. Existing notes stay as they are.
 
 > [!note]- Signing in to GitHub
 > Only needed if the backup should go to GitHub as well, and only once per computer. Blendwerk shows the button **Sign in to GitHub** as soon as it is needed: when you create a project, or after a right-click and **Also back up to GitHub**. A window opens and tells you step by step what to do. Signing in itself happens in the browser.

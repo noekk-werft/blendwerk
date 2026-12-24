@@ -2,6 +2,7 @@
 
 Welche Sprache gilt, steht als "sprache" in ~/Blendwerk/ort.json (dieselbe Einstellung wie im Plugin und in Blender),
 für Tests übersteuert BLENDWERK_SPRACHE. Neue Sprache: Datei in lang/ anlegen, prüfen mit: python plm_sprache.py
+Mit Land (nl-BE): Texte der Grundsprache, nur das Datum richtet sich nach dem Land.
 """
 import glob, json, os
 
@@ -18,8 +19,12 @@ def _lies(p):
 
 ALLE = {os.path.basename(p)[:-5]: _lies(p) for p in glob.glob(os.path.join(HERE, "lang", "*.json"))}
 SPRACHE = os.environ.get("BLENDWERK_SPRACHE") or _lies(os.path.join(os.path.expanduser("~"), "Blendwerk", "ort.json")).get("sprache") or "de"
-WOERTER = ALLE.get(SPRACHE, {})
-KOMMA = "," if SPRACHE == "de" else "."
+GRUND = SPRACHE[:2]  # ohne Land
+WOERTER = ALLE.get(GRUND, {})
+KOMMA = "." if GRUND == "en" else ","
+TAUSENDER = {"en": ",", "fr": "\u202f"}.get(GRUND, ".")
+DATUM = {"de": "%d.%m.%Y", "nl": "%d-%m-%Y", "nl-BE": "%d/%m/%Y", "fr": "%d/%m/%Y", "fr-BE": "%d/%m/%Y"}.get(SPRACHE, "%Y-%m-%d")
+HANDBUCH = {"de": "Handbuch", "en": "Handbook", "fr": "Manuel", "nl": "Handleiding"}  # Notiz Blendwerk-<Name>.md, PDF <Name>.pdf
 WERTE = ("Stück", "aktiv", "offen", "entfallen", "in Arbeit", "Kaufteil", "Konstruktionsteil", "Baugruppe")
 
 

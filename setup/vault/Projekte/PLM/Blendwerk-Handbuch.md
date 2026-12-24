@@ -68,7 +68,7 @@ Links in der Leiste erscheinen das Baum-Symbol und das Würfel-Symbol. Damit ist
 > Blendwerk braucht kein Konto und keine Cloud. GitHub ist freiwillig und je Projekt einzeln wählbar. Auch Git ist nur für die Sicherung alter Stände da, ohne Git fehlen allein die Sicherung und das Änderungsprotokoll.
 
 > [!tip] Sprache umstellen
-> Blendwerk gibt es auf Deutsch und Englisch: in Obsidian unter Einstellungen, Blendwerk, **Sprache / Language**. Das gilt auch für Blender (dort neu starten), Stücklisten und Zeichnungen. Bestehende Notizen bleiben, wie sie sind.
+> Blendwerk gibt es auf Deutsch, Englisch, Französisch und Niederländisch, die beiden letzten auch mit den Datumsangaben für Belgien: in Obsidian unter Einstellungen, Blendwerk, **Sprache / Language**. Das gilt auch für Blender (dort neu starten), Stücklisten und Zeichnungen. Bestehende Notizen bleiben, wie sie sind.
 
 > [!note]- GitHub anmelden
 > Nur nötig, wenn die Sicherung auch zu GitHub soll, und nur einmal je Rechner. Blendwerk zeigt den Knopf **Bei GitHub anmelden**, sobald die Anmeldung gebraucht wird: beim neuen Projekt oder über den Rechtsklick **Auch zu GitHub sichern**. Es öffnet sich ein Fenster, das Schritt für Schritt sagt, was zu tun ist. Die Anmeldung selbst läuft im Browser.

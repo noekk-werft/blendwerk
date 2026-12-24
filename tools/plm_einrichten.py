@@ -9,7 +9,7 @@ Notizen bleiben erhalten, nur unveränderte mitgelieferte Dateien werden durch d
 import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys
 if "--sprache" in sys.argv[:-1]:  # Auswahl im Einrichtungsfenster, gilt ab hier und wird in ort.json eingetragen
     os.environ["BLENDWERK_SPRACHE"] = sys.argv[sys.argv.index("--sprache") + 1]
-from plm_sprache import SPRACHE, tr
+from plm_sprache import GRUND, SPRACHE, tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASIS = os.path.join(os.path.expanduser("~"), "Blendwerk")
@@ -102,7 +102,7 @@ def einrichten(a):
     # Notizen, Vorlagen und Handbuch: vorhandene Dateien nur ersetzen, wenn sie noch so sind, wie sie geliefert wurden
     geliefert, eigene = cfg.setdefault("geliefert", {}), []
     dateien = {}  # Vorlagen der gewählten Sprache gehen vor, was es dort nicht gibt, kommt deutsch
-    for quelle in (os.path.join(a.paket, "vault"), os.path.join(a.paket, "vault_" + SPRACHE)):
+    for quelle in (os.path.join(a.paket, "vault"), os.path.join(a.paket, "vault_" + GRUND)):
         for dp, _, fs in os.walk(quelle):
             dateien.update({os.path.relpath(os.path.join(dp, f), quelle): os.path.join(dp, f) for f in fs})
     for rel, von in dateien.items():

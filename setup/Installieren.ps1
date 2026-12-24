@@ -1,15 +1,21 @@
 ﻿# PLM-30: Einrichtungsfenster. Prüft Python, Blender, Git und den Obsidian-Vault, lädt Fehlendes über winget nach
 # und lässt plm_einrichten.py die Arbeit machen. Start per Doppelklick auf Installieren.cmd.
 # -Test <Bild.png> baut das Fenster nur auf, speichert ein Bild davon und zeigt, was gefunden wurde.
-# -Sprache de|en, sonst nach der Windows-Sprache. Übersetzungen: lang\<kürzel>.json
+# -Sprache de|en|fr|fr-BE|nl|nl-BE, sonst nach der Windows-Sprache. Übersetzungen: lang\<kürzel>.json, mit Land gelten die Texte der Grundsprache
 param([string]$Test = "", [string]$Sprache = "")
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 $Paket = $PSScriptRoot
-if (-not $Sprache) { $Sprache = if ((Get-UICulture).TwoLetterISOLanguageName -eq "de") { "de" } else { "en" } }
+$Sprachen = [ordered]@{ de = "Deutsch"; en = "English"; fr = "Français"; "fr-BE" = "Français (Belgique)"; nl = "Nederlands"; "nl-BE" = "Nederlands (België)" }
+if (-not $Sprache) {
+  $Sprache = (Get-UICulture).TwoLetterISOLanguageName
+  if ($Sprachen.Contains("$Sprache-BE") -and (Get-Culture).Name -like "*-BE") { $Sprache += "-BE" }
+  if (-not $Sprachen.Contains($Sprache)) { $Sprache = "en" }
+}
+$Grund = $Sprache.Substring(0, 2)
 $Woerter = @{}
-if (Test-Path "$PSScriptRoot\lang\$Sprache.json") {
-  (Get-Content "$PSScriptRoot\lang\$Sprache.json" -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $Woerter[$_.Name] = $_.Value }
+if (Test-Path "$PSScriptRoot\lang\$Grund.json") {
+  (Get-Content "$PSScriptRoot\lang\$Grund.json" -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $Woerter[$_.Name] = $_.Value }
 }
 function T([string]$Text) { if ($Woerter.ContainsKey($Text)) { $Woerter[$Text] } else { $Text } }
 
@@ -77,10 +83,10 @@ function Auswahl($titel, $hinweis, $y, $werte, $waehlen) {
   return $c
 }
 $titel = Beschrifte (T "Blendwerk einrichten") 14 34; $titel.Font = New-Object Drawing.Font "Segoe UI Semibold", 16
-$wahl = New-Object Windows.Forms.ComboBox -Property @{ Left = 510; Top = 18; Width = 110; DropDownStyle = "DropDownList" }
-$null = $wahl.Items.Add("Deutsch"); $null = $wahl.Items.Add("English"); $wahl.SelectedIndex = [int]($Sprache -ne "de")
-$wahl.Add_SelectedIndexChanged({ $script:neu = @("de", "en")[$wahl.SelectedIndex]; $f.Close() })
-$f.Controls.Add($wahl); $titel.Width = 480; $wahl.BringToFront()
+$wahl = New-Object Windows.Forms.ComboBox -Property @{ Left = 455; Top = 18; Width = 165; DropDownStyle = "DropDownList" }
+$Sprachen.Values | ForEach-Object { $null = $wahl.Items.Add($_) }; $wahl.SelectedIndex = [Math]::Max(0, @($Sprachen.Keys).IndexOf($Sprache))
+$wahl.Add_SelectedIndexChanged({ $script:neu = @($Sprachen.Keys)[$wahl.SelectedIndex]; $f.Close() })
+$f.Controls.Add($wahl); $titel.Width = 430; $wahl.BringToFront()
 $vault = Auswahl (T "Obsidian-Vault") (T "Der Ordner mit Deinen Notizen. Ein leerer Ordner geht auch, daraus wird ein neuer Vault.") 58 (Finde-Vaults) {
   $d = New-Object Windows.Forms.FolderBrowserDialog -Property @{ Description = (T "Ordner des Obsidian-Vaults wählen") }
   if ($d.ShowDialog() -eq "OK") { $this.Tag.Text = $d.SelectedPath }

@@ -35,7 +35,7 @@ export class NewPartModal extends Modal {
     new Setting(c).setName(tr("Benennung")).addText((t) => { t.setValue(this.name).onChange((v) => (this.name = v)); window.setTimeout(() => t.inputEl.focus(), 0); });
     new Setting(c).setName(tr("Art")).addDropdown((d) => d.addOptions({ Kaufteil: tr("Kaufteil"), Konstruktionsteil: tr("Konstruktionsteil (Modell folgt später)") }).setValue(this.art)
       .onChange((v) => { this.art = v; this.revision = v === "Kaufteil" ? "Serie" : "v1"; this.formular(projekte); }));
-    new Setting(c).setName("Revision").addText((t) => t.setValue(this.revision).onChange((v) => (this.revision = v)));
+    new Setting(c).setName(tr("Revision")).addText((t) => t.setValue(this.revision).onChange((v) => (this.revision = v)));
     if (this.art === "Kaufteil") {
       feld(tr("Hersteller"), "hersteller"); feld(tr("Lieferant"), "lieferant"); feld(tr("Artikelnummer"), "artikelnummer"); feld(tr("Preis in €"), "preis", tr("z. B. 9,99"));
       new Setting(c).setName(tr("Preis gilt je")).addDropdown((d) => d.addOptions({ "": tr("Stück"), m: tr("Meter") }).setValue(this.felder.preis_je ?? "").onChange((v) => (this.felder.preis_je = v)));

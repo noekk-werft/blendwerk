@@ -7,6 +7,8 @@ Benutzername oder ein eingetragener Projektordner, bricht der Lauf ab.
 """
 import glob, json, os, re, shutil, subprocess, sys
 
+from plm_sprache import HANDBUCH
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
 AUS = os.path.abspath(sys.argv[sys.argv.index("--ziel") + 1] if "--ziel" in sys.argv else os.path.join(HERE, "..", "out"))
@@ -36,7 +38,7 @@ os.makedirs(os.path.join(muster, "Vorschau"), exist_ok=True)
 shutil.copyfile(os.path.join(notizen, "Blendwerk-Handbuch.md"), os.path.join(muster, "Blendwerk-Handbuch.md"))
 for b in re.findall(r"!\[\[([^\]|]+\.(?:png|svg))", open(os.path.join(notizen, "Blendwerk-Handbuch.md"), encoding="utf-8").read()):
     shutil.copyfile(os.path.join(notizen, "Vorschau", b), os.path.join(muster, "Vorschau", b))
-for v in ("vault", "vault_en"):
+for v in ("vault", *("vault_" + s for s in HANDBUCH if s != "de")):
     shutil.copytree(os.path.join(HERE, "..", "setup", v), os.path.join(daten, v))
 
 with open(os.path.join(HERE, "..", "setup", "Installieren.ps1"), encoding="utf-8-sig") as fh:
@@ -46,9 +48,10 @@ with open(os.path.join(daten, "Installieren.ps1"), "w", encoding="utf-8-sig", ne
     fh.write(ps)
 with open(os.path.join(ordner, "Installieren.cmd"), "w", encoding="ascii", newline="\r\n") as fh:
     fh.write('@echo off\nstart "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0daten\\Installieren.ps1"\n')
-for sprache, pdf in (("de", "Handbuch.pdf"), ("en", "Handbook.pdf")):
-    if subprocess.run([sys.executable, os.path.join(HERE, "plm_handbuch.py"), "--ordner", ziel, "--ziel", os.path.join(ordner, pdf)], env=dict(os.environ, BLENDWERK_SPRACHE=sprache)).returncode:
-        sys.exit("Handbuch nicht erzeugt: " + pdf)
+for sprache, name in HANDBUCH.items():
+    quelle = next(o for o in (ziel.replace(os.sep + "vault" + os.sep, os.sep + "vault_" + sprache + os.sep), ziel) if os.path.exists(os.path.join(o, "Blendwerk-%s.md" % name)))
+    if subprocess.run([sys.executable, os.path.join(HERE, "plm_handbuch.py"), "--ordner", quelle, "--ziel", os.path.join(ordner, name + ".pdf")], env=dict(os.environ, BLENDWERK_SPRACHE=sprache)).returncode:
+        sys.exit("Handbuch nicht erzeugt: " + name)
 
 verboten = [os.path.basename(os.path.expanduser("~")) + "\\", cfg["vault"]] + [p["ordner"] for p in cfg.get("projekte", {}).values()]
 for dp, _, fs in os.walk(ordner):

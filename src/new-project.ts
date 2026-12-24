@@ -118,7 +118,7 @@ export class NewProjectModal extends Modal {
     const c = this.contentEl; c.createEl("h3", { text: tr("Neues Projekt") });
     ordnerFeld(c, tr("Ordner"), tr("Wo die Blender-Dateien des Projekts liegen"), (o) => void this.ordnerGewaehlt(o));
     this.inhalt = c.createDiv();
-    new Setting(c).setName("Name").addText((t) => { this.nameFeld = t.inputEl; t.onChange((v) => this.setzeName(v)); });
+    new Setting(c).setName(tr("Name")).addText((t) => { this.nameFeld = t.inputEl; t.onChange((v) => this.setzeName(v)); });
     this.beispiel = new Setting(c).setName(tr("Kürzel")).addText((t) => { this.kuerzelFeld = t.inputEl; t.inputEl.maxLength = 4; t.onChange((v) => { this.kuerzelEigen = !!v; this.kuerzel = v.toUpperCase(); this.zeigeBeispiel(); }); });
     this.zeigeBeispiel();
     new Setting(c).setName(tr("Baugruppe anlegen")).setDesc(tr("In sie hängst Du die Teile. Den Namen darf es in keinem Projekt schon geben."))

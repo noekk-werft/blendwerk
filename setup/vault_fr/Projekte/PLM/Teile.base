@@ -1,0 +1,28 @@
+filters:
+  and:
+    - file.hasTag("plm-ds")
+    - '!file.inFolder("templates")'
+properties:
+  note.teilenummer:
+    displayName: Numéro de pièce
+  note.art:
+    displayName: Type
+  note.revision:
+    displayName: Révision
+  note.status:
+    displayName: Statut
+  note.material:
+    displayName: Matière
+views:
+  - type: table
+    name: Toutes les pièces (DS)
+    order:
+      - teilenummer
+      - file.name
+      - art
+      - revision
+      - status
+      - material
+    sort:
+      - property: teilenummer
+        direction: ASC

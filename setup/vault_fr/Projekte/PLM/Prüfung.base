@@ -1,0 +1,60 @@
+filters:
+  and:
+    - '!file.inFolder("templates")'
+properties:
+  note.teilenummer:
+    displayName: Numéro de pièce
+  note.revision:
+    displayName: Révision
+  note.status:
+    displayName: Statut
+  note.ci:
+    displayName: Assemblage (CI)
+  note.ds:
+    displayName: Pièce (DS)
+  note.menge:
+    displayName: Quantité
+  note.hinweis:
+    displayName: Remarque
+views:
+  - type: table
+    name: Pièces sans numéro ou révision
+    filters:
+      and:
+        - file.hasTag("plm-ds")
+        - or:
+            - teilenummer.isEmpty()
+            - revision.isEmpty()
+    order:
+      - file.name
+      - teilenummer
+      - revision
+      - status
+  - type: table
+    name: Liens sans assemblage, pièce ou quantité
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - or:
+            - ci.isEmpty()
+            - ds.isEmpty()
+            - menge.isEmpty()
+    order:
+      - file.name
+      - ci
+      - ds
+      - menge
+      - status
+      - hinweis
+  - type: table
+    name: Liens à décider
+    filters:
+      and:
+        - file.hasTag("plm-lo")
+        - status != "aktiv"
+    order:
+      - file.name
+      - ds
+      - revision
+      - status
+      - hinweis

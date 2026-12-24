@@ -23,7 +23,7 @@ GIT = "--ohne-git" not in sys.argv
 if not GIT:  # ein Rechner ohne Git und GitHub-Programm
     UMG["PATH"] = os.pathsep.join(p for p in UMG["PATH"].split(os.pathsep) if p and not any(glob.glob(os.path.join(p, n + ".*")) for n in ("git", "gh")))
 UMG.pop("BLENDWERK_SPRACHE", None)
-WORT = {} if SPRACHE == "de" else json.load(open(os.path.join(HERE, "lang", SPRACHE + ".json"), encoding="utf-8"))
+WORT = {} if SPRACHE == "de" else json.load(open(os.path.join(HERE, "lang", SPRACHE[:2] + ".json"), encoding="utf-8"))
 tr = lambda s: WORT.get(s, s)
 fehler = 0
 
@@ -100,7 +100,7 @@ rc, aus = einrichten()
 ok("Zweite Einrichtung", rc == 0 and tr("Von Dir geändert und deshalb nicht ersetzt: %s") % "PLM.md" in aus, aus)
 ok("Eigene Zeile und Projekt bleiben", "Meine Zeile" in lies(os.path.join(PLM, "PLM.md")) and '"KI"' in lies(os.path.join(T, "plm_config.json")))
 alle = "".join(lies(p) for o in ("Teile", "Baselines") for p in glob.glob(os.path.join(PLM, o, "*.md")))
-ok("Notizen in der gewählten Sprache", ("## Sync with Blender" in alle and "## Used in" in alle and "Abgleich mit" not in alle and "Verwendet in" not in alle) if SPRACHE == "en" else "## Abgleich mit Blender" in alle, alle)
+ok("Notizen in der gewählten Sprache", all("## " + WORT.get(k, k) in alle and (not WORT or k not in alle) for k in ("Abgleich mit Blender", "Verwendet in")), alle)
 ok("Abschnitt nur einmal", lies(notiz).count("plm-auto:start") == 1)
 json.dump({"tools": HERE, "python": sys.executable}, open(os.path.join(BASIS, "ort.json"), "w", encoding="utf-8"))
 rc, aus = einrichten(); ok("Fremde Einrichtung wird nicht überschrieben", rc == 1 and "FEHLER|" in aus and HERE in aus, aus)

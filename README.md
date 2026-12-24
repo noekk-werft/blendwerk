@@ -12,7 +12,7 @@ You design in Blender. Blendwerk gives every part a number and a note in Obsidia
 - **The same part several times:** every position has its own location, the part is designed only once
 - **Baselines:** freeze an assembly and see later what is new, changed or removed
 - **Compare versions of a part in 3D**, straight from the saved Blender files, with the deviation in colour and hatched cut faces
-- **English and German**
+- **English, French, German and Dutch**
 
 | Drawing | Section and dimensions | Parts list |
 |---|---|---|
@@ -75,7 +75,7 @@ Something does not work, or you have an idea? Please use the [issues](https://gi
 | `src/`, `test/`, `manifest.json`, `styles.css` | Obsidian plugin (TypeScript, three.js) |
 | `tools/` | Python scripts: sync, parts list, drawings, baselines, 3D export |
 | `blender/blendwerk/` | Blender extension |
-| `setup/` | Installation window, handbook, note templates in German and English |
+| `setup/` | Installation window, handbook and note templates in every language |
 
 ```
 npm ci --include=dev
@@ -85,10 +85,10 @@ npm test
 python tools/test_lo.py           links and positions, needs Blender
 python tools/plm_paket.py         builds out/Blendwerk.zip
 python tools/test_einrichten.py   installs the package in an empty environment and runs through everything
-                                  --ohne-git: without Git and GitHub, --sprache en: in English
+                                  --ohne-git: without Git and GitHub, --sprache en: in English (also fr, nl)
 ```
 
-The source contains the German text, each language is a dictionary. To add one, copy `en.json` in the three `lang` folders, add the language in `src/i18n.ts`, `blender/blendwerk/sprache.py` and `setup/Installieren.ps1`, then check with `node scripts/i18n.cjs pruefen` and `python tools/plm_sprache.py`.
+The source contains the German text, each language is a dictionary. To add one, copy `en.json` in the three `lang` folders, add the language in `src/i18n.ts`, `src/setup.ts`, `tools/plm_sprache.py`, `blender/blendwerk/sprache.py` and `setup/Installieren.ps1`, translate `setup/vault_en` and the handbook, then check with `node scripts/i18n.cjs pruefen` and `python tools/plm_sprache.py`.
 
 ## Licence
 

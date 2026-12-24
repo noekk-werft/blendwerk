@@ -1,4 +1,4 @@
-"""PLM-30: Zeichnet die Schaubilder des Handbuchs als SVG, deutsch in den eigenen Vault (Blendwerk-Handbuch_*.svg), englisch nach setup/vault (Blendwerk-Handbook_*.svg).
+"""PLM-30: Zeichnet die Schaubilder des Handbuchs als SVG, deutsch in den eigenen Vault (Blendwerk-Handbuch_*.svg), die anderen Sprachen nach setup/ (Blendwerk-Handbook_*.svg und so weiter).
 
   python plm_handbuch_bilder.py      nur nötig, wenn sich an den Bildern etwas ändert
 
@@ -7,8 +7,8 @@ Titelbild (titelbild) zeichnet plm_handbuch.py direkt aufs Titelblatt.
 import html, os
 
 TINTE, BLAU, HELL, LINIE, GRAU, AKZENT = "#14213d", "#1f5fa8", "#eaf1f9", "#b9c9da", "#5b6b7c", "#e8833a"
-# Beschriftungen englisch, wort() ersetzt sie beim Zeichnen
-EN = {
+# Beschriftungen je Sprache, wort() ersetzt sie beim Zeichnen
+WOERTER = {"en": {
        "Konstruieren": "Design", "Teilenummer vergeben": "Assign part number", "Speichern": "Save", "Teile und Baugruppen": "Parts and assemblies",
        "3D-Ansicht, Zeichnung": "3D view, drawings", "Stückliste, Stände": "Parts lists, baselines", "Jeder Stand bleibt erhalten": "Keeps every version",
        "auf dem Rechner,": "on your computer,", "auf Wunsch bei GitHub": "optionally on GitHub", "Abgleich": "Sync", "Sichern": "Backup",
@@ -18,13 +18,40 @@ EN = {
        "1 Stück": "1 pc", "4 Stück": "4 pcs", "Winkel": "Bracket", "4 Einbaustellen ▾": "4 positions ▾", "Lage 4 / 4 / 5 mm": "at 4 / 4 / 5 mm",
        "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°": "at 66 / 4 / 5 mm, rotated 0 / 0 / 90°", "Deckel hat keine": "Lid has no", "Teilenummer": "part number",
        "Abgleich jetzt starten": "Sync now", "1  Taste N, dann": "1  Key N, then", "Reiter Blendwerk": "tab Blendwerk",
-       "2  Teil auswählen und": "2  Select the part and", "die Nummer vergeben": "assign the number"}
+       "2  Teil auswählen und": "2  Select the part and", "die Nummer vergeben": "assign the number", "Lage ": "at "},
+    "nl": {
+       "Konstruieren": "Ontwerpen", "Teilenummer vergeben": "Onderdeelnummer toewijzen", "Speichern": "Opslaan", "Teile und Baugruppen": "Onderdelen en groepen",
+       "3D-Ansicht, Zeichnung": "3D-weergave, tekening", "Stückliste, Stände": "Stuklijst, standen", "Jeder Stand bleibt erhalten": "Bewaart elke versie",
+       "auf dem Rechner,": "op de computer,", "auf Wunsch bei GitHub": "desgewenst bij GitHub", "Abgleich": "Synchro", "Sichern": "Back-up",
+       "Die Baugruppe in 3D": "De samenstelling in 3D", "CI  Baugruppe": "CI  samenstelling", "Kiste": "Kist", "DS  Teil": "DS  onderdeel", "Deckel": "Deksel",
+       "Winkel, 4-mal verbaut": "Beugel, 4 keer", "In Blender öffnen": "In Blender openen", "Stückliste": "Stuklijst", "Mehr ▾": "Meer ▾", "Teil hinzufügen": "Onderdeel toevoegen",
+       "3D-Ansicht": "3D-weergave", "Baugruppe": "Samenstelling", "Kiste (XY-CI-0001)": "Kist (XY-CI-0001)", "Tiefe": "Diepte",
+       "1 Stück": "1 st.", "4 Stück": "4 st.", "Winkel": "Beugel", "4 Einbaustellen ▾": "4 inbouwplaatsen ▾", "Lage 4 / 4 / 5 mm": "Positie 4 / 4 / 5 mm",
+       "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°": "Positie 66 / 4 / 5 mm, 0 / 0 / 90° gedraaid", "Deckel hat keine": "Deksel heeft geen", "Teilenummer": "onderdeelnummer",
+       "Abgleich jetzt starten": "Nu synchroniseren", "1  Taste N, dann": "1  Toets N, dan", "Reiter Blendwerk": "tabblad Blendwerk",
+       "2  Teil auswählen und": "2  Onderdeel kiezen en", "die Nummer vergeben": "nummer toewijzen", "Lage ": "positie "},
+    "fr": {
+       "Konstruieren": "Concevoir", "Teilenummer vergeben": "Attribuer un numéro de pièce", "Speichern": "Enregistrer", "Teile und Baugruppen": "Pièces et assemblages",
+       "3D-Ansicht, Zeichnung": "Vue 3D, plans", "Stückliste, Stände": "Nomenclature, états", "Jeder Stand bleibt erhalten": "Garde chaque version",
+       "auf dem Rechner,": "sur l'ordinateur,", "auf Wunsch bei GitHub": "au choix aussi sur GitHub", "Abgleich": "Synchro", "Sichern": "Copie",
+       "Die Baugruppe in 3D": "L'assemblage en 3D", "CI  Baugruppe": "CI  assemblage", "Kiste": "Boîte", "DS  Teil": "DS  pièce", "Deckel": "Couvercle",
+       "Winkel, 4-mal verbaut": "Équerre, 4 fois", "In Blender öffnen": "Ouvrir dans Blender", "Stückliste": "Nomenclature", "Mehr ▾": "Plus ▾", "Teil hinzufügen": "Ajouter une pièce",
+       "3D-Ansicht": "Vue 3D", "Baugruppe": "Assemblage", "Kiste (XY-CI-0001)": "Boîte (XY-CI-0001)", "Tiefe": "Niveau",
+       "1 Stück": "1 pce", "4 Stück": "4 pce", "Winkel": "Équerre", "4 Einbaustellen ▾": "4 emplacements ▾", "Lage 4 / 4 / 5 mm": "Position 4 / 4 / 5 mm",
+       "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°": "Position 66 / 4 / 5 mm, tourné de 0 / 0 / 90°", "Deckel hat keine": "Couvercle n'a pas de", "Teilenummer": "numéro de pièce",
+       "Abgleich jetzt starten": "Synchroniser maintenant", "1  Taste N, dann": "1  Touche N, puis", "Reiter Blendwerk": "onglet Blendwerk",
+       "2  Teil auswählen und": "2  Choisir la pièce et", "die Nummer vergeben": "attribuer le numéro", "Lage ": "position "}}
 woerter = {}
 
 
 def wort(s):
     s = str(s)
-    return woerter.get(s) or ("at " + s[5:] if woerter and s.startswith("Lage ") else s)
+    return woerter.get(s) or (woerter["Lage "] + s[5:] if woerter and s.startswith("Lage ") else s)
+
+
+def eng(s, breite, g):
+    """Schriftgröße, bei der auch eine lange Übersetzung in die Breite passt"""
+    return round(min(g, breite / (len(wort(s)) * .53)), 1) if woerter else g
 
 
 esc = lambda s: html.escape(wort(s))
@@ -120,7 +147,7 @@ def ablauf():
     for k, (x, kopf, z) in enumerate(((20, "Blender", ("Konstruieren", "Teilenummer vergeben", "Speichern")), (270, "Obsidian", ("Teile und Baugruppen", "3D-Ansicht, Zeichnung", "Stückliste, Stände")),
                                       (520, "Git", ("Jeder Stand bleibt erhalten", "auf dem Rechner,", "auf Wunsch bei GitHub")))):
         s += feld(x, 24, 190, 132, HELL if k != 1 else "#dcebfb", BLAU if k == 1 else LINIE) + nummer(x + 24, 48, k + 1, BLAU) + t(x + 44, 54, kopf, 17, fett=True)
-        s += "".join(t(x + 18, 88 + 23 * j, u, 13.5, GRAU) for j, u in enumerate(z))
+        s += "".join(t(x + 18, 88 + 23 * j, u, eng(u, 172, 13.5), GRAU) for j, u in enumerate(z))
     s += pfeil(213, 90, 267, 90) + pfeil(463, 90, 517, 90) + t(240, 80, "Abgleich", 11, GRAU, anker="middle") + t(490, 80, "Sichern", 11, GRAU, anker="middle")
     return svg(730, 180, s)
 
@@ -149,16 +176,18 @@ def baum():
     s = feld(8, 8, 714, 234, "#fbfcfe")
     x = 24
     for n, (k, w) in enumerate((("Teil hinzufügen", 116), ("In Blender öffnen", 128), ("3D-Ansicht", 88), ("Stückliste", 88), ("Mehr ▾", 70))):
+        w = max(w, round(len(wort(k)) * 6.2 + 20))
         s += feld(x, 54, w, 28, BLAU if n == 0 else "#e9eef4", "none", 5) + t(x + w / 2, 73, k, 12.5, "#fff" if n == 0 else TINTE, anker="middle"); x += w + 8
-    s += t(24, 38, "Baugruppe", 13) + feld(96, 20, 190, 26, "#fff", LINIE, 5) + t(106, 38, "Kiste (XY-CI-0001)", 12.5) + t(302, 38, "Tiefe", 13) + feld(338, 20, 44, 26, "#fff", LINIE, 5) + t(348, 38, "2", 12.5) + zahnrad(696, 33)
-    mono = "Consolas, monospace"
+    d = max(0, round(len(wort("Baugruppe")) * 6.8 + 32) - 96); dt = d + max(0, round(len(wort("Tiefe")) * 6.8 + 8) - 42)
+    s += t(24, 38, "Baugruppe", 13) + feld(96 + d, 20, 190, 26, "#fff", LINIE, 5) + t(106 + d, 38, "Kiste (XY-CI-0001)", 12.5) + t(302 + d, 38, "Tiefe", 13) + feld(338 + dt, 20, 44, 26, "#fff", LINIE, 5) + t(348 + dt, 38, "2", 12.5) + zahnrad(696, 33)
+    mono, x0 = "Consolas, monospace", x
     zeilen = ((112, 24, "▾", "", "XY-CI-0001", "Kiste", ""), (140, 48, "", "1 Stück", "XY-DS-0001", "Deckel", ""), (168, 48, "", "4 Stück", "XY-DS-0002", "Winkel", "4 Einbaustellen ▾"))
     for y, x, auf, m, nr, n, e in zeilen:
         s += '<line x1="24" y1="%d" x2="706" y2="%d" stroke="#e3e9f0"/>' % (y + 9, y + 9) + t(x, y, auf, 12) + t(x + 16, y, m, 13) + t(x + (84 if m else 20), y, nr, 12.5, GRAU, schrift=mono)
         s += t(x + (172 if m else 108), y, n, 13.5, BLAU, True) + t(x + 236, y, e, 12.5, BLAU)
     for y, nr, l in ((194, "XY-LO-0002", "Lage 4 / 4 / 5 mm"), (218, "XY-LO-0003", "Lage 66 / 4 / 5 mm, gedreht 0 / 0 / 90°")):
         s += t(132, y, nr, 12, GRAU, schrift=mono) + t(220, y, l, 12.5, BLAU)
-    s += nummer(404, 33, 1) + nummer(566, 68, 2) + nummer(414, 164, 3)
+    s += nummer(404 + dt, 33, 1) + nummer(x0 + 12, 68, 2) + nummer(414, 164, 3)
     return svg(730, 250, s)
 
 
@@ -169,7 +198,7 @@ def blender():
     s += '<text transform="translate(479 109) rotate(-90)" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="600">Blendwerk</text>'
     s += t(334, 38, "Blendwerk", 13, "#fff", True) + "".join(t(334, y, u, 11, "#c9ced6") for y, u in ((62, "Deckel hat keine"), (78, "Teilenummer")))
     for y, u in ((92, "Teilenummer vergeben"), (136, "Abgleich jetzt starten")):
-        s += feld(332, y, 122, 26, "#54585f", "none", 5) + t(393, y + 17, u, 10.5, "#fff", anker="middle")
+        s += feld(332, y, 122, 26, "#54585f", "none", 5) + t(393, y + 17, u, eng(u, 116, 10.5), "#fff", anker="middle")
     s += nummer(326, 105, 2) + nummer(475, 148, 1)
     s += t(512, 60, "1  Taste N, dann", 13.5, TINTE) + t(530, 78, "Reiter Blendwerk", 13.5, TINTE) + t(512, 112, "2  Teil auswählen und", 13.5, TINTE) + t(530, 130, "die Nummer vergeben", 13.5, TINTE)
     return svg(690, 260, s)
@@ -178,9 +207,11 @@ def blender():
 BILDER = {"Ablauf": ablauf, "Begriffe": begriffe, "Strukturbaum": baum, "Blender": blender}
 if __name__ == "__main__":
     import plm_blatt as pb
-    setup = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "setup", "vault", "Projekte", "PLM", "Vorschau")
-    for titel, ziel, w in (("Handbuch", os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Vorschau"), {}), ("Handbook", setup, EN)):
-        woerter.clear(); woerter.update(w); os.makedirs(ziel, exist_ok=True)
+    from plm_sprache import HANDBUCH
+    setup = lambda l: os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "setup", "vault" if l == "en" else "vault_" + l, "Projekte", "PLM", "Vorschau")
+    for l, titel in HANDBUCH.items():
+        ziel = os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Vorschau") if l == "de" else setup(l)
+        woerter.clear(); woerter.update(WOERTER.get(l, {})); os.makedirs(ziel, exist_ok=True)
         for name, f in BILDER.items():
             with open(os.path.join(ziel, "Blendwerk-%s_%s.svg" % (titel, name)), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(f())

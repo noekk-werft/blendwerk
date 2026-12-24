@@ -49,7 +49,7 @@ export class MarkenText extends Modal {
   onOpen() {
     this.contentEl.createEl("h3", { text: tr("Marke {0}", this.nr) });
     const ok = () => { if (this.text.trim()) { this.fertig(this.text.trim()); } this.close(); };
-    new Setting(this.contentEl).setName("Text").setDesc(tr("z. B. „hier Wand zu dünn“")).addText((t) => {
+    new Setting(this.contentEl).setName(tr("Text")).setDesc(tr("z. B. „hier Wand zu dünn“")).addText((t) => {
       t.onChange((v) => (this.text = v)); window.setTimeout(() => t.inputEl.focus(), 0);
       t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); });
     });
