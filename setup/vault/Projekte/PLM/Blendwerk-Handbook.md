@@ -215,7 +215,7 @@ Open it with the tree icon in the ribbon on the left.
 
 ![[Blendwerk-Handbook_Strukturbaum.svg]]
 
-At the top you choose assembly and depth (1), with the buttons below (2). If a part is used several times, **positions** expands the individual LOs (3). **Expand all** and **Collapse all** are right above the tree.
+At the top you choose assembly and depth (1), with the buttons below (2). If a part is used several times, **positions** expands the individual LOs (3). **Expand all** and **Collapse all** are right above the tree. The gear at the top right opens the Blendwerk settings.
 
 | Button | Effect |
 |---|---|

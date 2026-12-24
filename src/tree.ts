@@ -1,4 +1,4 @@
-import { ItemView, Menu, Notice, TFile, WorkspaceLeaf, App } from "obsidian";
+import { ItemView, Menu, Notice, setIcon, TFile, WorkspaceLeaf, App } from "obsidian";
 import { lagetext, loNotizen, stellenname, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
@@ -22,6 +22,13 @@ interface Teil { nummer: string; name: string }
 const zahl = (v: unknown) => { const n = parseFloat(text(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const fmt = (v: number | null) => (v === null ? "–" : String(+v.toFixed(3)).replace(".", KOMMA));
 
+/** Einstellungen gleich auf der Seite von Blendwerk. Dafür hat Obsidian keine öffentliche Schnittstelle, deshalb mit Netz. */
+function einstellungen(app: App) {
+  const e = (app as unknown as { setting?: { open?: () => void; openTabById?: (id: string) => unknown } }).setting;
+  if (!e?.open || !e.openTabById) { new Notice(tr("Bitte in den Einstellungen von Obsidian unter „Blendwerk“ nachsehen.")); return; }
+  e.open(); e.openTabById("blendwerk");
+}
+
 /** PLM-18: Strukturbaum einer Baugruppe aus den Verknüpfungen (LO), mit Tiefenbegrenzung. */
 export class TreeView extends ItemView {
   ci: TFile | null = null; tiefe = 2; offen = true; los: Lo[] = []; /** Pfade aller Teile mit einem LO, auch einem entfallenen */ eingehaengt = new Set<string>();
@@ -38,15 +45,15 @@ export class TreeView extends ItemView {
 
   async onOpen() {
     const root = this.contentEl; root.empty(); root.addClass("plm-tree");
-    const bar = root.createDiv("plm-nav-bar");
-    bar.createSpan({ text: tr("Baugruppe") });
-    this.sel = bar.createEl("select");
+    const bar = root.createDiv("plm-nav-bar"), oben = bar.createDiv("plm-tree-oben");
+    oben.createSpan({ text: tr("Baugruppe") });
+    this.sel = oben.createEl("select");
     this.sel.onchange = () => { const f = this.app.vault.getAbstractFileByPath(this.sel.value); this.ci = f instanceof TFile ? f : null; this.render(); };
-    bar.createSpan({ text: tr("Tiefe") });
-    const t = bar.createEl("input", { type: "number", attr: { min: "1", max: "20", value: String(this.tiefe), title: tr("Bis zu dieser Ebene aufgeklappt (Depth expand limit)") } });
+    const paar = oben.createDiv("plm-tree-paar"); paar.createSpan({ text: tr("Tiefe") });
+    const t = paar.createEl("input", { type: "number", attr: { min: "1", max: "20", value: String(this.tiefe), title: tr("Bis zu dieser Ebene aufgeklappt (Depth expand limit)") } });
     t.addClass("plm-nav-scale");
     t.onchange = () => { this.tiefe = Math.max(1, parseInt(t.value) || 1); this.klapp.clear(); this.alles = null; this.render(); };
-    bar.createDiv("plm-nav-umbruch");
+    const rad = oben.createEl("button", { cls: "clickable-icon plm-tree-rad", attr: { "aria-label": tr("Einstellungen von Blendwerk") } }); setIcon(rad, "settings"); rad.onclick = () => einstellungen(this.app);
     const knopf = (name: string, hinweis: string, tu: (e: MouseEvent) => void) => { const b = bar.createEl("button", { text: name, attr: { title: hinweis } }); b.onclick = tu; return b; };
     knopf(tr("Teil hinzufügen"), tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)"), () => { if (this.ci) new PartPicker(this.app, this.ci, this.s?.tools).open(); });
     knopf(tr("In Blender öffnen"), tr("Blender-Datei dieser Baugruppe öffnen"), () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); });

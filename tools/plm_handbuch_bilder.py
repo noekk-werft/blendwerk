@@ -141,12 +141,16 @@ def begriffe():
     return svg(750, 316, s)
 
 
+def zahnrad(x, y):
+    return '<circle cx="%d" cy="%d" r="6.5" fill="none" stroke="%s" stroke-width="3.4" stroke-dasharray="2.9 2.2"/><circle cx="%d" cy="%d" r="4.6" fill="none" stroke="%s" stroke-width="1.8"/>' % (x, y, GRAU, x, y, GRAU)
+
+
 def baum():
     s = feld(8, 8, 714, 234, "#fbfcfe")
     x = 24
     for n, (k, w) in enumerate((("Teil hinzufügen", 116), ("In Blender öffnen", 128), ("3D-Ansicht", 88), ("Stückliste", 88), ("Mehr ▾", 70))):
         s += feld(x, 54, w, 28, BLAU if n == 0 else "#e9eef4", "none", 5) + t(x + w / 2, 73, k, 12.5, "#fff" if n == 0 else TINTE, anker="middle"); x += w + 8
-    s += t(24, 38, "Baugruppe", 13) + feld(96, 20, 190, 26, "#fff", LINIE, 5) + t(106, 38, "Kiste (XY-CI-0001)", 12.5) + t(302, 38, "Tiefe", 13) + feld(338, 20, 44, 26, "#fff", LINIE, 5) + t(348, 38, "2", 12.5)
+    s += t(24, 38, "Baugruppe", 13) + feld(96, 20, 190, 26, "#fff", LINIE, 5) + t(106, 38, "Kiste (XY-CI-0001)", 12.5) + t(302, 38, "Tiefe", 13) + feld(338, 20, 44, 26, "#fff", LINIE, 5) + t(348, 38, "2", 12.5) + zahnrad(696, 33)
     mono = "Consolas, monospace"
     zeilen = ((112, 24, "▾", "", "XY-CI-0001", "Kiste", ""), (140, 48, "", "1 Stück", "XY-DS-0001", "Deckel", ""), (168, 48, "", "4 Stück", "XY-DS-0002", "Winkel", "4 Einbaustellen ▾"))
     for y, x, auf, m, nr, n, e in zeilen:

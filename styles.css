@@ -71,7 +71,9 @@
 .plm-wahl-zeile.is-gesperrt { cursor: default; } .plm-wahl-zeile.is-gesperrt .plm-tree-name { color: var(--text-faint); cursor: default; }
 .plm-wahl-projekt { position: sticky; top: 0; z-index: 1; background: var(--background-secondary); }
 
-.plm-nav-umbruch { flex-basis: 100%; height: 0; }
+.plm-tree-oben { position: relative; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-right: 36px; }
+.plm-tree-paar { display: inline-flex; gap: 8px; align-items: center; } .plm-tree-paar .plm-nav-scale { width: 52px; }
+.plm-tree-rad { position: absolute; top: 0; right: 0; height: var(--input-height); }
 .plm-assy-koll-bis { display: block; margin: 4px 0; }
 .plm-material-zeile { display: grid; grid-template-columns: 1fr 110px 110px 100px; gap: 8px; align-items: center; margin-bottom: 6px; }
 .plm-material-zeile:first-child { color: var(--text-muted); font-size: var(--font-ui-smaller); }
