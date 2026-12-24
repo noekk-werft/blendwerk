@@ -27,14 +27,16 @@
 .plm-tree-wahl.is-selected { background: var(--background-modifier-active-hover); box-shadow: inset 3px 0 0 var(--interactive-accent); }
 .plm-weg-liste { max-height: 40vh; overflow: auto; }
 .plm-tree-list { list-style: none; margin: 0; padding-left: 16px; }
-.plm-tree-body > .plm-tree-list { padding-left: 0; min-width: max-content; }
-.plm-tree-row { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; padding: 2px 0; border-bottom: 1px solid var(--background-modifier-border); }
+/* Wird es eng, kürzen sich zuerst die Namen, bis auf 5em. Erst darunter lässt sich der Baum seitlich schieben. */
+.plm-tree-body > .plm-tree-list { padding-left: 0; min-width: min-content; }
+.plm-tree-row { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; padding: 2px 0; border-bottom: 1px solid var(--background-modifier-border); }
 .plm-tree-row.is-offen { opacity: 0.6; border-bottom-style: dashed; }
-.plm-tree-tog { width: 24px; cursor: pointer; color: var(--text-accent); flex: none; }
+.plm-tree-row > * { flex: none; }
+.plm-tree-tog { width: 18px; cursor: pointer; color: var(--text-accent); flex: none; }
 .plm-tree-pos { color: var(--text-faint); min-width: 24px; }
 .plm-tree-qty { min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
-.plm-tree-num { font-family: var(--font-monospace); color: var(--text-muted); min-width: 84px; }
-.plm-tree-name { cursor: pointer; font-weight: 600; }
+.plm-tree-num { font-family: var(--font-monospace); color: var(--text-muted); min-width: 10ch; margin-right: 4px; }
+.plm-tree-row > .plm-tree-name { flex: 0 1 max-content; width: 5em; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-weight: 600; }
 .plm-tree-rev { color: var(--text-muted); }
 .plm-tree-status { padding: 0 6px; border-radius: 8px; font-size: 0.85em; }
 .st-ok { background: rgba(70, 167, 88, 0.2); } .st-offen { background: rgba(230, 180, 40, 0.25); } .st-alt { background: rgba(140, 140, 140, 0.25); text-decoration: line-through; }

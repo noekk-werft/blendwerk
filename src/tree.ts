@@ -286,6 +286,7 @@ export class TreeView extends ItemView {
     if (n.lo?.revision || fm.revision) row.createSpan({ cls: "plm-tree-rev", text: n.lo?.revision || String(fm.revision) });
     const tip = [n.stellen.length === 1 && n.lo ? [n.lo.nummer, n.lo.name, n.lo.lage && tr("Lage {0}", n.lo.lage)].filter(Boolean).join(" · ") : "", n.lo?.hinweis ?? ""].filter(Boolean).join("\n");
     if (tip) row.setAttr("title", tip);
+    a.onmouseenter = () => a.setAttr("title", a.scrollWidth > a.clientWidth ? [n.name, tip].filter(Boolean).join("\n") : tip);  // gekürzt: den ganzen Namen zeigen
     if (n.stellen.some((l) => l.wartet)) this.wartet(row);
     if (n.stellen.length > 1) this.stellen(li, row, n.stellen, wege);
     if (n.lo?.status.trim().toLowerCase() === "offen") row.addClass("is-offen");
