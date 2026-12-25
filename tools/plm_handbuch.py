@@ -24,8 +24,8 @@ a { color: #1f5fa8; text-decoration: none }
 .titel { page: titel; height: 297mm; background: #14213d; color: #fff; padding: 26mm 24mm 20mm; display: flex; flex-direction: column; break-after: page; overflow: hidden }
 .titel h1 { font: 600 40pt/1.1 "Segoe UI", sans-serif; margin: 0; letter-spacing: -.5pt } .titel p { margin: 4mm 0 0; font-size: 14pt; color: #b9d3ee }
 .titel svg { flex: 1; min-height: 0; width: 100%; margin: 8mm 0 } .titel .stand { font-size: 10.5pt; margin: 0 }
-.inhalt { break-after: page } .inhalt > h1 { font: 600 24pt "Segoe UI", sans-serif; color: #14213d; margin: 0 0 6mm }
-.inhalt h2 { font: 600 9.5pt "Segoe UI", sans-serif; letter-spacing: .6pt; color: #c4651c; margin: 5mm 0 .5mm; padding: 0; background: none } .inhalt a { display: flex; color: #1d2733; padding: .6mm 0; border-bottom: .2mm solid #dde5ee; font-size: 11pt }
+.inhalt { break-after: page } .inhalt > h1 { font: 600 24pt "Segoe UI", sans-serif; color: #14213d; margin: 0 0 3mm }
+.inhalt h2 { font: 600 9.5pt "Segoe UI", sans-serif; letter-spacing: .6pt; color: #c4651c; margin: 3.6mm 0 .5mm; padding: 0; background: none } .inhalt a { display: flex; color: #1d2733; padding: .35mm 0; border-bottom: .2mm solid #dde5ee; font-size: 11pt }
 .inhalt a span:first-child { flex: 1 } .inhalt a span:last-child { color: #1f5fa8; font-weight: 600 }
 section { break-before: page } section > .teil { background: #14213d; color: #fff; padding: 5mm 7mm 6mm; border-radius: 2.5mm; margin: 0 0 8mm }
 .teil b { display: block; font: 600 9.5pt "Segoe UI", sans-serif; color: #ffb27a; letter-spacing: .6pt } .teil span { font: 600 22pt/1.25 "Segoe UI", sans-serif }
