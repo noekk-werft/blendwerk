@@ -26,7 +26,7 @@ You design in Blender. Blendwerk gives every part a number and a note in Obsidia
 
 Windows only for now. The plugin alone is not enough, because the work in the background is done by Python scripts and a Blender extension. The installation package sets up everything in one go.
 
-1. Download **Blendwerk.zip** from the [latest release](https://github.com/thor040175/blendwerk/releases/latest) and extract it.
+1. Download **Blendwerk.zip** from the [latest release](https://github.com/noekk-werft/blendwerk/releases/latest) and extract it.
 2. Double-click **Installieren**. If Windows warns about an unknown app, click **More info**, then **Run anyway**.
 3. Choose the language, your Obsidian vault and Blender. An empty folder works as a new vault.
 4. Close Blender and Obsidian and click **Set up**.
@@ -66,7 +66,7 @@ Folders, field names and status values in the vault are German in every language
 
 ## Reporting bugs
 
-Something does not work, or you have an idea? Please use the [issues](https://github.com/thor040175/blendwerk/issues). They are public, so remove names and private paths first.
+Something does not work, or you have an idea? Please use the [issues](https://github.com/noekk-werft/blendwerk/issues). They are public, so remove names and private paths first.
 
 ## Development
 

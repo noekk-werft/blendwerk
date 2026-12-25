@@ -23,7 +23,7 @@ const ctx = await esbuild.context({
   format: "cjs",
   target: "es2020",
   outfile: "main.js",
-  banner: { js: `/*\nBlendwerk, GPL-3.0-or-later, https://github.com/thor040175/blendwerk\n\nContains:\n\n${rechte}\n*/` },
+  banner: { js: `/*\nBlendwerk, GPL-3.0-or-later, https://github.com/noekk-werft/blendwerk\n\nContains:\n\n${rechte}\n*/` },
   minify: !watch,
   sourcemap: watch ? "inline" : false,
   logLevel: "info",

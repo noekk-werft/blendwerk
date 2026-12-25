@@ -28,7 +28,7 @@ Die Bilder zeigen die englische Oberfläche.
 
 Vorerst nur für Windows. Das Plugin allein reicht nicht, denn die Arbeit im Hintergrund machen Python-Skripte und eine Blender-Erweiterung. Das Installationspaket richtet alles in einem Zug ein.
 
-1. **Blendwerk.zip** aus dem [neuesten Release](https://github.com/thor040175/blendwerk/releases/latest) laden und entpacken.
+1. **Blendwerk.zip** aus dem [neuesten Release](https://github.com/noekk-werft/blendwerk/releases/latest) laden und entpacken.
 2. **Installieren** doppelklicken. Warnt Windows vor einer unbekannten App, auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken.
 3. Sprache, Obsidian-Vault und Blender wählen. Ein leerer Ordner wird zum neuen Vault.
 4. Blender und Obsidian schließen und **Einrichten** anklicken.
@@ -66,7 +66,7 @@ Im Paket liegt ein Handbuch mit allen Funktionen, als PDF und als Notiz im Vault
 
 ## Fehler melden
 
-Etwas klappt nicht, oder Du hast eine Idee? Dafür gibt es die [Issues](https://github.com/thor040175/blendwerk/issues). Sie sind öffentlich, also bitte vorher Namen und private Pfade entfernen.
+Etwas klappt nicht, oder Du hast eine Idee? Dafür gibt es die [Issues](https://github.com/noekk-werft/blendwerk/issues). Sie sind öffentlich, also bitte vorher Namen und private Pfade entfernen.
 
 ## Entwicklung und Lizenz
 
