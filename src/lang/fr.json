@@ -357,7 +357,6 @@
 " und {0} weitere": " et {0} autres",
 "Projektordner": "Dossier du projet",
 "In Blender öffnen": "Ouvrir dans Blender",
-"Blender-Datei dieser Baugruppe öffnen": "Ouvrir le fichier Blender de cet assemblage",
 "Noch kein Projekt angelegt": "Aucun projet créé pour l'instant",
 "Projektordner öffnen ({0})": "Ouvrir le dossier du projet ({0})",
 "Die Anmeldung ist nur einmal nötig. Danach legt Blendwerk das private Repository an und überträgt die Sicherung.": "La connexion n'est nécessaire qu'une seule fois. Blendwerk crée ensuite le dépôt privé et y envoie la sauvegarde.",
@@ -519,5 +518,19 @@
 "Jedes Teil gehört zu einem Projekt, und es gibt noch keins. Im Strukturbaum unter „Mehr“ auf „Neues Projekt“ klicken.": "Chaque pièce appartient à un projet, et il n'y en a pas encore. Dans l'arborescence, sous « Plus », cliquer sur « Nouveau projet ».",
 "Status": "Statut",
 "Revision": "Révision",
-"Text": "Texte"
+"Text": "Texte",
+"Nicht dabei, weil Blender die Datei nicht lesen konnte: {0}": "Absent, car Blender n'a pas pu lire le fichier : {0}",
+"Deine selbst gespeicherte Fassung ist aufgehoben als {0}.": "La version que vous aviez enregistrée est conservée sous {0}.",
+"Neue Revision: {0}": "Nouvelle révision : {0}",
+"Neue Revision": "Nouvelle révision",
+"Neue Revision …": "Nouvelle révision …",
+"Grund": "Raison",
+"Steht mit dem Datum in der Notiz unter „Revisionen“": "Figure avec la date dans la note, sous « Révisions »",
+"z. B. Wand 2 mm dicker": "p. ex. paroi plus épaisse de 2 mm",
+"Eingebaut in": "Monté dans",
+"Mit Haken gilt dort gleich die neue Revision. Ohne bleibt die bisherige eingetragen.": "Coché : la nouvelle révision s'y applique tout de suite. Sinon l'ancienne reste inscrite.",
+"In {0} wartet die neue Revision danach im Reiter Blendwerk auf „Revision übernehmen“.": "Dans {0}, la nouvelle révision attend ensuite « Reprendre la révision » dans l'onglet Blendwerk.",
+"{0} hat jetzt die Revision {1}.": "{0} porte maintenant la révision {1}.",
+"Diese Baugruppe in Blender öffnen, auch wenn sie aus mehreren Dateien besteht": "Ouvrir cet assemblage dans Blender, même s'il se compose de plusieurs fichiers",
+"Einzelne Blender-Datei öffnen …": "Ouvrir un seul fichier Blender …"
 }

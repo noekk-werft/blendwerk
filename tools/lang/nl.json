@@ -250,5 +250,12 @@
 "Das gehört schon zu %s.": "Dit hoort al bij %s.",
 "Mit dieser Teilenummer geht das nicht: %s": "Met dit onderdeelnummer kan dat niet: %s",
 "Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Er is niets gewijzigd, want een bestand kon niet geschreven worden: %s",
-"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s is nu in een ander programma geopend. Sluit het daar en probeer het nog eens."
+"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s is nu in een ander programma geopend. Sluit het daar en probeer het nog eens.",
+"Revisionen": "Revisies",
+"Baugruppe oder Teil nicht gefunden: %s": "Samenstelling of onderdeel niet gevonden: %s",
+"Bitte eine kurze Revision eintragen, zum Beispiel v2.": "Vul een korte revisie in, bijvoorbeeld v2.",
+"%s hat schon die Revision %s.": "%s heeft al revisie %s.",
+"- `%s` Revision %s aus Blender übernommen": "- `%s` revisie %s overgenomen uit Blender",
+"- `%s` Revision weicht ab: Blender %s, Obsidian %s. In Blender im Reiter Blendwerk übernehmen.": "- `%s` revisie wijkt af: Blender %s, Obsidian %s. In Blender overnemen in het tabblad Blendwerk.",
+"| Rev | Änderung | Dateien |": "| Rev. | Wijziging | Bestanden |"
 }

@@ -357,7 +357,6 @@
 " und {0} weitere": " en nog {0}",
 "Projektordner": "Projectmap",
 "In Blender öffnen": "In Blender openen",
-"Blender-Datei dieser Baugruppe öffnen": "Blender-bestand van deze samenstelling openen",
 "Noch kein Projekt angelegt": "Nog geen project gemaakt",
 "Projektordner öffnen ({0})": "Projectmap openen ({0})",
 "Die Anmeldung ist nur einmal nötig. Danach legt Blendwerk das private Repository an und überträgt die Sicherung.": "Aanmelden hoeft maar één keer. Daarna maakt Blendwerk de privé-repository en stuurt de back-up op.",
@@ -519,5 +518,19 @@
 "Jedes Teil gehört zu einem Projekt, und es gibt noch keins. Im Strukturbaum unter „Mehr“ auf „Neues Projekt“ klicken.": "Elk onderdeel hoort bij een project en er is er nog geen. Klik in de structuurboom onder “Meer” op “Nieuw project”.",
 "Status": "Status",
 "Revision": "Revisie",
-"Text": "Tekst"
+"Text": "Tekst",
+"Nicht dabei, weil Blender die Datei nicht lesen konnte: {0}": "Ontbreekt, omdat Blender het bestand niet kon lezen: {0}",
+"Deine selbst gespeicherte Fassung ist aufgehoben als {0}.": "De versie die je zelf had opgeslagen is bewaard als {0}.",
+"Neue Revision: {0}": "Nieuwe revisie: {0}",
+"Neue Revision": "Nieuwe revisie",
+"Neue Revision …": "Nieuwe revisie …",
+"Grund": "Reden",
+"Steht mit dem Datum in der Notiz unter „Revisionen“": "Staat met de datum in de notitie onder “Revisies”",
+"z. B. Wand 2 mm dicker": "bijv. wand 2 mm dikker",
+"Eingebaut in": "Ingebouwd in",
+"Mit Haken gilt dort gleich die neue Revision. Ohne bleibt die bisherige eingetragen.": "Met vinkje geldt daar meteen de nieuwe revisie. Zonder blijft de vorige staan.",
+"In {0} wartet die neue Revision danach im Reiter Blendwerk auf „Revision übernehmen“.": "In {0} wacht de nieuwe revisie daarna in het tabblad Blendwerk op “Revisie overnemen”.",
+"{0} hat jetzt die Revision {1}.": "{0} heeft nu revisie {1}.",
+"Diese Baugruppe in Blender öffnen, auch wenn sie aus mehreren Dateien besteht": "Deze samenstelling in Blender openen, ook als ze uit meerdere bestanden bestaat",
+"Einzelne Blender-Datei öffnen …": "Eén Blender-bestand openen …"
 }

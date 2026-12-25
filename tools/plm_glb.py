@@ -3,13 +3,14 @@ aus seiner Blender-Datei als GLB und schreibt eine baugruppe.json, die der Blend
 
   python plm_glb.py Kiste          Name oder Teilenummer der Baugruppe
   python plm_glb.py KI-CI-0001
+  python plm_glb.py KI-CI-0001 --ganz [--neu]   statt der GLB-Modelle eine Blender-Datei mit allen Teilen (PLM-63), Antwort als JSON-Zeile
 
 Ziel: Projekte/PLM/Export/<Teilenummer der Baugruppe>/ im Vault (wird bei jedem Lauf neu erzeugt, nicht im Git,
 weil es jederzeit aus den Blender-Dateien neu entsteht). Die Blender-Dateien werden nur gelesen.
 Woher ein Teil kommt: Eintrag in plm_config.json (jobs), sonst das Feld "blender:" der Teil-Notiz
 (Dateiname, gesucht in den Projektordnern), gefunden wird es in der Datei an seiner Eigenschaft "teilenummer".
 """
-import datetime, glob, json, os, re, subprocess, sys, tempfile
+import datetime, glob, json, os, re, shutil, subprocess, sys, tempfile
 from plm_sprache import tr
 import yaml
 import plm_blender, plm_lo
@@ -111,6 +112,49 @@ for k in knoten:
         it = {"key": k["nummer"]}
     if blend and os.path.exists(blend):
         auftraege.setdefault(blend, {})[k["nummer"]] = it
+
+
+
+def ganz(neu):
+    """PLM-63: Blender-Datei in ~/Blendwerk/baugruppen, in der alle Teile zusammen stehen, verknüpft aus ihren Dateien.
+    Neu gebaut wird sie nur, wenn sich seit dem letzten Mal etwas geändert hat."""
+    nr = str(ci.get("teilenummer") or ""); ordner = os.path.join(os.path.expanduser("~"), "Blendwerk", "baugruppen")
+    datei = os.path.join(ordner, re.sub(r'[\\/:*?"<>|]', "-", "%s %s" % (nr, ci["_name"])).strip() + ".blend"); merk = datei[:-6] + ".json"
+    os.makedirs(ordner, exist_ok=True)
+    auftrag = {"nummer": nr, "name": ci["_name"], "bekannt": plm_lo.bekannt(los, lambda n: notes.get(n, {}).get("teilenummer")),
+               "dateien": [{"blend": b, "items": list(i.values())} for b, i in sorted(auftraege.items(), key=lambda bi: (min(map(plm_lo.kuerzel, bi[1])) != plm_lo.kuerzel(nr), bi[0]))],
+               "knoten": [dict({f: k[f] for f in ("ebene", "name", "nummer", "revision", "lo", "offen", "baugruppe")}, benennung=k["name"], objekt=str(k["_lo"].get("objekt") or ""),
+                               stelle=plm_lo.stellenname(k["_lo"]), lage=plm_lo.matrix(k["_lo"]) if plm_lo.hat_lage(k["_lo"]) else None, eltern=k["_eltern"]) for k in knoten]}
+    auftrag = json.loads(json.dumps(auftrag, default=str))  # so, wie es gleich in der Datei steht: Nur dann lässt es sich mit dem letzten Mal vergleichen
+    zeiten = {b: os.path.getmtime(b) for b in auftraege}
+    alt = plm_lo.lies_json(merk) if os.path.exists(datei) else {}
+    if not neu and alt.get("auftrag") == auftrag and alt.get("zeiten") == zeiten:
+        return {"blend": datei, "neu": False, "fehlt": alt.get("fehlt", [])}
+    with tempfile.TemporaryDirectory() as td:
+        jp, out, bau = (os.path.join(td, n) for n in ("job.json", "out.json", "ganz.blend"))
+        with open(jp, "w", encoding="utf-8") as fh:
+            json.dump(dict(auftrag, ziel=bau, out=out), fh)
+        for _ in range(2):  # wie unten: Blender startet manchmal nicht
+            r = subprocess.run([cfg["blender"], "-b", "--factory-startup", "-P", os.path.join(HERE, "blender_ganz.py"), "--", jp], capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=600, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if os.path.exists(out):
+                break
+        else:
+            return {"fehler": tr("Blender-Fehler bei %s:\n%s") % (os.path.basename(datei), (r.stdout + r.stderr)[-300:])}
+        with open(out, encoding="utf-8") as fh:
+            aus = json.load(fh)
+        eigen = None
+        if os.path.exists(datei) and alt.get("gebaut") != os.path.getmtime(datei):  # von Hand gespeichert: aufheben, nicht überschreiben
+            eigen = "%s (%s).blend" % (datei[:-6], datetime.datetime.fromtimestamp(os.path.getmtime(datei)).strftime("%Y-%m-%d %H%M%S"))
+            os.replace(datei, eigen)
+        shutil.copyfile(bau, datei + ".neu"); os.replace(datei + ".neu", datei)
+    plm_lo.schreibe_json(merk, {"auftrag": auftrag, "zeiten": zeiten, "gebaut": os.path.getmtime(datei), "fehlt": aus["fehler"]})
+    return {"blend": datei, "neu": True, "fehlt": aus["fehler"], "aufgehoben": eigen and os.path.basename(eigen), "stellen": aus["stellen"], "ohne": aus["ohne"]}
+
+
+if "--ganz" in sys.argv:
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(json.dumps(ganz("--neu" in sys.argv), ensure_ascii=False)); sys.exit()
 
 ziel = os.path.join(root, "Export", ci.get("teilenummer", ci["_name"]))
 os.makedirs(ziel, exist_ok=True)

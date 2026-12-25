@@ -1,6 +1,6 @@
 ---
 tags: [plm, doku]
-stand: 2026-12-24
+stand: 2026-12-25
 ---
 
 # Blendwerk
@@ -85,7 +85,7 @@ De installatie schakelt de extensie **Blendwerk** in Blender in. Zo zie je of ze
 
 ![[Blendwerk-Handleiding_Blender.svg]]
 
-Ontbreekt het tabblad, zoek dan onder **Edit**, **Preferences**, **Add-ons** (in het Nederlands **Bewerken**, **Instellingen**) naar **Blendwerk** en vink het aan. Daar kun je ook de synchronisatie bij het opslaan, de voorbeeldafbeeldingen en de back-up afzonderlijk uitschakelen.
+Ontbreekt het tabblad, zoek dan onder **Edit**, **Preferences**, **Add-ons** (in het Nederlands **Bewerken**, **Instellingen**) naar **Blendwerk** en vink het aan. Wat je daar verder kunt instellen en wat de knoppen in het tabblad doen, staat onder [[#Het tabblad Blendwerk in Blender]].
 
 Heb je meerdere versies van Blender, dan is de extensie alleen ingeschakeld in de versie die je hebt gekozen. Start voor een andere versie de installatie nog een keer en kies die versie.
 
@@ -215,14 +215,67 @@ Elke keer dat je een bestand met onderdeelnummers opslaat, gebeurt er dit op de 
 
 Zelf starten kan ook: tabblad **Blendwerk**, **Nu synchroniseren**. Het resultaat staat in [[Abgleich]].
 
+## Het tabblad Blendwerk in Blender
+
+Toets `N`, tabblad **Blendwerk**. Bovenaan staan onderdeelnummer, revisie en benaming van het geselecteerde onderdeel. Een knop verschijnt alleen als er iets voor te doen is.
+
+| Knop | Wat hij doet |
+|---|---|
+| **Onderdeelnummer toewijzen** | Vraagt naar project, soort, benaming, revisie en samenstelling, zie [[#Nieuw onderdeel uit Blender]] |
+| **Als extra inbouwplaats van …** | Maakt van gelijke objecten inbouwplaatsen van hetzelfde onderdeel, zie [[#Hetzelfde onderdeel meerdere keren gebruiken]] |
+| **Er een eigen onderdeel van maken** | Maakt een kopie los van het origineel |
+| **Revisie overnemen** | Vult de nieuwe revisie uit Obsidian in, zie [[#Nieuwe revisie]] |
+| **Overnemen**, **Verwerpen** | Een nieuwe positie uit Obsidian aannemen of vergeten, zie [[#Een positie in Obsidian wijzigen]] |
+| **Objecten hernoemen** | Haalt de namen van de inbouwplaatsen uit Obsidian, zie [[#Inbouwplaatsen een naam geven]] |
+| **Nummers overnemen** | Vult na het verplaatsen de nieuwe nummers in, zie [[#Naar een ander project verplaatsen]] |
+| **Project terughalen** | Alleen in bestanden van een gearchiveerd project, zie [[#Een project archiveren]] |
+| **Origineel openen**, **Bijwerken** | Alleen in de hele samenstelling, zie [[#Hele samenstelling in Blender]] |
+| **Nu synchroniseren** | Dezelfde synchronisatie die anders bij het opslaan loopt |
+
+Wat een knop uit Obsidian in het bestand zet, maak je met `Ctrl+Z` ongedaan. Daarna sla je zelf op.
+
+In Blender staan onder **Edit**, **Preferences**, **Add-ons**, **Blendwerk** deze instellingen:
+
+| Instelling | Wat ze doet |
+|---|---|
+| **Synchroniseren na het opslaan** | Uitgeschakeld loopt de synchronisatie alleen nog met de knop |
+| **Na het opslaan een back-up maken (commit en push met Git)** | De back-up van elke versie |
+| **Voorbeeldafbeeldingen opnieuw renderen** | De afbeeldingen in de notities |
+| **Map met scripts**, **Python** | Leeg laten, dan geldt wat de installatie heeft ingevuld |
+
+## Hele samenstelling in Blender
+
+Kies de samenstelling in de structuurboom en klik op **In Blender openen**. Staan de onderdelen in meerdere Blender-bestanden, dan zet Blendwerk ze samen in één weergave, elk onderdeel op zijn inbouwpositie en met zijn materialen. Staat alles in één bestand, dan gaat dat open.
+
+- **Iets wijzigen:** de gezamenlijke weergave is om te bekijken, wijzigen doe je in het origineel. Klik op het onderdeel en daarna in het tabblad **Blendwerk** op **Origineel openen**. Het is daar al geselecteerd.
+- **De wijziging ophalen:** **Bijwerken** stelt de weergave opnieuw samen uit de opgeslagen bestanden. Wat je alleen hier hebt verplaatst, gaat terug. Bij de volgende keer **In Blender openen** gebeurt dat vanzelf.
+- **Je eigen versie:** je kunt licht en een camera toevoegen, een afbeelding renderen en opslaan. Voordat Blendwerk de weergave opnieuw samenstelt, bewaart het jouw versie met de datum in de naam.
+- **Eén bestand:** klik met rechts op de samenstelling, **Eén Blender-bestand openen …**, of klik met rechts op het onderdeel zelf.
+
 ## Nieuwe revisie
 
-De revisie staat op twee plaatsen, en je wijzigt ze allebei zelf:
+Blendwerk houdt de geschiedenis van een onderdeel op twee manieren bij:
 
-1. In de notitie van het onderdeel, het veld `revision`.
-2. In Blender bij het object onder **Object Properties**, **Custom Properties**, het veld `revision`.
+| | Bewaarde versie | Revisie |
+|---|---|---|
+| **Ontstaat** | elke keer dat je in Blender opslaat, vanzelf | als jij het bepaalt |
+| **Waarvoor** | terugkijken en vergelijken | een toestand met een naam, bijvoorbeeld voor het printen |
+| **Heet** | datum en tijd | `v1`, `v2` enzovoort |
+| **Te zien in** | wijzigingslog, vergelijking in 3D | notitie, structuurboom, stuklijst, tekening |
 
-Geëxporteerde bestanden dragen de revisie in hun naam, bijvoorbeeld `Behuizing_v5.stl`. Ontbreekt ze, dan meldt [[Abgleich]] dat.
+Zo maak je een nieuwe revisie:
+
+1. Klik in de structuurboom met rechts op het onderdeel of de samenstelling en kies **Nieuwe revisie …**.
+2. Het venster stelt de volgende voor, van `v2` wordt het `v3`. Vul onder **Reden** in wat er gewijzigd is.
+3. Onder **Ingebouwd in** staan de samenstellingen met dit onderdeel. Met vinkje geldt daar meteen de nieuwe revisie, zonder blijft de vorige staan.
+4. Klik op **Overnemen**. In de notitie staat onder **Revisies** nu een regel met datum en reden.
+5. In Blender wacht in het tabblad **Blendwerk** de knop **Revisie overnemen**. Klik erop en sla op.
+
+Andersom kan ook: verhoog in Blender bij het object onder **Object Properties**, **Custom Properties** het veld `revision` en sla op. De notitie en de inbouwplaatsen gaan dan mee.
+
+- Vastgelegde standen houden de revisie van toen.
+- Staan er in Blender en Obsidian verschillende revisies, dan noemt [[Abgleich]] ze. Blendwerk zet geen van beide terug.
+- Geëxporteerde bestanden hebben de revisie in hun naam, bijvoorbeeld `Behuizing_v5.stl`. Ontbreekt ze, dan meldt [[Abgleich]] dat.
 
 ## Een onderdeel hernoemen
 
@@ -244,7 +297,7 @@ Bovenaan kies je samenstelling en diepte (1), daaronder staan de knoppen (2). Zi
 |---|---|
 | **Diepte** | Tot welk niveau de boom is uitgeklapt |
 | **Onderdeel toevoegen** | Een onderdeel of deelsamenstelling met aantal en eenheid toevoegen |
-| **In Blender openen** | Het Blender-bestand van de gekozen samenstelling openen |
+| **In Blender openen** | De gekozen samenstelling in Blender bekijken, zie [[#Hele samenstelling in Blender]] |
 | **3D-weergave** | De hele samenstelling in 3D. Elke regel van de boom krijgt dan een vakje om haar te tonen of te verbergen |
 | **Stuklijst** | Pdf en CSV |
 
@@ -271,10 +324,12 @@ Een onderdeel met de status **open** is genoteerd, maar nog niet beslist. Het te
 
 | Regel | Wat hij doet |
 |---|---|
-| **In Blender openen** | Opent het Blender-bestand met het onderdeel geselecteerd. Is het bestand al open, dan wordt de draaiende Blender gebruikt. Bij een samenstelling uit meerdere bestanden vraagt een venster welk bestand je wilt. |
+| **In Blender openen** | Bij een onderdeel gaat zijn Blender-bestand open, met het onderdeel geselecteerd. Een samenstelling gaat als geheel open, zie [[#Hele samenstelling in Blender]]. Is het bestand al open, dan wordt de draaiende Blender gebruikt |
+| **Eén Blender-bestand openen …** | Alleen bij samenstellingen uit meerdere bestanden. Een venster vraagt welk bestand |
 | **Projectmap openen** | Toont de map van het project in de Verkenner |
 | **Ook bij GitHub bewaren** | Maakt achteraf de privékopie bij GitHub. Staat er alleen zolang de back-up alleen op de computer staat |
-| **Eigenschappen wijzigen** | Status, materiaal en bij koopdelen fabrikant, leverancier en prijs. Bij een inbouwplaats: naam, aantal, status, opmerking, positie en rotatie. |
+| **Eigenschappen wijzigen** | Gegevens van het onderdeel en van de inbouwplaats, zie [[#Eigenschappen wijzigen]] |
+| **Nieuwe revisie …** | De volgende revisie met reden vastleggen, zie [[#Nieuwe revisie]] |
 | **Naar een ander project verplaatsen** | Een nieuw nummer in een ander project, zie [[#Naar een ander project verplaatsen]] |
 | **In 3D verbergen**, **In 3D tonen** | Alleen zolang de 3D-weergave van deze samenstelling open is. Geldt voor alle geselecteerde regels |
 | **Versies vergelijken (3D)** | Eerdere vormen van het onderdeel bekijken, zie [[#Versies van een onderdeel in 3D vergelijken]] |
@@ -282,6 +337,24 @@ Een onderdeel met de status **open** is genoteerd, maar nog niet beslist. Het te
 | **Onderdeelnummer kopiëren**, **Benaming kopiëren** of allebei | Zet de tekst op het klembord |
 
 Zit een onderdeel er meerdere keren in, klap dan eerst **inbouwplaatsen** uit en klik daarna met rechts op de afzonderlijke regel.
+
+### Eigenschappen wijzigen
+
+Wat bij het onderdeel staat, geldt overal waar het voorkomt. Wat bij de inbouwplaats staat, geldt alleen daar.
+
+| Veld | Hoort bij | Betekenis |
+|---|---|---|
+| **Naam** | Inbouwplaats | Eigen naam van deze plek, zie [[#Inbouwplaatsen een naam geven]] |
+| **Aantal**, **Eenheid** | Inbouwplaats | st., mm, cm, m, g of ml. Met een ingevulde positie geldt een inbouwplaats voor precies één stuk |
+| **Status** | Inbouwplaats | **actief** is ingebouwd, **open** is genoteerd en telt apart, **vervallen** is verwijderd en telt nergens meer mee |
+| **Opmerking** | Inbouwplaats | Vrije tekst |
+| **Locatie**, **Rotatie** | Inbouwplaats | In mm en graden, zie [[#Een positie in Obsidian wijzigen]] |
+| **Status** | Onderdeel, samenstelling | Vrije tekst, bijvoorbeeld “in bewerking” of “actueel” |
+| **Materiaal** | Onderdeel | Keuze uit de **Materialen** in de instellingen. Daarmee berekent Blendwerk gewicht en materiaalprijs |
+| **Fabrikant**, **Leverancier**, **Artikelnummer** | Koopdeel | Gegevens voor de bestelling |
+| **Prijs**, **Prijs geldt per** | Koopdeel | Per stuk of per meter |
+
+Aantal, eenheid, status, opmerking en inbouwpositie kun je ook meteen bij **Onderdeel toevoegen** invullen.
 
 ### Onderdelen selecteren en verwijderen
 
@@ -322,6 +395,13 @@ De onderdelenlijst bij de 3D-weergave is de structuurboom in de zijbalk. Hij gaa
 
 Is de boom gesloten, dan haalt **Meer**, **Structuurboom tonen** hem terug. De assen rechtsonder draaien de weergave.
 
+| Muis in de weergave | Wat ze doet |
+|---|---|
+| Slepen met de linkerknop | Draaien |
+| Wiel | Dichterbij en verder weg |
+| Slepen met de rechterknop | Verschuiven |
+| Klik op een onderdeel | Selecteren |
+
 | Knop | Wat hij doet |
 |---|---|
 | **Alleen selectie** | Alleen de geselecteerde onderdelen tonen |
@@ -331,14 +411,32 @@ Is de boom gesloten, dan haalt **Meer**, **Structuurboom tonen** hem terug. De a
 | **Tekening** | Tekening als pdf |
 | **Opnieuw genereren** | De modellen opnieuw uit Blender halen |
 | **Meer**, **Echte kleuren** | De materialen uit Blender in plaats van één kleur per onderdeel. Een klik gaat dan door glas heen naar het onderdeel erachter |
-| **Meer**, **Botsingen controleren** | Overlappingen en kleinste spelingen van de zichtbare onderdelen |
-| **Meer**, **Markering plaatsen** | Tekst bij een plek op het model |
+| **Meer**, **Botsingen controleren** | Overlappingen en kleinste spelingen van de zichtbare onderdelen, zie [[#Botsingen controleren]] |
+| **Meer**, **Markering plaatsen** | Tekst bij een plek op het model, zie [[#Markeringen en opgeslagen weergaven]] |
 | **Meer**, **Weergave opslaan** | De afbeelding met haar markeringen in een notitie zetten |
 
 > [!important] Na wijzigingen in Blender
 > De 3D-weergave toont de modellen zoals ze de laatste keer zijn gegenereerd. Passen ze niet meer bij de notities of de Blender-bestanden, dan staat bovenaan een melding. Klik eerst op **Opnieuw genereren** en controleer of teken daarna.
 
 **Echte kleuren** toont kleuren, afbeeldingen, kleurattributen en doorzichtigheid. Van berekende patronen zoals ruis blijft alleen de gemiddelde kleur over, en onderdelen zonder materiaal houden hun onderdeelkleur. De gekleurde punten in de structuurboom verdwijnen zolang. Blendwerk onthoudt je keuze.
+
+### Botsingen controleren
+
+**Meer**, **Botsingen controleren** vergelijkt alle zichtbare onderdelen op hun inbouwpositie. Onderaan verschijnt een lijst, een klik op een regel toont de plek in het model:
+
+- **Rood:** de onderdelen overlappen elkaar. Erbij staat hoe diep.
+- **Oranje:** vlakken raken elkaar precies.
+- **Geel:** de kleinste afstand tussen twee onderdelen.
+
+**Afstanden tonen tot (mm)** bepaalt hoe dicht twee onderdelen bij elkaar moeten liggen om in de lijst te staan. Grote samenstellingen duren even: verberg eerst wat niet gecontroleerd hoeft te worden. **Annuleren** stopt de controle en toont wat tot dan toe gevonden is.
+
+### Markeringen en opgeslagen weergaven
+
+1. Klik op **Meer**, **Markering plaatsen**, daarna op een plek op het model, en vul de tekst in, bijvoorbeeld “wand hier te dun”. Plaats verdere markeringen op dezelfde manier.
+2. Klik in de balk op **Stoppen met markeringen plaatsen**.
+3. Kies **Meer**, **Weergave opslaan**. De afbeelding komt met de markeringen, een **Titel** en naar wens een **Opmerking** in de notitie van het onderdeel of de samenstelling, onder **Weergaven**.
+
+Markeringen blijven zolang de weergave open is. Sla eerst op wat je wilt houden. **Meer**, **Markeringen wissen** verwijdert ze allemaal.
 
 ## Maten toevoegen
 
@@ -369,6 +467,21 @@ De maten worden bij het onderdeel opgeslagen. Wijzigt het onderdeel op die plek,
 
 ![[Blendwerk-Handleiding_Dreitafel.png|420]]
 
+Voor het maken vraagt een venster:
+
+| Keuze | Betekenis |
+|---|---|
+| **Soort tekening** | Drie aanzichten of de afbeelding uit de 3D-weergave. Staat de schuifregelaar **Explosie** op 0, dan wordt dat een samenstellingstekening |
+| **Tekenen** | De hele samenstelling of één onderdeel |
+| **Vooraanzicht** | Welke zijde linksboven als hoofdaanzicht staat |
+| **Verborgen randen** | Als streeplijn meetekenen |
+| **Doorsnede A-A** | Voor- of zijaanzicht doorgesneden. **Plaats van de doorsnede** verschuift het snijvlak |
+| **Eigen maten** | De maten uit **Maat toevoegen** erbij zetten |
+| **Blad** | A4 staand of A3 liggend |
+| **Weergave** | Lijntekening of kleur per onderdeel |
+
+De keuzes van **Tekenen** tot **Eigen maten** zijn er alleen bij de drie aanzichten.
+
 > [!note] Zelfde dag, zelfde bestand
 > Een tweede tekening van dezelfde soort op dezelfde dag vervangt de eerste. Wil je ze allebei houden, hernoem dan eerst de eerste.
 
@@ -387,7 +500,7 @@ De opmaak volgt de Duitse DIN-normen, maar is niet aan de hand van de normtekst 
 
 **Meer**, **Stand vastleggen** noteert welke onderdelen in welke revisie bij de samenstelling horen, bijvoorbeeld voor het printen. Met de vakjes neem je onbesliste onderdelen mee of laat je er een paar weg. Zo ontstaan varianten van dezelfde samenstelling.
 
-**Standen vergelijken** toont de verschillen en zet er een Excel-bestand naast:
+**Meer**, **Standen vergelijken** vraagt naar **A (oud)** en **B (nieuw)**. Voor B is er ook **huidige stand**, dus de samenstelling zoals ze nu is. Het resultaat toont de verschillen, met een Excel-bestand ernaast:
 
 - **Groen:** nieuw
 - **Geel:** gewijzigd
@@ -399,9 +512,9 @@ Klik in de structuurboom met rechts op een onderdeel en kies **Versies vergelijk
 
 De versies komen uit de back-up van het project: elke keer opslaan in Blender telt, maar alleen versies met een andere vorm staan in de lijst. Alleen verschuiven of draaien geeft geen nieuwe versie. De eerste keer leest Blendwerk alle bestanden uit de back-up, dat kan een minuut duren. Daarna gaat het snel.
 
-- **Naast elkaar**, **Over elkaar** met overvloeiregelaar of **Afwijking van B ten opzichte van A**. Bij de afwijking is B kleiner dan A waar het blauw is en groter waar het rood is.
-- **Doorsnede** langs X, Y of Z. De snijvlakken zijn gearceerd, zo zie je wanddikte en vol materiaal. Over elkaar is grijs wat allebei hebben, oranje zit alleen in A en blauw alleen in B. Is een model niet gesloten, dan blijft de doorsnede daar open en staat er linksonder een aanwijzing.
-- **Meten** en **Markering** zoals in de 3D-weergave, ook op het snijvlak.
+- **Naast elkaar**, **Over elkaar** met overvloeiregelaar of **Afwijking van B ten opzichte van A**. Bij de afwijking is B kleiner dan A waar het blauw is en groter waar het rood is. **Schaal ± mm** bepaalt vanaf welke afwijking de kleur vol is, leeg betekent automatisch.
+- **Doorsnede** langs X, Y of Z. De schuifregelaar verplaatst de doorsnede, **omkeren** toont de andere helft. De snijvlakken zijn gearceerd, zo zie je wanddikte en vol materiaal. Over elkaar is grijs wat allebei hebben, oranje zit alleen in A en blauw alleen in B. Is een model niet gesloten, dan blijft de doorsnede daar open en staat er linksonder een aanwijzing.
+- **Meten** en **Markering** zoals in de 3D-weergave, ook op het snijvlak. **Weergave opslaan** zet de afbeelding in de notitie van het onderdeel, **Meer**, **Markeringen wissen** haalt de markeringen weg.
 - Is het nulpunt van het onderdeel tussen de versies verschoven, dan legt Blendwerk B op A. Hoeveel dat was, staat onderaan in de regel.
 - Onder de versies staan in beide lijsten ook de STL- en GLB-bestanden uit de projectmappen. Zo vergelijk je bijvoorbeeld de huidige versie met wat je hebt geprint. Blendwerk verplaatst geen bestanden. **Meer**, **Bestanden opnieuw zoeken** vindt nieuwe.
 
@@ -427,7 +540,44 @@ De versies komen uit de back-up van het project: elke keer opslaan in Blender te
 | Een melding zegt dat de Blendwerk-scripts ontbreken | Start de installatie nog een keer |
 | Het tabblad **Blendwerk** ontbreekt in Blender | Zie [[#Blender koppelen]] |
 | **nieuwe positie** verdwijnt niet | In Blender nog niet overgenomen of daarna niet opgeslagen |
+| Een onderdeel is in de hele samenstelling in Blender niet te bewerken | Dat is de bedoeling. Klik op het onderdeel, tabblad **Blendwerk**, **Origineel openen** |
+| **Revisie overnemen** verdwijnt niet | In Blender nog niet aangeklikt of daarna niet opgeslagen |
 | Na een update ontbreekt een nieuwe knop | Laad Obsidian opnieuw met `Ctrl+R` |
+
+## Instellingen
+
+Het tandwiel rechtsboven in de structuurboom opent ze. Of in Obsidian onder **Instellingen**, **Blendwerk**.
+
+| Instelling | Wat ze doet |
+|---|---|
+| **Sprache / Language** | Voor Obsidian, Blender, stuklijsten en tekeningen |
+| **Handleiding** | **Openen** of **Als pdf** om af te drukken |
+| **Installatie** | **Controleren** toont of Blender, Python en de back-up klaar zijn |
+| **Materialen** | Naam, dichtheid en prijs per kilogram. **Bewerken** wijzigt ze en vult ze aan |
+| **Extra zoekmappen** | Extra mappen met STL- en GLB-bestanden voor de vergelijking in 3D, één pad per regel |
+| **Map met scripts**, **Python** | Ingevuld door de installatie. Leegmaken herstelt dat |
+
+## Toetsen en opdrachten
+
+| Toets | Waar | Wat ze doet |
+|---|---|---|
+| `Ctrl` en klik | Structuurboom | Meer onderdelen selecteren |
+| `Shift` en klik | Structuurboom | Alle onderdelen ertussen selecteren |
+| Dubbelklik | Structuurboom | Notitie openen |
+| `Ctrl+C` | Structuurboom | Onderdeelnummer en benaming kopiëren |
+| `Del` | Structuurboom | Uit de samenstelling verwijderen, na een vraag |
+| `N` | Blender | Zijbalk met het tabblad **Blendwerk** |
+| `Ctrl+P` | Obsidian | Alle opdrachten. Typ `Blendwerk` om die van Blendwerk te zien |
+
+Met `Ctrl+P` bereik je ook zonder structuurboom:
+
+- **Handleiding openen**, **Handleiding als pdf**, **Installatie controleren**
+- **Nieuw project toevoegen**, **Nieuw onderdeel maken (koopdeel)**, **Structuurboom van de samenstelling**
+- **Revisies vergelijken** en, in een notitie met links naar STL- of GLB-bestanden, **Revisies uit deze notitie vergelijken**
+- als de notitie van een samenstelling open is: **Samenstelling in 3D tonen**, **Stuklijst van de samenstelling maken**, **Stand van de samenstelling vastleggen**, **Standen van de samenstelling vergelijken**
+- als de notitie van een onderdeel open is: **Versies van dit onderdeel vergelijken (3D)**
+
+Eigen sneltoetsen geef je in Obsidian op onder **Instellingen**, **Sneltoetsen**.
 
 ## Waar alles staat
 
@@ -435,6 +585,7 @@ De versies komen uit de back-up van het project: elke keer opslaan in Blender te
 |---|---|
 | Notities, pdf's, 3D-modellen | Obsidian, `Projekte/PLM` |
 | Scripts en instellingen | De map staat in de instellingen van Obsidian onder **Blendwerk**, meestal `%USERPROFILE%\Blendwerk\werkzeuge`. De instellingen staan in `plm_config.json`. |
+| Hele samenstellingen voor Blender | `%USERPROFILE%\Blendwerk\baugruppen`. Mag weg, Blendwerk stelt ze opnieuw samen. Versies die je zelf hebt opgeslagen, staan daar ook. |
 | Back-up op de computer | Map `repos` naast de scripts. Verwijder ze niet bij het opruimen, alle oude versies zitten erin. |
 | Back-up op het internet | GitHub, per project een privérepository `plm-…` |
 

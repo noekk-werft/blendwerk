@@ -1,6 +1,6 @@
 ---
 tags: [plm, doku]
-stand: 2026-12-22
+stand: 2026-12-25
 ---
 
 # Blendwerk
@@ -82,7 +82,7 @@ Die Installation schaltet in Blender die Erweiterung **Blendwerk** ein. So siehs
 
 ![[Blendwerk-Handbuch_Blender.svg]]
 
-Fehlt der Reiter, unter **Bearbeiten**, **Einstellungen**, **Add-ons** nach **Blendwerk** suchen und den Haken setzen. Dort lassen sich auch der Abgleich beim Speichern, die Vorschaubilder und die Sicherung einzeln abschalten.
+Fehlt der Reiter, unter **Bearbeiten**, **Einstellungen**, **Add-ons** nach **Blendwerk** suchen und den Haken setzen. Was sich dort noch einstellen lässt und was die Knöpfe im Reiter tun, steht unter [[#Der Reiter Blendwerk in Blender]].
 
 Hast Du mehrere Blender-Versionen, ist die Erweiterung nur in der gewählten eingeschaltet. Für eine andere Version die Installation noch einmal starten und diese auswählen.
 
@@ -212,14 +212,67 @@ Bei jedem Speichern einer Datei mit Teilenummern passiert im Hintergrund:
 
 Von Hand starten: Reiter **Blendwerk**, **Abgleich jetzt starten**. Das Ergebnis steht in [[Abgleich]].
 
+## Der Reiter Blendwerk in Blender
+
+Taste `N`, Reiter **Blendwerk**. Oben stehen Teilenummer, Revision und Benennung des ausgewählten Teils. Ein Knopf erscheint nur, wenn es für ihn etwas zu tun gibt.
+
+| Knopf | Wirkung |
+|---|---|
+| **Teilenummer vergeben** | Fragt Projekt, Art, Benennung, Revision und Baugruppe ab, siehe [[#Neues Teil aus Blender]] |
+| **Als weitere Einbaustelle von …** | Macht aus gleichen Objekten Einbaustellen desselben Teils, siehe [[#Dasselbe Teil mehrfach einbauen]] |
+| **Eigenes Teil daraus machen** | Löst eine Kopie von ihrem Original |
+| **Revision übernehmen** | Trägt die neue Revision aus Obsidian ein, siehe [[#Neue Revision]] |
+| **Übernehmen**, **Verwerfen** | Eine neue Lage aus Obsidian annehmen oder vergessen, siehe [[#Lage in Obsidian ändern]] |
+| **Objekte umbenennen** | Holt die Namen der Einbaustellen aus Obsidian, siehe [[#Einbaustellen eigene Namen geben]] |
+| **Nummern übernehmen** | Trägt nach einem Umzug die neuen Nummern ein, siehe [[#In ein anderes Projekt umziehen]] |
+| **Projekt zurückholen** | Nur in Dateien eines archivierten Projekts, siehe [[#Projekt archivieren]] |
+| **Original öffnen**, **Auf den neuesten Stand bringen** | Nur in der ganzen Baugruppe, siehe [[#Ganze Baugruppe in Blender]] |
+| **Abgleich jetzt starten** | Derselbe Abgleich, der sonst beim Speichern läuft |
+
+Was ein Knopf aus Obsidian in die Datei holt, macht `Strg+Z` rückgängig. Gespeichert wird danach von Hand.
+
+In Blender unter **Bearbeiten**, **Einstellungen**, **Add-ons**, **Blendwerk** stehen diese Schalter:
+
+| Einstellung | Wirkung |
+|---|---|
+| **Abgleich nach dem Speichern** | Ausgeschaltet läuft der Abgleich nur noch über den Knopf |
+| **Nach dem Speichern in Git einchecken und pushen** | Die Sicherung jedes Standes |
+| **Vorschaubilder neu rendern** | Die Bilder in den Notizen |
+| **Ordner der Skripte**, **Python** | Leer lassen, dann gilt, was die Installation eingetragen hat |
+
+## Ganze Baugruppe in Blender
+
+Im Strukturbaum die Baugruppe wählen und **In Blender öffnen** anklicken. Liegen ihre Teile in mehreren Blender-Dateien, setzt Blendwerk sie zu einer gemeinsamen Ansicht zusammen, jedes Teil an seiner Einbaulage und mit seinen Materialien. Liegt alles in einer Datei, öffnet sich diese.
+
+- **Etwas ändern:** Die gemeinsame Ansicht ist zum Ansehen da, geändert wird im Original. Dazu das Teil anklicken und im Reiter **Blendwerk** auf **Original öffnen** klicken. Es ist dort schon ausgewählt.
+- **Änderung hereinholen:** **Auf den neuesten Stand bringen** setzt die Ansicht aus den gespeicherten Dateien neu zusammen. Was Du nur hier verschoben hast, geht dabei zurück. Beim nächsten **In Blender öffnen** passiert das von selbst.
+- **Eigene Fassung:** Du kannst Licht und Kamera dazustellen, ein Bild rendern und speichern. Bevor Blendwerk die Ansicht neu zusammensetzt, hebt es Deine Fassung mit dem Datum im Namen auf.
+- **Einzelne Datei:** Rechtsklick auf die Baugruppe, **Einzelne Blender-Datei öffnen …**, oder das Teil selbst rechts anklicken.
+
 ## Neue Revision
 
-Die Revision steht an zwei Stellen, beide änderst Du von Hand:
+Blendwerk hält die Geschichte eines Teils auf zwei Wegen fest:
 
-1. In der Teil-Notiz das Feld `revision`.
-2. In Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigenschaften**, das Feld `revision`.
+| | Gesicherter Stand | Revision |
+|---|---|---|
+| **Entsteht** | bei jedem Speichern in Blender, von selbst | wenn Du es festlegst |
+| **Wofür** | zurückschauen und vergleichen | ein Zustand mit Namen, zum Beispiel vor einem Druck |
+| **Heißt** | Datum und Uhrzeit | `v1`, `v2` und so weiter |
+| **Zu sehen** | Änderungsprotokoll, Vergleich in 3D | Notiz, Strukturbaum, Stückliste, Zeichnung |
 
-Exportierte Dateien tragen die Revision im Namen, zum Beispiel `Gehaeuse_v5.stl`. Fehlt sie, meldet es der [[Abgleich]].
+So legst Du eine neue Revision an:
+
+1. Im Strukturbaum das Teil oder die Baugruppe rechts anklicken und **Neue Revision …** wählen.
+2. Das Fenster schlägt die nächste vor, aus `v2` wird `v3`. Unter **Grund** eintragen, was sich geändert hat.
+3. Unter **Eingebaut in** stehen die Baugruppen mit diesem Teil. Mit Haken gilt dort gleich die neue Revision, ohne bleibt die bisherige eingetragen.
+4. **Übernehmen** anklicken. In der Notiz steht unter **Revisionen** jetzt eine Zeile mit Datum und Grund.
+5. In Blender wartet im Reiter **Blendwerk** der Knopf **Revision übernehmen**. Anklicken und speichern.
+
+Andersherum geht es auch: in Blender am Objekt unter **Objekteigenschaften**, **Benutzerdefinierte Eigenschaften**, das Feld `revision` hochsetzen und speichern. Die Notiz und die Einbaustellen ziehen dann mit.
+
+- Eingefrorene Stände behalten die Revision von damals.
+- Stehen in Blender und Obsidian verschiedene Revisionen, nennt sie der [[Abgleich]]. Blendwerk setzt keine von beiden zurück.
+- Exportierte Dateien tragen die Revision im Namen, zum Beispiel `Gehaeuse_v5.stl`. Fehlt sie, meldet es der [[Abgleich]].
 
 ## Teil umbenennen
 
@@ -241,7 +294,7 @@ Oben wählst Du Baugruppe und Tiefe (1), darunter liegen die Knöpfe (2). Kommt 
 |---|---|
 | **Tiefe** | Bis zu welcher Ebene aufgeklappt wird |
 | **Teil hinzufügen** | Teil oder Unterbaugruppe mit Menge und Einheit einhängen |
-| **In Blender öffnen** | Die Blender-Datei der gewählten Baugruppe öffnen |
+| **In Blender öffnen** | Die gewählte Baugruppe in Blender ansehen, siehe [[#Ganze Baugruppe in Blender]] |
 | **3D-Ansicht** | Die ganze Baugruppe in 3D. Jede Zeile im Baum bekommt dann einen Haken zum Ein- und Ausblenden |
 | **Stückliste** | PDF und CSV |
 
@@ -268,10 +321,12 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 
 | Eintrag | Wirkung |
 |---|---|
-| **In Blender öffnen** | Öffnet die Blender-Datei, das Teil ist ausgewählt. Ist die Datei schon offen, wird das laufende Blender benutzt. Bei einer Baugruppe aus mehreren Dateien fragt ein Fenster, welche es sein soll. |
+| **In Blender öffnen** | Bei einem Teil öffnet sich seine Blender-Datei, das Teil ist ausgewählt. Eine Baugruppe öffnet sich als Ganzes, siehe [[#Ganze Baugruppe in Blender]]. Ist die Datei schon offen, wird das laufende Blender benutzt |
+| **Einzelne Blender-Datei öffnen …** | Nur bei Baugruppen aus mehreren Dateien. Ein Fenster fragt, welche |
 | **Projektordner öffnen** | Zeigt den Ordner des Projekts im Explorer |
 | **Auch zu GitHub sichern** | Legt die private Kopie bei GitHub nachträglich an. Erscheint nur, solange das Projekt allein auf dem Rechner gesichert ist |
-| **Eigenschaften ändern** | Status, Werkstoff und bei Kaufteilen Hersteller, Lieferant und Preis. An der Einbaustelle Name, Menge, Status, Hinweis, Ort und Drehung. |
+| **Eigenschaften ändern** | Angaben zum Teil und zur Einbaustelle, siehe [[#Eigenschaften ändern]] |
+| **Neue Revision …** | Nächste Revision mit Grund festhalten, siehe [[#Neue Revision]] |
 | **In ein anderes Projekt umziehen** | Neue Nummer in einem anderen Projekt, siehe [[#In ein anderes Projekt umziehen]] |
 | **In 3D ausblenden**, **In 3D einblenden** | Nur wenn die 3D-Ansicht dieser Baugruppe offen ist. Gilt für alle ausgewählten Zeilen |
 | **Stände vergleichen (3D)** | Frühere Formen des Teils ansehen, siehe [[#Stände eines Teils in 3D vergleichen]] |
@@ -279,6 +334,24 @@ Mit dem Status **offen** ist ein Teil vorgemerkt, aber noch nicht entschieden. E
 | **Teilenummer kopieren**, **Benennung kopieren** oder beides | Legt den Text in die Zwischenablage |
 
 Kommt ein Teil mehrfach vor, erst **Einbaustellen** aufklappen und dann die einzelne Zeile rechts anklicken.
+
+### Eigenschaften ändern
+
+Was am Teil steht, gilt überall, wo es vorkommt. Was an der Einbaustelle steht, gilt nur dort.
+
+| Feld | Steht an | Bedeutung |
+|---|---|---|
+| **Name** | Einbaustelle | Eigener Name dieser Stelle, siehe [[#Einbaustellen eigene Namen geben]] |
+| **Menge**, **Einheit** | Einbaustelle | Stück, mm, cm, m, g oder ml. Mit eingetragener Lage gilt eine Einbaustelle für genau ein Stück |
+| **Status** | Einbaustelle | **aktiv** ist eingebaut, **offen** ist vorgemerkt und zählt getrennt, **entfallen** ist ausgebaut und zählt nirgends mehr mit |
+| **Hinweis** | Einbaustelle | Freier Text |
+| **Ort**, **Drehung** | Einbaustelle | In mm und Grad, siehe [[#Lage in Obsidian ändern]] |
+| **Status** | Teil, Baugruppe | Freier Text, zum Beispiel „in Arbeit“ oder „aktuell“ |
+| **Werkstoff** | Teil | Auswahl aus den **Materialien** in den Einstellungen. Damit rechnet Blendwerk Gewicht und Materialpreis |
+| **Hersteller**, **Lieferant**, **Artikelnummer** | Kaufteil | Angaben für die Bestellung |
+| **Preis**, **Preis gilt je** | Kaufteil | Je Stück oder je Meter |
+
+Menge, Einheit, Status, Hinweis und Einbaulage kannst Du auch gleich bei **Teil hinzufügen** eintragen.
 
 ### Teile auswählen und entfernen
 
@@ -319,6 +392,13 @@ Die Teileliste zur 3D-Ansicht ist der Strukturbaum in der Seitenleiste. Er geht 
 
 Ist der Baum zu, holt ihn **Mehr**, **Strukturbaum zeigen** zurück. Das Achsenkreuz unten rechts dreht die Ansicht.
 
+| Maus im Bild | Wirkung |
+|---|---|
+| Linke Taste ziehen | Drehen |
+| Rad | Näher und weiter weg |
+| Rechte Taste ziehen | Verschieben |
+| Klick auf ein Teil | Auswählen |
+
 | Knopf | Wirkung |
 |---|---|
 | **Nur Auswahl** | Nur die markierten Teile zeigen |
@@ -328,14 +408,32 @@ Ist der Baum zu, holt ihn **Mehr**, **Strukturbaum zeigen** zurück. Das Achsenk
 | **Zeichnung (DIN)** | Zeichnung als PDF |
 | **Neu erzeugen** | Modelle neu aus Blender holen |
 | **Mehr**, **Echte Farben** | Die Materialien aus Blender statt einer Farbe je Teil. Ein Klick geht dann durch Glas hindurch auf das Teil dahinter |
-| **Mehr**, **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile |
-| **Mehr**, **Marke setzen** | Textmarke an einer Stelle im Modell |
+| **Mehr**, **Kollision prüfen** | Überschneidungen und kleinste Abstände der sichtbaren Teile, siehe [[#Kollision prüfen]] |
+| **Mehr**, **Marke setzen** | Textmarke an einer Stelle im Modell, siehe [[#Marken und gespeicherte Ansichten]] |
 | **Mehr**, **Ansicht speichern** | Bild samt Marken in eine Notiz übernehmen |
 
 > [!important] Nach Änderungen in Blender
 > Die 3D-Ansicht zeigt den zuletzt erzeugten Stand. Passt er nicht mehr zu den Notizen oder den Blender-Dateien, steht oben ein Hinweis. Dann erst **Neu erzeugen** anklicken, danach prüfen oder zeichnen.
 
 **Echte Farben** zeigt Farben, Bilder, Farbattribute und Durchsichtigkeit. Von gerechneten Mustern wie Rauschen bleibt die mittlere Farbe, Teile ohne Material behalten ihre Teilefarbe. Die Farbpunkte im Strukturbaum fallen so lange weg. Blendwerk merkt sich die Wahl.
+
+### Kollision prüfen
+
+**Mehr**, **Kollision prüfen** vergleicht alle sichtbaren Teile in ihrer Einbaulage. Unten erscheint eine Liste, ein Klick auf eine Zeile zeigt die Stelle im Modell:
+
+- **Rot:** Die Teile überschneiden sich. Dabei steht, wie tief.
+- **Orange:** Flächen liegen genau aufeinander.
+- **Gelb:** Der kleinste Abstand zwischen zwei Teilen.
+
+**Abstände zeigen bis (mm)** legt fest, ab welcher Nähe ein Paar in der Liste steht. Große Baugruppen brauchen etwas Zeit: Blende vorher aus, was nicht mit geprüft werden soll. **Abbrechen** beendet die Prüfung und zeigt, was bis dahin gefunden ist.
+
+### Marken und gespeicherte Ansichten
+
+1. **Mehr**, **Marke setzen** anklicken, dann eine Stelle am Modell anklicken und den Text eingeben, zum Beispiel „hier Wand zu dünn“. Weitere Marken genauso setzen.
+2. **Marken setzen beenden** in der Leiste anklicken.
+3. **Mehr**, **Ansicht speichern** wählen. Das Bild kommt mit den Marken, einem **Titel** und auf Wunsch einem **Kommentar** in die Notiz des Teils oder der Baugruppe, dort unter **Ansichten**.
+
+Marken gelten, solange die Ansicht offen ist. Was bleiben soll, vorher speichern. **Mehr**, **Marken löschen** entfernt alle.
 
 ## Maße setzen
 
@@ -366,6 +464,21 @@ Die Maße bleiben am Teil gespeichert. Ändert sich das Teil an der Stelle, wird
 
 ![[Blendwerk-Handbuch_Dreitafel.png|420]]
 
+Vor dem Erstellen fragt ein Fenster:
+
+| Auswahl | Bedeutung |
+|---|---|
+| **Zeichnungsart** | Dreitafelprojektion oder das Bild aus der 3D-Ansicht. Steht der Regler **Explosion** auf 0, wird daraus eine Zusammenbauzeichnung |
+| **Gezeichnet wird** | Die ganze Baugruppe oder ein einzelnes Teil |
+| **Vorderansicht** | Welche Seite oben links als Hauptansicht steht |
+| **Verdeckte Kanten** | Gestrichelt mitzeichnen |
+| **Schnitt A-A** | Vorder- oder Seitenansicht geschnitten. **Lage des Schnitts** verschiebt die Schnittebene |
+| **Eigene Maße** | Die Maße aus **Maß setzen** eintragen |
+| **Blatt** | A4 hoch oder A3 quer |
+| **Darstellung** | Strichzeichnung oder farbig je Teil |
+
+Die Auswahl von **Gezeichnet wird** bis **Eigene Maße** gibt es nur bei der Dreitafelprojektion.
+
 > [!note] Gleicher Tag, gleiche Datei
 > Eine zweite Zeichnung derselben Art am selben Tag ersetzt die erste. Willst Du beide behalten, benenne die erste vorher um.
 
@@ -384,7 +497,7 @@ Der Aufbau ist an die DIN-Normen angelehnt, aber nicht gegen die Normtexte gepr�
 
 **Mehr**, **Stand einfrieren** hält fest, welche Teile in welcher Revision zur Baugruppe gehören, zum Beispiel vor einem Druck. Über die Haken nimmst Du offene Teile auf oder lässt welche weg. So entstehen Varianten derselben Baugruppe.
 
-**Stände vergleichen** zeigt die Unterschiede und legt eine Excel-Datei daneben:
+**Mehr**, **Stände vergleichen** fragt nach **A (alt)** und **B (neu)**. Für B gibt es auch **aktueller Stand**, also die Baugruppe, wie sie jetzt ist. Das Ergebnis zeigt die Unterschiede, eine Excel-Datei liegt daneben:
 
 - **Grün:** neu
 - **Gelb:** geändert
@@ -396,9 +509,9 @@ Im Strukturbaum ein Teil rechts anklicken und **Stände vergleichen (3D)** wähl
 
 Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender zählt, aufgeführt wird aber nur, was die Form geändert hat. Verschieben oder Drehen allein macht keinen neuen Stand. Beim ersten Mal liest Blendwerk alle gesicherten Dateien, das kann eine Minute dauern. Danach geht es schnell.
 
-- **Nebeneinander**, **Überlagert** mit Überblendregler oder **Abweichung B gegen A**. Bei der Abweichung ist B an blauen Stellen kleiner, an roten größer als A.
-- **Schnitt** entlang X, Y oder Z. Die Schnittflächen sind schraffiert, so siehst Du Wandstärken und volles Material. Beim Überlagern ist grau, was beide haben, orange gibt es nur in A und blau nur in B. Ist ein Modell nicht geschlossen, bleibt der Schnitt dort offen, und unten links steht ein Hinweis.
-- **Messen** und **Marke** wie in der 3D-Ansicht, auch auf der Schnittfläche.
+- **Nebeneinander**, **Überlagert** mit Überblendregler oder **Abweichung B gegen A**. Bei der Abweichung ist B an blauen Stellen kleiner, an roten größer als A. **Skala ± mm** legt fest, ab welcher Abweichung die Farbe voll ist, leer heißt automatisch.
+- **Schnitt** entlang X, Y oder Z. Der Regler verschiebt den Schnitt, **umkehren** zeigt die andere Hälfte. Die Schnittflächen sind schraffiert, so siehst Du Wandstärken und volles Material. Beim Überlagern ist grau, was beide haben, orange gibt es nur in A und blau nur in B. Ist ein Modell nicht geschlossen, bleibt der Schnitt dort offen, und unten links steht ein Hinweis.
+- **Messen** und **Marke** wie in der 3D-Ansicht, auch auf der Schnittfläche. **Ansicht speichern** übernimmt das Bild in die Notiz des Teils, **Mehr**, **Marken löschen** räumt die Marken weg.
 - Ist der Nullpunkt des Teils zwischen den Ständen gewandert, legt Blendwerk B passend auf A. Unten steht dann, um wie viel verschoben wurde.
 - Unter den Ständen stehen in beiden Listen auch die STL- und GLB-Dateien aus den Projektordnern. So vergleichst Du zum Beispiel den jetzigen Stand mit dem, was Du gedruckt hast. Dateien verschiebt Blendwerk nicht. Neue findet **Mehr**, **Dateien neu suchen**.
 
@@ -425,7 +538,44 @@ Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender z�
 | Meldung, dass die Blendwerk-Skripte fehlen | Die Installation noch einmal starten |
 | Reiter **Blendwerk** fehlt in Blender | Siehe [[#Blender anbinden]] |
 | **neue Lage** verschwindet nicht | In Blender noch nicht übernommen oder danach nicht gespeichert |
+| In der ganzen Baugruppe lässt sich ein Teil in Blender nicht bearbeiten | Das ist so gewollt. Teil anklicken, Reiter **Blendwerk**, **Original öffnen** |
+| **Revision übernehmen** verschwindet nicht | In Blender noch nicht angeklickt oder danach nicht gespeichert |
 | Neuer Knopf fehlt nach einer Änderung am Tool | Obsidian mit `Strg+R` neu laden |
+
+## Einstellungen
+
+Das Zahnrad oben rechts im Strukturbaum öffnet sie. Oder in Obsidian unter **Einstellungen**, **Blendwerk**.
+
+| Einstellung | Wirkung |
+|---|---|
+| **Sprache / Language** | Für Obsidian, Blender, Stücklisten und Zeichnungen |
+| **Handbuch** | **Öffnen** oder **Als PDF** zum Drucken |
+| **Einrichtung** | **Prüfen** zeigt, ob Blender, Python und die Sicherung bereit sind |
+| **Materialien** | Name, Dichte und Preis je Kilogramm. **Bearbeiten** ändert und ergänzt sie |
+| **Weitere Suchordner** | Zusätzliche Ordner mit STL- und GLB-Dateien für den Vergleich in 3D, ein Pfad je Zeile |
+| **Ordner der Skripte**, **Python** | Hat die Installation eingetragen. Leeren stellt das wieder her |
+
+## Tasten und Befehle
+
+| Taste | Wo | Wirkung |
+|---|---|---|
+| `Strg` und Klick | Strukturbaum | Weitere Teile auswählen |
+| `Umschalt` und Klick | Strukturbaum | Alle Teile dazwischen auswählen |
+| Doppelklick | Strukturbaum | Notiz öffnen |
+| `Strg+C` | Strukturbaum | Teilenummer und Benennung kopieren |
+| `Entf` | Strukturbaum | Aus der Baugruppe entfernen, mit Rückfrage |
+| `N` | Blender | Seitenleiste mit dem Reiter **Blendwerk** |
+| `Strg+P` | Obsidian | Alle Befehle. `Blendwerk` eintippen zeigt die von Blendwerk |
+
+Über `Strg+P` erreichst Du auch ohne Strukturbaum:
+
+- **Handbuch öffnen**, **Handbuch als PDF**, **Einrichtung prüfen**
+- **Neues Projekt aufnehmen**, **Neues Teil anlegen (Kaufteil)**, **Strukturbaum der Baugruppe**
+- **Revisionen vergleichen** und in einer Notiz mit Links auf STL- oder GLB-Dateien **Revisionen aus dieser Notiz vergleichen**
+- wenn die Notiz einer Baugruppe offen ist: **Baugruppe in 3D zeigen**, **Stückliste der Baugruppe erstellen**, **Stand der Baugruppe einfrieren**, **Stände der Baugruppe vergleichen**
+- wenn die Notiz eines Teils offen ist: **Stände dieses Teils vergleichen (3D)**
+
+Eigene Tastenkürzel dafür vergibst Du in Obsidian unter **Einstellungen**, **Tastenkürzel**.
 
 ## Wo was liegt
 
@@ -433,6 +583,7 @@ Die Stände kommen aus der Sicherung des Projekts: Jedes Speichern in Blender z�
 |---|---|
 | Notizen, PDFs, 3D-Modelle | Obsidian, `Projekte/PLM` |
 | Skripte und Einstellungen | Ordner steht in Obsidian in den Einstellungen unter **Blendwerk**, üblich ist `%USERPROFILE%\Blendwerk\werkzeuge`. Einstellungen in `plm_config.json`. |
+| Ganze Baugruppen für Blender | `%USERPROFILE%\Blendwerk\baugruppen`. Darf gelöscht werden, Blendwerk setzt sie neu zusammen. Selbst gespeicherte Fassungen liegen auch dort. |
 | Sicherung auf dem Rechner | Ordner `repos` neben den Skripten. Beim Aufräumen nicht löschen, dort liegen alle alten Stände. |
 | Sicherung im Internet | GitHub, je Projekt ein privates Repository `plm-…` |
 

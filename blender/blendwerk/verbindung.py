@@ -10,7 +10,7 @@ from .sprache import tr
 OFFEN = os.path.join(os.path.expanduser("~"), "Blendwerk", "offen")
 MELDUNG = os.path.join(OFFEN, "%d.json" % os.getpid())
 AUFTRAG = os.path.join(OFFEN, "%d.auftrag.json" % os.getpid())
-stand = {"blend": None, "wuensche": [], "namen": [], "nummern": {}, "lauf": None, "aus": None}
+stand = {"blend": None, "wuensche": [], "namen": [], "nummern": {}, "revisionen": {}, "lauf": None, "aus": None}
 werkzeuge = None  # setzt __init__: liefert (Ordner der Skripte, Python)
 gleich = lambda a, b: bool(a and b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
@@ -38,7 +38,7 @@ def neu_lesen():
     if bpy.data.filepath:
         stand["lauf"] = skript("--wuensche", bpy.data.filepath, aus=stand["aus"])
     if not bpy.data.filepath:
-        stand.update(wuensche=[], namen=[], nummern={})
+        stand.update(wuensche=[], namen=[], nummern={}, revisionen={})
 
 
 def neu_zeichnen():
@@ -111,6 +111,34 @@ def waehle(auf):
         hinweis(tr("%s ist ausgeblendet") % ziele[0].name)
 
 
+# --- Ganze Baugruppe (PLM-63) ---
+def ganz():
+    """(Nummer, Name) der Baugruppe, wenn diese Datei nur die Zusammenstellung ihrer Teile ist (tools/plm_glb.py --ganz)"""
+    return next(((str(s["blendwerk_ganz"]), str(s.get("blendwerk_name", ""))) for s in bpy.data.scenes if s.get("blendwerk_ganz")), None)
+
+
+def neu_laden():
+    w, _ = fenster()
+    with bpy.context.temp_override(window=w):
+        bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath, load_ui=False)
+
+
+def zeige_ganz(auf):
+    if auf.get("neu"):  # die Datei ist frisch gebaut, hier steht noch die alte
+        if bpy.data.is_dirty:
+            hinweis(tr("Die Baugruppe hat sich geändert"), "plm.ganz_neu"); return
+        neu_laden()
+    w, a = fenster()
+    r, seite = (next((r for r in a.regions if r.type == t), None) if a else None for t in ("WINDOW", "UI"))
+    if r:
+        with bpy.context.temp_override(window=w, area=a, region=r):
+            bpy.ops.view3d.view_all()
+    try:
+        seite.active_panel_category = "Blendwerk"
+    except (AttributeError, TypeError):  # ältere Blender-Fassung, oder die Leiste ist zu
+        pass
+
+
 def takt():
     """Einmal je Sekunde: geöffnete Datei melden, Auftrag abholen, Antwort des Skripts lesen."""
     try:
@@ -129,6 +157,8 @@ def takt():
             if gleich(auf.get("blend"), blend):
                 if auf.get("art") == "waehle":
                     waehle(auf)
+                elif auf.get("art") == "ganz":
+                    zeige_ganz(auf)
                 neu_lesen()
         lauf = stand["lauf"]
         if lauf and lauf.poll() is not None:
@@ -136,7 +166,7 @@ def takt():
             with stand["aus"] as fh:
                 fh.seek(0); zeilen = fh.read().decode("utf-8", "replace").strip().splitlines()
             aus = json.loads(zeilen[-1]) if zeilen else {}
-            stand.update(wuensche=aus.get("wuensche", []), namen=merke(aus.get("namen", [])), nummern=aus.get("nummern", {}))
+            stand.update(wuensche=aus.get("wuensche", []), namen=merke(aus.get("namen", [])), nummern=aus.get("nummern", {}), revisionen=aus.get("revisionen", {}))
             neu_zeichnen()
     except Exception as e:  # Blender darf daran nie scheitern
         print("Blendwerk:", e)
@@ -277,6 +307,44 @@ class PLM_OT_nummern_uebernehmen(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# --- Neue Revision (PLM-64) ---
+def neue_revisionen():
+    """[(Objekt oder Sammlung, neue Revision)]: in Obsidian hochgesetzt, hier steht noch die alte"""
+    neu, aus = stand["revisionen"], []
+    for i in [i for l in (bpy.data.objects, bpy.data.collections) for i in l if not i.library] if neu else ():
+        alt, rev = neu.get(nummer(i)) or (None, None)
+        if rev and str(i.get("revision") or "") == str(alt or ""):
+            aus.append((i, rev))
+    return aus
+
+
+class PLM_OT_revision_uebernehmen(bpy.types.Operator):
+    bl_idname = "plm.revision_uebernehmen"
+    bl_label = tr("Revision übernehmen")
+    bl_description = tr("Trägt die neue Revision aus Obsidian am Teil ein. Strg+Z macht es rückgängig, gespeichert wird von Hand")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        paare = neue_revisionen()
+        if not paare:
+            self.report({"ERROR"}, tr("Objekt nicht gefunden")); return {"CANCELLED"}
+        for i, rev in paare:
+            i["revision"] = rev
+        self.report({"INFO"}, tr("Neue Revision eingetragen, bitte speichern"))
+        return {"FINISHED"}
+
+
+def zeichne_revisionen(layout):
+    zeilen = sorted({"%s %s \u2192 %s" % (nummer(i), i.get("revision") or "\u2013", rev) for i, rev in neue_revisionen()})
+    if zeilen:
+        box = layout.box(); box.label(text=tr("Neue Revision aus Obsidian"), icon="IMPORT")
+        for z in zeilen[:6]:
+            box.label(text=z)
+        if len(zeilen) > 6:
+            box.label(text=tr("und %d weitere") % (len(zeilen) - 6))
+        box.operator("plm.revision_uebernehmen", icon="CHECKMARK")
+
+
 def zeichne_nummern(layout):
     paare = sorted({(str(i["teilenummer"]), n) for i, n in umgezogene()})
     if paare:
@@ -304,6 +372,7 @@ def zeichne_namen(layout):
 def zeichne(layout):
     """Wartende Nummern, Namen und Lagen im Reiter Blendwerk."""
     zeichne_nummern(layout)
+    zeichne_revisionen(layout)
     zeichne_namen(layout)
     zahl = lambda v: "%g" % round(v, 2)
     for w in stand["wuensche"]:
@@ -323,7 +392,7 @@ def zeichne(layout):
         z.operator("plm.lage_verwerfen", icon="X").lo = w["lo"]
 
 
-CLASSES = (PLM_OT_lage_uebernehmen, PLM_OT_lage_verwerfen, PLM_OT_namen_uebernehmen, PLM_OT_nummern_uebernehmen)
+CLASSES = (PLM_OT_lage_uebernehmen, PLM_OT_lage_verwerfen, PLM_OT_namen_uebernehmen, PLM_OT_nummern_uebernehmen, PLM_OT_revision_uebernehmen)
 
 
 def an(finder):
@@ -339,7 +408,7 @@ def an(finder):
 def aus():
     if bpy.app.timers.is_registered(takt):
         bpy.app.timers.unregister(takt)
-    stand.update(blend=None, wuensche=[], namen=[], nummern={}, lauf=None, aus=None)
+    stand.update(blend=None, wuensche=[], namen=[], nummern={}, revisionen={}, lauf=None, aus=None)
     weg()
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

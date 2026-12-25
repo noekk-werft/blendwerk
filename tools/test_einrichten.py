@@ -80,7 +80,7 @@ for _ in range(120):
     if "plm-auto:start" in lies(notiz) and not glob.glob(os.path.join(D, "tmp", "plm_sync.lock")):
         break
     time.sleep(1)
-ok("Abgleich nach dem Speichern", "100.0 × 60.0 × 4.0 mm" in lies(notiz), lies(notiz) + lies(os.path.join(D, "tmp", "plm_sync.lock.log")))
+ok("Abgleich nach dem Speichern", "100 × 60 × 4 mm" in lies(notiz), lies(notiz) + lies(os.path.join(D, "tmp", "plm_sync.lock.log")))
 if GIT:
     ok("Stand gesichert", tr("Blender gespeichert: %s").split(":")[0] in ruf("git", "-C", PROJ, "log", "--oneline")[1], ruf("git", "-C", PROJ, "log", "--oneline")[1])
 

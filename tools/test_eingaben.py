@@ -90,6 +90,27 @@ ok("nur lokal gesichert: Tag gesetzt, keine Warnung", r.returncode == 0 and "Hin
 r = tool("plm_stueckliste.py", "Kiste, groß", "--nur-csv")
 ok("Stückliste einer Baugruppe mit Komma im Namen", r.returncode == 0 and glob.glob(os.path.join(ROOT, "Stücklisten", "*.csv")), r.stdout + r.stderr)
 
+# --- Neue Revision (PLM-64) ----------------------------------------------------------------------------------------------
+rev = lambda *x: json.loads(tool("plm_revision.py", "--teil", *x).stdout.splitlines()[-1])
+lo_rev = lambda: {l["lo_nummer"]: str(l["revision"]) for l in plm_lo.alle_los(ROOT)}
+c2 = neu("--art", "CI", "--name=Regal"); nr = a["teilenummer"]; name = os.path.basename(a["notiz"])[:-3]
+plm_lo.anlegen(plm_lo.alle_los(ROOT), os.path.join(ROOT, "Verknüpfungen"), "Regal", name, "2.0", "XX"); vorher = lo_rev()
+r = rev(nr)
+ok("Auskunft: Vorschlag und beide Baugruppen, nichts geändert", (r["alt"], r["vorschlag"], sorted(o["nummer"] for o in r["orte"])) == ("2.0", "2.1", ["XX-CI-0001", c2["teilenummer"]]) and lo_rev() == vorher, r)
+r = rev(nr, "--neu=v3", "--grund=Wand | dicker", "--ohne", c2["teilenummer"]); t1 = open(a["notiz"], encoding="utf-8").read()
+ok("Notiz und angehakte Baugruppe haben die neue Revision", kopf(a["notiz"])["revision"] == "v3" and lo_rev() == dict(vorher, **{"XX-LO-0001": "v3"}), (r, lo_rev()))
+rev(nr, "--neu=v4"); t2 = open(a["notiz"], encoding="utf-8").read()
+sek = lambda t: t[t.index("## Revisionen"):].split("\n## ")[0]
+ok("Tabelle Revisionen: leere Zeile der Vorlage gefüllt, die nächste darunter", ": Wand / dicker | `" not in t1 and ": Wand / dicker |" in sek(t1) and t2.count("## Revisionen") == 1 and sek(t2).count("\n|") == 4 and 0 < sek(t2).find("| v3 |") < sek(t2).find("| v4 |"), sek(t2))
+ok("gleiche, leere und unsinnige Revision abgelehnt", all("fehler" in rev(nr, "--neu=" + x) for x in ("v4", "", "a|b", "x" * 30)) and open(a["notiz"], encoding="utf-8").read() == t2)
+sys.path.insert(0, TOOLS); import plm_revision
+e = lambda t: plm_revision.eintragen(t, "v7", "neu", "K.blend"); heute = __import__("datetime").date.today().strftime("%d.%m.%Y")
+fremd = "a\n\n## Revisionen\n\nOrdner: X\n\n| Rev | Datei | Stand | Größe |\n|---|---|---|---|\n| v6 | a | b | c |\n\nText\n\n## Verwendet in\n"
+ok("Tabelle mit eigenen Spalten bleibt, die Revision steht darunter", e(fremd) == fremd.replace("| c |\n", "| c |\n\n**v7**, %s: neu\n" % heute), e(fremd))
+ok("Notiz ohne den Abschnitt: vor „Verwendet in“, sonst ans Ende", e("x\n\n## Verwendet in\n\ny\n") == "x\n\n## Revisionen\n\n| Rev | Änderung | Dateien |\n|---|---|---|\n| v7 | %s: neu | `K.blend` |\n\n## Verwendet in\n\ny\n" % heute and e("x\n").endswith("| v7 | %s: neu | `K.blend` |\n" % heute), e("x\n\n## Verwendet in\n\ny\n"))
+ok("Notiz auf Niederländisch", "| v7 | %s: neu | `K.blend` |" % heute in e("x\n\n## Revisies\n\n| Rev. | Wijziging | Bestanden |\n|---|---|---|\n|  |  |  |\n").split("## Revisies")[1] and "Revisionen" not in e("x\n\n## Revisies\n\n|a|b|c|\n|---|---|---|\n"))
+ok("Vorschläge", [plm_revision.vorschlag(x) for x in ("v1", "v09", "1.9", "B", "Serie", "")] == ["v2", "v10", "1.10", "C", "", ""], [plm_revision.vorschlag(x) for x in ("v1", "v09", "1.9", "B", "Serie", "")])
+
 # --- Abgebrochene erste Sicherung ----------------------------------------------------------------------------------------
 if ruf("git", "lfs", "version").returncode:
     print("       Git LFS fehlt, erste Sicherung nicht geprüft")

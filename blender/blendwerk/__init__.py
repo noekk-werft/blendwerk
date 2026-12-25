@@ -76,6 +76,10 @@ def start_sync(blend):
 @bpy.app.handlers.persistent
 def on_save(*args):
     try:
+        if verbindung.ganz():  # PLM-63: Die Teile stehen in ihren eigenen Dateien, hier gibt es nichts abzugleichen
+            if not bpy.app.background:
+                bpy.app.timers.register(lambda: verbindung.hinweis(tr("Gespeichert ist nur diese Ansicht. Teile änderst Du im Original.")), first_interval=0.3)
+            return
         if not prefs().active or not has_parts():
             return
         blend = args[0] if args and isinstance(args[0], str) and args[0] else bpy.data.filepath
@@ -100,14 +104,14 @@ class PLM_OT_abgleich_jetzt(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def run_neu(*args, skript="plm_neu.py"):
+def run_neu(*args, skript="plm_neu.py", sekunden=60):
     """plm_neu.py oder ein anderes Skript aufrufen, Antwort ist eine JSON-Zeile."""
     tools, py = werkzeuge()
     if not os.path.exists(os.path.join(tools, skript)):
         return {"fehler": tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")}
     try:
         r = subprocess.run([py, os.path.join(tools, skript), *args], cwd=tools,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=sekunden,
                            env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as e:  # Python fehlt oder antwortet nicht
         return {"fehler": str(e)[-300:]}
@@ -297,6 +301,54 @@ class PLM_OT_nummer_loesen(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class PLM_OT_original_oeffnen(bpy.types.Operator):
+    bl_idname = "plm.original_oeffnen"
+    bl_label = tr("Original öffnen")
+    bl_description = tr("Öffnet die Blender-Datei, in der dieses Teil konstruiert ist")
+
+    @classmethod
+    def poll(cls, context):
+        return bool(context.active_object and context.active_object.get("teilenummer"))
+
+    def execute(self, context):
+        o = context.active_object
+        res = run_neu("--oeffnen", o["teilenummer"], "--objekt=" + str(o.get("objekt") or ""), skript="plm_blender.py")
+        if "fehler" in res:
+            self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
+        self.report({"INFO"}, res.get("datei", ""))
+        return {"FINISHED"}
+
+
+class PLM_OT_ganz_neu(bpy.types.Operator):
+    bl_idname = "plm.ganz_neu"
+    bl_label = tr("Auf den neuesten Stand bringen")
+    bl_description = tr("Setzt die Baugruppe aus den gespeicherten Dateien neu zusammen. Was Du nur hier verschoben hast, geht dabei zurück")
+
+    def execute(self, context):
+        hier = verbindung.ganz()
+        res = run_neu("--ganz", hier[0], skript="plm_blender.py", sekunden=600) if hier else {"fehler": ""}
+        if "fehler" in res:
+            self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
+        verbindung.neu_laden()
+        return {"FINISHED"}
+
+
+def zeichne_ganz(layout, context):
+    """PLM-63: Reiter in der Datei, die eine ganze Baugruppe zeigt"""
+    nr, name = verbindung.ganz()
+    box = layout.box(); box.label(text=name, icon="OUTLINER_COLLECTION"); box.label(text=nr)
+    box.label(text=tr("Ändern geht im Original"))
+    box.operator("plm.ganz_neu", icon="FILE_REFRESH")
+    o, col = context.active_object, layout.column()
+    if o is None or not o.get("teilenummer"):
+        col.label(text=tr("Kein Objekt gewählt")); return
+    for k in ("teilenummer", "revision", "benennung"):
+        col.label(text="%s: %s" % (tr(k.capitalize()), o.get(k, "\u2013")))
+    if o.get("lo"):
+        col.label(text=str(o["lo"]))
+    col.operator("plm.original_oeffnen", icon="FILE_BLEND")
+
+
 class PLM_PT_panel(bpy.types.Panel):
     bl_label = "Blendwerk"
     bl_space_type = "VIEW_3D"
@@ -304,6 +356,8 @@ class PLM_PT_panel(bpy.types.Panel):
     bl_category = "Blendwerk"
 
     def draw(self, context):
+        if verbindung.ganz():
+            zeichne_ganz(self.layout, context); return
         verbindung.zeichne(self.layout)
         hier = archiviert_hier()
         if hier:
@@ -329,7 +383,7 @@ class PLM_PT_panel(bpy.types.Panel):
         col.operator("plm.abgleich_jetzt", icon="FILE_REFRESH")
 
 
-CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, PLM_OT_projekt_zurueckholen, gleich.PLM_OT_einbaustelle, PLM_PT_panel)
+CLASSES = (PlmPrefs, PLM_OT_abgleich_jetzt, PLM_OT_nummer_vergeben, PLM_OT_nummer_loesen, PLM_OT_projekt_zurueckholen, PLM_OT_original_oeffnen, PLM_OT_ganz_neu, gleich.PLM_OT_einbaustelle, PLM_PT_panel)
 
 
 def register():

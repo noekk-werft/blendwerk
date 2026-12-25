@@ -13,8 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
 AUS = os.path.abspath(sys.argv[sys.argv.index("--ziel") + 1] if "--ziel" in sys.argv else os.path.join(HERE, "..", "out"))
 PLUGIN = os.path.join(HERE, "..")
-SKRIPTE = ["blender_einbau.py", "blender_glb.py", "blender_probe.py", "blender_stamp.py", "blender_version.py", "outlook_entwurf.ps1", "plm_baseline.py", "plm_blender.py", "plm_blatt.py",
-           "plm_dreitafel.py", "plm_einrichten.py", "plm_glb.py", "plm_handbuch.py", "plm_handbuch_bilder.py", "plm_lo.py", "plm_name.py", "plm_neu.py", "plm_projekt.py", "plm_protokoll.py",
+SKRIPTE = ["blender_einbau.py", "blender_ganz.py", "blender_glb.py", "blender_probe.py", "blender_stamp.py", "blender_version.py", "outlook_entwurf.ps1", "plm_baseline.py", "plm_blender.py", "plm_blatt.py",
+           "plm_dreitafel.py", "plm_einrichten.py", "plm_glb.py", "plm_handbuch.py", "plm_handbuch_bilder.py", "plm_lo.py", "plm_name.py", "plm_neu.py", "plm_projekt.py", "plm_protokoll.py", "plm_revision.py",
            "plm_sprache.py", "plm_stempeln.py", "plm_stueckliste.py", "plm_sync.py", "plm_umzug.py", "plm_version.py", "plm_zeichnung.py"]
 
 ordner = os.path.join(AUS, "Blendwerk"); daten = os.path.join(ordner, "daten")

@@ -20,16 +20,28 @@ class DateiWahl extends FuzzySuggestModal<Datei> {
   onChooseItem(d: Datei) { this.weiter(d); }
 }
 
-/** PLM-33/40: Blender-Datei des Teils oder der Baugruppe öffnen, die Teile sind dort ausgewählt. Ist sie schon offen, wird das laufende Blender benutzt. */
+/** PLM-33/40: Blender-Datei des Teils oder der Baugruppe öffnen, die Teile sind dort ausgewählt. Ist sie schon offen, wird das laufende Blender benutzt.
+ *  PLM-63: Eine Baugruppe aus mehreren Dateien geht als Ganzes auf, dafür setzt das Skript sie erst zusammen. */
 export function inBlenderOeffnen(app: App, s: BomSettings, name: string, nummer: string, objekt = "", datei = "") {
   const busy = new Notice(tr("„{0}“ wird in Blender geöffnet …", name), 0);
-  starte(s, "plm_blender.py", ["--oeffnen", nummer, ...(objekt ? ["--objekt=" + objekt] : []), ...(datei ? ["--datei", datei] : [])], 60, (err, stdout, stderr) => {
+  starte(s, "plm_blender.py", ["--oeffnen", nummer, ...(objekt ? ["--objekt=" + objekt] : []), ...(datei ? ["--datei", datei] : [])], 600, (err, stdout, stderr) => {
     busy.hide();
-    let r: { ergebnis?: string; datei?: string; dateien?: Datei[]; fehler?: string };
+    let r: { ergebnis?: string; datei?: string; fehlt?: string[]; aufgehoben?: string; fehler?: string };
     try { r = json(stdout.trim().split("\n").pop()!); } catch { r = { fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) }; }
-    if (r.fehler) new Notice(r.fehler, 10000);
-    else if (r.dateien) new DateiWahl(app, name, r.dateien, (d) => inBlenderOeffnen(app, s, name, nummer, objekt, d.blend)).open();
-    else if (r.ergebnis === "neu") new Notice(tr("Blender startet mit {0}.", r.datei), 5000);
+    if (r.fehler) { new Notice(r.fehler, 10000); return; }
+    if (r.ergebnis === "neu") new Notice(tr("Blender startet mit {0}.", r.datei), 5000);
+    if (r.fehlt?.length) new Notice(tr("Nicht dabei, weil Blender die Datei nicht lesen konnte: {0}", r.fehlt.join(", ")), 10000);
+    if (r.aufgehoben) new Notice(tr("Deine selbst gespeicherte Fassung ist aufgehoben als {0}.", r.aufgehoben), 10000);
+  });
+}
+
+/** PLM-40: eine einzelne Blender-Datei der Baugruppe aussuchen */
+export function dateiOeffnen(app: App, s: BomSettings, name: string, nummer: string) {
+  starte(s, "plm_blender.py", ["--dateien", nummer], 60, (err, stdout, stderr) => {
+    let d: Datei[] = [];
+    try { d = json<{ dateien: Datei[] }>(stdout.trim().split("\n").pop()!).dateien; } catch { new Notice(skriptfehler(err, "", stderr, tr("keine Antwort")), 10000); return; }
+    if (d.length > 1) new DateiWahl(app, name, d, (x) => inBlenderOeffnen(app, s, name, nummer, "", x.blend)).open();
+    else inBlenderOeffnen(app, s, name, nummer);
   });
 }
 

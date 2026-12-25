@@ -47,6 +47,23 @@ def bezug(item):
     return None, next((c for c in bpy.data.collections if nummer(c) == item["key"]), None)
 
 
+def sichtbare(c):
+    # ganz abgeschaltete Objekte (Ansicht und Rendern) gehören nicht zum Teil
+    return [o for o in c.all_objects if not aus(o)]
+
+
+def finde(item):
+    """Alle Objekte mit Form, aus denen das Teil besteht."""
+    if item.get("object"):
+        o = bpy.data.objects.get(item["object"]); alle = [o] if o else []
+    elif item.get("collection"):
+        c = bpy.data.collections.get(item["collection"]); alle = sichtbare(c) if c else []
+    else:
+        o, c = bezug(item)
+        alle = [o] + [k for k in o.children_recursive if "teilenummer" not in k] if o else sichtbare(c) if c else []
+    return [o for o in alle if o.type in {"MESH", "CURVE", "SURFACE", "META", "FONT"}]
+
+
 def stellen(item):
     """Liefert (Bezugsmatrix, [{"objekt", "matrix", "fehler"}]). fehler = Grund, warum es nicht dasselbe Teil sein kann."""
     o, c = bezug(item)

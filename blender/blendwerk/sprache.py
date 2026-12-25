@@ -2,6 +2,17 @@
 import json, os
 
 WOERTER = {"en": {
+    "Die Baugruppe hat sich geändert": "The assembly has changed",
+    "Revision übernehmen": "Apply revision",
+    "Trägt die neue Revision aus Obsidian am Teil ein. Strg+Z macht es rückgängig, gespeichert wird von Hand": "Writes the new revision from Obsidian to the part. Ctrl+Z undoes it, saving is up to you",
+    "Neue Revision eingetragen, bitte speichern": "New revision entered, please save",
+    "Neue Revision aus Obsidian": "New revision from Obsidian",
+    "Gespeichert ist nur diese Ansicht. Teile änderst Du im Original.": "Only this view is saved. Change parts in their original file.",
+    "Original öffnen": "Open original",
+    "Öffnet die Blender-Datei, in der dieses Teil konstruiert ist": "Opens the Blender file in which this part is designed",
+    "Auf den neuesten Stand bringen": "Bring up to date",
+    "Setzt die Baugruppe aus den gespeicherten Dateien neu zusammen. Was Du nur hier verschoben hast, geht dabei zurück": "Puts the assembly together again from the saved files. Anything you moved only here goes back",
+    "Ändern geht im Original": "Edit parts in the original",
     "Ordner der Skripte": "Script folder",
     "Leer lassen: Es gilt, was die Installation eingetragen hat": "Leave empty to use what the installation has set",
     "Vorschaubilder neu rendern": "Render new preview pictures",
@@ -79,6 +90,17 @@ WOERTER = {"en": {
     "%d neue Nummern übernommen, bitte speichern": "%d new numbers taken over, please save",
     "Umgezogen, neue Nummern": "Moved, new numbers"
 }, "nl": {
+    "Die Baugruppe hat sich geändert": "De samenstelling is gewijzigd",
+    "Revision übernehmen": "Revisie overnemen",
+    "Trägt die neue Revision aus Obsidian am Teil ein. Strg+Z macht es rückgängig, gespeichert wird von Hand": "Zet de nieuwe revisie uit Obsidian op het onderdeel. Ctrl+Z maakt het ongedaan, opslaan doe je zelf",
+    "Neue Revision eingetragen, bitte speichern": "Nieuwe revisie ingevuld, sla het bestand op",
+    "Neue Revision aus Obsidian": "Nieuwe revisie uit Obsidian",
+    "Gespeichert ist nur diese Ansicht. Teile änderst Du im Original.": "Alleen deze weergave is opgeslagen. Onderdelen wijzig je in het origineel.",
+    "Original öffnen": "Origineel openen",
+    "Öffnet die Blender-Datei, in der dieses Teil konstruiert ist": "Opent het Blender-bestand waarin dit onderdeel is ontworpen",
+    "Auf den neuesten Stand bringen": "Bijwerken",
+    "Setzt die Baugruppe aus den gespeicherten Dateien neu zusammen. Was Du nur hier verschoben hast, geht dabei zurück": "Stelt het geheel opnieuw samen uit de opgeslagen bestanden. Wat je alleen hier hebt verplaatst, gaat terug",
+    "Ändern geht im Original": "Wijzigen in het origineel",
     "Ordner der Skripte": "Map met scripts",
     "Leer lassen: Es gilt, was die Installation eingetragen hat": "Leeg laten: dan geldt wat de installatie heeft ingevuld",
     "Vorschaubilder neu rendern": "Voorbeeldafbeeldingen opnieuw renderen",
@@ -156,6 +178,17 @@ WOERTER = {"en": {
     "%d neue Nummern übernommen, bitte speichern": "%d nieuwe nummers overgenomen, sla het bestand op",
     "Umgezogen, neue Nummern": "Verplaatst, nieuwe nummers"
 }, "fr": {
+    "Die Baugruppe hat sich geändert": "L'assemblage a changé",
+    "Revision übernehmen": "Reprendre la révision",
+    "Trägt die neue Revision aus Obsidian am Teil ein. Strg+Z macht es rückgängig, gespeichert wird von Hand": "Inscrit la nouvelle révision d'Obsidian sur la pièce. Ctrl+Z annule, l'enregistrement se fait à la main",
+    "Neue Revision eingetragen, bitte speichern": "Nouvelle révision inscrite, veuillez enregistrer",
+    "Neue Revision aus Obsidian": "Nouvelle révision d'Obsidian",
+    "Gespeichert ist nur diese Ansicht. Teile änderst Du im Original.": "Seule cette vue est enregistrée. Les pièces se modifient dans l'original.",
+    "Original öffnen": "Ouvrir l'original",
+    "Öffnet die Blender-Datei, in der dieses Teil konstruiert ist": "Ouvre le fichier Blender dans lequel cette pièce est conçue",
+    "Auf den neuesten Stand bringen": "Mettre à jour",
+    "Setzt die Baugruppe aus den gespeicherten Dateien neu zusammen. Was Du nur hier verschoben hast, geht dabei zurück": "Recompose l'assemblage à partir des fichiers enregistrés. Ce que vous n'avez déplacé qu'ici revient en place",
+    "Ändern geht im Original": "À modifier dans l'original",
     "Ordner der Skripte": "Dossier des scripts",
     "Leer lassen: Es gilt, was die Installation eingetragen hat": "Laisser vide : la valeur définie par l'installation s'applique",
     "Vorschaubilder neu rendern": "Recalculer les images d'aperçu",

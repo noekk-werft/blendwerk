@@ -20,22 +20,6 @@ scale = Matrix.Scale(bpy.context.scene.unit_settings.scale_length, 4)
 dg = bpy.context.evaluated_depsgraph_get()
 
 
-def sichtbare(c):
-    # ganz abgeschaltete Objekte (Ansicht und Rendern) gehören nicht zum Teil
-    return [o for o in c.all_objects if not (o.hide_viewport and o.hide_render)]
-
-
-def finde(item):
-    if item.get("object"):
-        o = bpy.data.objects.get(item["object"]); return [o] if o else []
-    if item.get("collection"):
-        c = bpy.data.collections.get(item["collection"]); return sichtbare(c) if c else []
-    o, c = blender_einbau.bezug(item)
-    if o:
-        return [o] + [k for k in o.children_recursive if "teilenummer" not in k]
-    return sichtbare(c) if c else []
-
-
 MITTE = {"MULTIPLY": lambda x, y, f: x * (1 - f + f * y), "ADD": lambda x, y, f: x + f * y}
 
 
@@ -105,7 +89,7 @@ ergebnis, einfach = {}, set()
 for item in job["items"]:
     ref, stellen = blender_einbau.stellen(item)  # vor dem Export lesen, er ändert die Szene im Speicher
     m1 = bpy.context.scene.unit_settings.scale_length
-    objs = [o for o in finde(item) if o.type in {"MESH", "CURVE", "SURFACE", "META", "FONT"}]
+    objs = blender_einbau.finde(item)
     if not objs:
         ergebnis[item["key"]] = {"gefunden": False}; continue
     sc = bpy.context.scene; vl = bpy.context.view_layer; neue = []

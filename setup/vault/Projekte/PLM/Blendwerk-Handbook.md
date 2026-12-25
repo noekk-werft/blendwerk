@@ -1,6 +1,6 @@
 ---
 tags: [plm, doku]
-stand: 2026-12-22
+stand: 2026-12-25
 ---
 
 # Blendwerk
@@ -85,7 +85,7 @@ The installation enables the extension **Blendwerk** in Blender. To see whether 
 
 ![[Blendwerk-Handbook_Blender.svg]]
 
-If the tab is missing, search for **Blendwerk** under **Edit**, **Preferences**, **Add-ons** and tick the box. There you can also switch off the sync on save, the previews and the backup one by one.
+If the tab is missing, search for **Blendwerk** under **Edit**, **Preferences**, **Add-ons** and tick the box. What else can be set there, and what the buttons in the tab do, is described under [[#The Blendwerk tab in Blender]].
 
 If you have several versions of Blender, the extension is enabled only in the one you chose. For another version, start the installation again and choose that version.
 
@@ -215,14 +215,67 @@ Every time you save a file with part numbers, this happens in the background:
 
 To start it by hand: tab **Blendwerk**, **Sync now**. The result is in [[Abgleich]].
 
+## The Blendwerk tab in Blender
+
+Press `N` and open the tab **Blendwerk**. At the top you see part number, revision and description of the selected part. A button only appears when there is something for it to do.
+
+| Button | Effect |
+|---|---|
+| **Assign part number** | Asks for project, type, description, revision and assembly, see [[#New part from Blender]] |
+| **Add as a further position of …** | Turns identical objects into positions of the same part, see [[#Using the same part several times]] |
+| **Make it a part of its own** | Separates a copy from its original |
+| **Apply revision** | Enters the new revision from Obsidian, see [[#New revision]] |
+| **Apply**, **Discard** | Accept or forget a new location from Obsidian, see [[#Changing a location in Obsidian]] |
+| **Rename objects** | Takes the names of the positions from Obsidian, see [[#Naming positions]] |
+| **Take over numbers** | Enters the new numbers after a move, see [[#Moving to another project]] |
+| **Bring project back** | Only in files of an archived project, see [[#Archiving a project]] |
+| **Open original**, **Bring up to date** | Only in the whole assembly, see [[#Whole assembly in Blender]] |
+| **Sync now** | The same sync that otherwise runs when you save |
+
+Whatever a button brings from Obsidian into the file can be undone with `Ctrl+Z`. You save by hand afterwards.
+
+In Blender, **Edit**, **Preferences**, **Add-ons**, **Blendwerk** offers these settings:
+
+| Setting | Effect |
+|---|---|
+| **Sync after saving** | When off, the sync only runs with the button |
+| **Back up after saving (commit and push with Git)** | The backup of every version |
+| **Render new preview pictures** | The pictures in the notes |
+| **Script folder**, **Python** | Leave empty to use what the installation has set |
+
+## Whole assembly in Blender
+
+Choose the assembly in the structure tree and click **Open in Blender**. If its parts are in several Blender files, Blendwerk puts them together in one view, each part in its installed position and with its materials. If everything is in one file, that file opens.
+
+- **Changing something:** The combined view is for looking, changes are made in the original. Click the part, then **Open original** in the tab **Blendwerk**. The part is already selected there.
+- **Bringing in the change:** **Bring up to date** puts the view together again from the saved files. Anything you moved only here goes back. The next **Open in Blender** does this by itself.
+- **Your own version:** You can add lights and a camera, render a picture and save. Before Blendwerk puts the view together again, it keeps your version with the date in its name.
+- **A single file:** Right-click the assembly, **Open a single Blender file …**, or right-click the part itself.
+
 ## New revision
 
-The revision is in two places, and you change both by hand:
+Blendwerk records the history of a part in two ways:
 
-1. In the note of the part, the field `revision`.
-2. In Blender, on the object under **Object Properties**, **Custom Properties**, the field `revision`.
+| | Backed-up version | Revision |
+|---|---|---|
+| **Created** | every time you save in Blender, automatically | when you decide |
+| **Purpose** | looking back and comparing | a state with a name, for example before a print |
+| **Called** | date and time | `v1`, `v2` and so on |
+| **Visible in** | change log, comparison in 3D | note, structure tree, parts list, drawing |
 
-Exported files carry the revision in their name, for example `Enclosure_v5.stl`. If it is missing, [[Abgleich]] tells you.
+To create a new revision:
+
+1. Right-click the part or the assembly in the structure tree and choose **New revision …**.
+2. The dialog suggests the next one, `v2` becomes `v3`. Enter what has changed under **Reason**.
+3. **Used in** lists the assemblies with this part. Ticked, the new revision applies there at once. Otherwise the previous one stays.
+4. Click **Apply**. The note now has a line with date and reason under **Revisions**.
+5. In Blender, the button **Apply revision** is waiting in the tab **Blendwerk**. Click it and save.
+
+It also works the other way round: in Blender, raise the field `revision` of the object under **Object Properties**, **Custom Properties**, and save. The note and the positions follow.
+
+- Frozen baselines keep the revision they had.
+- If Blender and Obsidian show different revisions, [[Abgleich]] names them. Blendwerk does not reset either of them.
+- Exported files carry the revision in their name, for example `Housing_v5.stl`. If it is missing, [[Abgleich]] says so.
 
 ## Renaming a part
 
@@ -244,7 +297,7 @@ At the top you choose assembly and depth (1), with the buttons below (2). If a p
 |---|---|
 | **Depth** | Down to which level the tree is expanded |
 | **Add part** | Add a part or subassembly with quantity and unit |
-| **Open in Blender** | Open the Blender file of the selected assembly |
+| **Open in Blender** | Look at the selected assembly in Blender, see [[#Whole assembly in Blender]] |
 | **3D view** | The whole assembly in 3D. Every row of the tree then gets a checkbox to show or hide it |
 | **Parts list** | PDF and CSV |
 
@@ -271,10 +324,12 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 
 | Entry | Effect |
 |---|---|
-| **Open in Blender** | Opens the Blender file with the part selected. If the file is already open, the running Blender is used. For an assembly made of several files, a dialog asks which one you want. |
+| **Open in Blender** | For a part, its Blender file opens with the part selected. An assembly opens as a whole, see [[#Whole assembly in Blender]]. If the file is already open, the running Blender is used |
+| **Open a single Blender file …** | Only for assemblies made of several files. A dialog asks which one |
 | **Open project folder** | Shows the folder of the project in the file explorer |
 | **Also back up to GitHub** | Creates the private copy on GitHub later on. Only shown while the project is backed up on the computer alone |
-| **Change properties** | Status, material and, for purchased parts, manufacturer, supplier and price. For a position: name, quantity, status, note, location and rotation. |
+| **Change properties** | Details of the part and of the position, see [[#Changing properties]] |
+| **New revision …** | Record the next revision with a reason, see [[#New revision]] |
 | **Move to another project** | A new number in another project, see [[#Moving to another project]] |
 | **Hide in 3D**, **Show in 3D** | Only while the 3D view of this assembly is open. Applies to all selected rows |
 | **Compare versions (3D)** | Look at earlier shapes of the part, see [[#Comparing versions of a part in 3D]] |
@@ -282,6 +337,24 @@ A part with the status **undecided** is noted but not settled yet. It does not c
 | **Copy part number**, **Copy description** or both | Puts the text on the clipboard |
 
 If a part is used several times, expand **positions** first, then right-click the single line.
+
+### Changing properties
+
+What belongs to the part applies wherever it is used. What belongs to the position applies only there.
+
+| Field | Belongs to | Meaning |
+|---|---|---|
+| **Name** | Position | A name for this position, see [[#Naming positions]] |
+| **Quantity**, **Unit** | Position | pcs, mm, cm, m, g or ml. With a location entered, a position stands for exactly one piece |
+| **Status** | Position | **active** is installed, **undecided** is noted and listed separately, **removed** is taken out and no longer counted anywhere |
+| **Note** | Position | Free text |
+| **Location**, **Rotation** | Position | In mm and degrees, see [[#Changing a location in Obsidian]] |
+| **Status** | Part, assembly | Free text, for example “in work” or “current” |
+| **Material** | Part | Chosen from the **Materials** in the settings. Blendwerk uses it to work out weight and material price |
+| **Manufacturer**, **Supplier**, **Order number** | Purchased part | Details for ordering |
+| **Price**, **Price is per** | Purchased part | Per piece or per metre |
+
+Quantity, unit, status, note and installed position can also be entered right away with **Add part**.
 
 ### Select and remove parts
 
@@ -322,6 +395,13 @@ The list of parts for the 3D view is the structure tree in the sidebar. It opens
 
 If the tree is closed, **More**, **Show structure tree** brings it back. The axes at the bottom right turn the view.
 
+| Mouse in the view | Effect |
+|---|---|
+| Drag with the left button | Rotate |
+| Wheel | Zoom in and out |
+| Drag with the right button | Pan |
+| Click on a part | Select it |
+
 | Button | Effect |
 |---|---|
 | **Selection only** | Show only the selected parts |
@@ -331,14 +411,32 @@ If the tree is closed, **More**, **Show structure tree** brings it back. The axe
 | **Drawing** | Drawing as a PDF |
 | **Regenerate** | Fetch the models from Blender again |
 | **More**, **Real colours** | The materials from Blender instead of one colour per part. A click then goes through glass to the part behind it |
-| **More**, **Check clashes** | Overlaps and smallest clearances of the visible parts |
-| **More**, **Add marker** | Text marker at a point of the model |
+| **More**, **Check clashes** | Overlaps and smallest clearances of the visible parts, see [[#Checking clashes]] |
+| **More**, **Add marker** | Text marker at a point of the model, see [[#Markers and saved views]] |
 | **More**, **Save view** | Put the picture with its markers into a note |
 
 > [!important] After changes in Blender
 > The 3D view shows the models as they were last generated. If they no longer match the notes or the Blender files, a message appears at the top. Click **Regenerate** first, then check or draw.
 
 **Real colours** shows colours, images, colour attributes and transparency. Of computed patterns such as noise only the average colour remains, and parts without a material keep their part colour. The coloured dots in the structure tree disappear while it is on. Blendwerk remembers your choice.
+
+### Checking clashes
+
+**More**, **Check clashes** compares all visible parts in their installed position. A list appears at the bottom, a click on a line shows the place in the model:
+
+- **Red:** The parts overlap. The line says how deep.
+- **Orange:** Faces touch exactly.
+- **Yellow:** The smallest clearance between two parts.
+
+**Show clearances up to (mm)** decides how close two parts have to be to appear in the list. Large assemblies take a while: hide what does not need checking first. **Cancel** stops the check and shows what has been found so far.
+
+### Markers and saved views
+
+1. Click **More**, **Add marker**, then a point on the model, and enter the text, for example “wall too thin here”. Add further markers the same way.
+2. Click **Stop adding markers** in the bar.
+3. Choose **More**, **Save view**. The picture goes into the note of the part or the assembly under **Views**, with its markers, a **Title** and, if you like, a **Comment**.
+
+Markers last as long as the view is open. Save first what you want to keep. **More**, **Clear markers** removes them all.
 
 ## Adding dimensions
 
@@ -369,6 +467,21 @@ The dimensions are stored with the part. If the part changes at that point, the 
 
 ![[Blendwerk-Handbook_Dreitafel.png|420]]
 
+A dialog asks before the drawing is made:
+
+| Choice | Meaning |
+|---|---|
+| **Drawing type** | Three-view drawing or the picture from the 3D view. If the **Explode** slider is at 0, the picture becomes an assembly drawing |
+| **Draw** | The whole assembly or a single part |
+| **Front view** | Which side is the main view at the top left |
+| **Hidden edges** | Add them as dashed lines |
+| **Section A-A** | Front or side view in section. **Section position** moves the cutting plane |
+| **Own dimensions** | Include the dimensions made with **Add dimension** |
+| **Sheet** | A4 portrait or A3 landscape |
+| **Style** | Line drawing or coloured by part |
+
+The choices from **Draw** to **Own dimensions** are only there for the three-view drawing.
+
 > [!note] Same day, same file
 > A second drawing of the same kind on the same day replaces the first one. To keep both, rename the first one before.
 
@@ -387,7 +500,7 @@ The layout follows the German DIN standards, but it has not been checked against
 
 **More**, **Freeze baseline** records which parts belong to the assembly in which revision, for example before a print. With the check boxes you include undecided parts or leave some out. This is how variants of the same assembly are made.
 
-**Compare baselines** shows the differences and saves an Excel file next to them:
+**More**, **Compare baselines** asks for **A (old)** and **B (new)**. B can also be the **current state**, the assembly as it is now. The result shows the differences, with an Excel file next to it:
 
 - **Green:** new
 - **Yellow:** changed
@@ -399,9 +512,9 @@ Right-click a part in the structure tree and choose **Compare versions (3D)**. O
 
 The versions come from the backup of the project: every time you save in Blender counts, but only those that changed the shape are listed. Moving or rotating alone does not make a new version. The first time, Blendwerk reads all backed-up files, which can take a minute. After that it is quick.
 
-- **Side by side**, **Overlaid** with a blend slider or **Deviation of B from A**. In the deviation, B is smaller than A where it is blue and larger where it is red.
-- **Section** along X, Y or Z. The cut faces are hatched, so you see wall thickness and solid material. When overlaid, grey is what both have, orange is only in A and blue only in B. If a model is not closed, the cut stays open there and a note appears at the bottom left.
-- **Measure** and **Marker** as in the 3D view, also on the cut face.
+- **Side by side**, **Overlaid** with a blend slider or **Deviation of B from A**. In the deviation, B is smaller than A where it is blue and larger where it is red. **Scale ± mm** sets the deviation at which the colour is full, empty means automatic.
+- **Section** along X, Y or Z. The slider moves the section, **flip** shows the other half. The cut faces are hatched, so you see wall thickness and solid material. When overlaid, grey is what both have, orange is only in A and blue only in B. If a model is not closed, the cut stays open there and a note appears at the bottom left.
+- **Measure** and **Marker** as in the 3D view, also on the cut face. **Save view** puts the picture into the note of the part, **More**, **Clear markers** removes the markers.
 - If the origin of the part moved between the versions, Blendwerk places B on A. The line at the bottom says by how much.
 - Below the versions, both lists also contain the STL and GLB files from the project folders. This lets you compare the current version with what you printed, for example. Blendwerk does not move files. **More**, **Search files again** finds new ones.
 
@@ -427,7 +540,44 @@ The versions come from the backup of the project: every time you save in Blender
 | A message says the Blendwerk scripts are missing | Start the installation again |
 | The tab **Blendwerk** is missing in Blender | See [[#Connecting Blender]] |
 | **new location** does not disappear | Not applied in Blender yet, or not saved afterwards |
+| A part cannot be edited in the whole assembly in Blender | That is intended. Click the part, tab **Blendwerk**, **Open original** |
+| **Apply revision** does not go away | Not clicked in Blender yet, or not saved afterwards |
 | A new button is missing after an update | Reload Obsidian with `Ctrl+R` |
+
+## Settings
+
+The gear at the top right of the structure tree opens them. Or in Obsidian under **Settings**, **Blendwerk**.
+
+| Setting | Effect |
+|---|---|
+| **Sprache / Language** | For Obsidian, Blender, parts lists and drawings |
+| **Handbook** | **Open** it, or **As PDF** for printing |
+| **Setup** | **Check** shows whether Blender, Python and the backup are ready |
+| **Materials** | Name, density and price per kilogram. **Edit** changes and adds them |
+| **More search folders** | Additional folders with STL and GLB files for the comparison in 3D, one path per line |
+| **Script folder**, **Python** | Set by the installation. Clearing the field restores that |
+
+## Keys and commands
+
+| Key | Where | Effect |
+|---|---|---|
+| `Ctrl` and click | Structure tree | Select further parts |
+| `Shift` and click | Structure tree | Select all parts in between |
+| Double-click | Structure tree | Open the note |
+| `Ctrl+C` | Structure tree | Copy part number and description |
+| `Del` | Structure tree | Remove from the assembly, after asking |
+| `N` | Blender | Sidebar with the tab **Blendwerk** |
+| `Ctrl+P` | Obsidian | All commands. Type `Blendwerk` to see those of Blendwerk |
+
+With `Ctrl+P` you reach the following without the structure tree:
+
+- **Open handbook**, **Handbook as PDF**, **Check setup**
+- **Add new project**, **Create new part (purchased part)**, **Structure tree of the assembly**
+- **Compare revisions** and, in a note with links to STL or GLB files, **Compare revisions from this note**
+- while the note of an assembly is open: **Show assembly in 3D**, **Create parts list of the assembly**, **Freeze baseline of the assembly**, **Compare baselines of the assembly**
+- while the note of a part is open: **Compare versions of this part (3D)**
+
+You can assign your own shortcuts in Obsidian under **Settings**, **Hotkeys**.
 
 ## Where things are
 
@@ -435,6 +585,7 @@ The versions come from the backup of the project: every time you save in Blender
 |---|---|
 | Notes, PDFs, 3D models | Obsidian, `Projekte/PLM` |
 | Scripts and settings | The folder is shown in the Obsidian settings under **Blendwerk**, usually `%USERPROFILE%\Blendwerk\werkzeuge`. The settings are in `plm_config.json`. |
+| Whole assemblies for Blender | `%USERPROFILE%\Blendwerk\baugruppen`. May be deleted, Blendwerk puts them together again. Versions you saved yourself are there too. |
 | Backup on the computer | Folder `repos` next to the scripts. Do not delete it when tidying up, all old versions are in there. |
 | Backup on the internet | GitHub, one private repository `plm-…` per project |
 

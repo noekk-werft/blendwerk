@@ -250,5 +250,12 @@
 "Das gehört schon zu %s.": "This already belongs to %s.",
 "Mit dieser Teilenummer geht das nicht: %s": "This does not work with this part number: %s",
 "Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Nothing was changed because a file could not be written: %s",
-"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s is open in another program right now. Please close it there and try again."
+"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s is open in another program right now. Please close it there and try again.",
+"Revisionen": "Revisions",
+"Baugruppe oder Teil nicht gefunden: %s": "Assembly or part not found: %s",
+"Bitte eine kurze Revision eintragen, zum Beispiel v2.": "Please enter a short revision, for example v2.",
+"%s hat schon die Revision %s.": "%s already is revision %s.",
+"- `%s` Revision %s aus Blender übernommen": "- `%s` revision %s taken over from Blender",
+"- `%s` Revision weicht ab: Blender %s, Obsidian %s. In Blender im Reiter Blendwerk übernehmen.": "- `%s` revision differs: Blender %s, Obsidian %s. Apply it in Blender in the Blendwerk tab.",
+"| Rev | Änderung | Dateien |": "| Rev | Change | Files |"
 }

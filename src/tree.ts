@@ -1,7 +1,8 @@
 import { debounce, ItemView, Menu, Notice, setIcon, TFile, WorkspaceLeaf, App } from "obsidian";
 import { lagetext, loNotizen, stellenname, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
-import { inBlenderOeffnen, PropertiesModal } from "./properties";
+import { dateiOeffnen, inBlenderOeffnen, PropertiesModal } from "./properties";
+import { RevisionModal } from "./revision";
 import { LinkModal } from "./link";
 import { beiAuswahl, beiSicht, glied, liegtIn, melde, sicht3d, Teil3d } from "./selection";
 import { Ausbau, RemoveModal } from "./remove";
@@ -58,7 +59,7 @@ export class TreeView extends ItemView {
     const rad = oben.createEl("button", { cls: "clickable-icon plm-tree-rad", attr: { "aria-label": tr("Einstellungen von Blendwerk") } }); setIcon(rad, "settings"); rad.onclick = () => einstellungen(this.app);
     const knopf = (name: string, hinweis: string, tu: (e: MouseEvent) => void) => { const b = bar.createEl("button", { text: name, attr: { title: hinweis } }); b.onclick = tu; return b; };
     knopf(tr("Teil hinzufügen"), tr("Teil oder Unterbaugruppe dieser Baugruppe zuordnen (legt eine Verknüpfung an)"), () => { if (this.ci) new PartPicker(this.app, this.ci, this.s?.tools).open(); });
-    knopf(tr("In Blender öffnen"), tr("Blender-Datei dieser Baugruppe öffnen"), () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); });
+    knopf(tr("In Blender öffnen"), tr("Diese Baugruppe in Blender öffnen, auch wenn sie aus mehreren Dateien besteht"), () => { if (this.ci && this.s) inBlenderOeffnen(this.app, this.s, this.ci.basename, text(this.fm(this.ci).teilenummer)); });
     knopf(tr("3D-Ansicht"), tr("Ganze Baugruppe in 3D. Hier im Baum bekommt dann jede Zeile einen Haken zum Ein- und Ausblenden."), () => { if (this.ci) void open3d(this.app, this.ci); });
     knopf(tr("Stückliste"), tr("Stückliste der Baugruppe erstellen (PDF, CSV)"), () => { if (this.ci && this.onBom) this.onBom(this.ci); });
     knopf(tr("Mehr") + " ▾", tr("Anlegen, Stände, Projektordner, Anzeige, Handbuch"), (e) => this.mehr(e));
@@ -113,6 +114,14 @@ export class TreeView extends ItemView {
     n.kinder = n.kinder.map((k) => ({ ...this.build(k.file, k.name, k.menge, k.einheit, new Set([...pfad, file.path]), k.lo), stellen: k.stellen }));
     n.kinder.sort((a, b) => String(this.num(a)).localeCompare(String(this.num(b))) || a.name.localeCompare(b.name));
     return n;
+  }
+  /** Blender-Dateien, auf die sich die Teile einer Baugruppe verteilen */
+  blender(f: TFile, aus = new Set<string>(), pfad = new Set<string>()): Set<string> {
+    if (pfad.has(f.path)) return aus;
+    pfad.add(f.path);
+    const datei = this.tags(f).includes("plm-ci") ? null : /^\s*(.+?\.blend)/i.exec(text(this.fm(f).blender)); if (datei) aus.add(datei[1]);
+    for (const l of this.los) if (l.ci?.path === f.path && l.ds) this.blender(l.ds, aus, pfad);
+    return aus;
   }
   num(n: Knoten) { return n.file ? (text(this.fm(n.file).teilenummer) || "~") : "~"; }
 
@@ -390,10 +399,12 @@ export class TreeView extends ItemView {
     e.preventDefault(); if (ausbau) this.sichtMenue(menu);
     const ci = !!f && this.tags(f).includes("plm-ci"), projekt = nr ? projektVon(s.tools, nr) : undefined;
     if (nr && (ci || text(m.blender))) menu.addItem((i) => i.setTitle(tr("„{0}“ in Blender öffnen", name)).setIcon("box").onClick(() => inBlenderOeffnen(this.app, s, name, nr, ci ? "" : lo?.objekt ?? "")));
+    if (nr && ci && f && this.blender(f).size > 1) menu.addItem((i) => i.setTitle(tr("Einzelne Blender-Datei öffnen …")).setIcon("file-box").onClick(() => dateiOeffnen(this.app, s, name, nr)));
     if (f && nr && !ci && text(m.blender)) menu.addItem((i) => i.setTitle(tr("Stände vergleichen (3D)")).setIcon("boxes").onClick(() => this.onStaende?.(f)));
     if (projekt) menu.addItem((i) => i.setTitle(tr("Projektordner öffnen ({0})", projekt.name)).setIcon("folder-open").onClick(() => ordnerOeffnen(projekt)));
     if (projekt && nurLokal(projekt)) menu.addItem((i) => i.setTitle(tr("Auch zu GitHub sichern ({0})", projekt.name)).setIcon("upload-cloud").onClick(() => new GithubModal(this.app, s, projekt).open()));
     if (f || lo) menu.addItem((i) => i.setTitle(tr("Eigenschaften ändern")).setIcon("pencil").onClick(() => new PropertiesModal(this.app, s, f, lo?.file ?? null, anzahl).open()));
+    if (f && nr) menu.addItem((i) => i.setTitle(tr("Neue Revision …")).setIcon("git-commit-vertical").onClick(() => new RevisionModal(this.app, s, nr, name).open()));
     if (f && nr) this.umziehen(menu, [f]);
     if (f) menu.addItem((i) => i.setTitle(tr("Notiz öffnen")).setIcon("file-text").onClick(() => void this.app.workspace.getLeaf("tab").openFile(f)));
     if (lo) menu.addItem((i) => i.setTitle(tr("Notiz der Einbaustelle öffnen")).setIcon("link").onClick(() => void this.app.workspace.getLeaf("tab").openFile(lo.file)));

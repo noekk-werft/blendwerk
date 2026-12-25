@@ -357,7 +357,6 @@
 " und {0} weitere": " and {0} more",
 "Projektordner": "Project folder",
 "In Blender öffnen": "Open in Blender",
-"Blender-Datei dieser Baugruppe öffnen": "Open the Blender file of this assembly",
 "Noch kein Projekt angelegt": "No project created yet",
 "Projektordner öffnen ({0})": "Open project folder ({0})",
 "Die Anmeldung ist nur einmal nötig. Danach legt Blendwerk das private Repository an und überträgt die Sicherung.": "You only need to sign in once. Blendwerk then creates the private repository and transfers the backup.",
@@ -519,5 +518,19 @@
 "Jedes Teil gehört zu einem Projekt, und es gibt noch keins. Im Strukturbaum unter „Mehr“ auf „Neues Projekt“ klicken.": "Every part belongs to a project, and there is none yet. In the structure tree, under “More”, click “New project”.",
 "Status": "Status",
 "Revision": "Revision",
-"Text": "Text"
+"Text": "Text",
+"Nicht dabei, weil Blender die Datei nicht lesen konnte: {0}": "Left out because Blender could not read the file: {0}",
+"Deine selbst gespeicherte Fassung ist aufgehoben als {0}.": "The version you saved yourself is kept as {0}.",
+"Neue Revision: {0}": "New revision: {0}",
+"Neue Revision": "New revision",
+"Neue Revision …": "New revision …",
+"Grund": "Reason",
+"Steht mit dem Datum in der Notiz unter „Revisionen“": "Kept with the date in the note under “Revisions”",
+"z. B. Wand 2 mm dicker": "e.g. wall 2 mm thicker",
+"Eingebaut in": "Used in",
+"Mit Haken gilt dort gleich die neue Revision. Ohne bleibt die bisherige eingetragen.": "Ticked: the new revision applies there at once. Otherwise the previous one stays.",
+"In {0} wartet die neue Revision danach im Reiter Blendwerk auf „Revision übernehmen“.": "In {0} the new revision then waits in the Blendwerk tab for “Apply revision”.",
+"{0} hat jetzt die Revision {1}.": "{0} is now revision {1}.",
+"Diese Baugruppe in Blender öffnen, auch wenn sie aus mehreren Dateien besteht": "Open this assembly in Blender, even if it consists of several files",
+"Einzelne Blender-Datei öffnen …": "Open a single Blender file …"
 }

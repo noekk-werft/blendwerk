@@ -1,6 +1,6 @@
 ---
 tags: [plm, doku]
-stand: 2026-12-24
+stand: 2026-12-25
 ---
 
 # Blendwerk
@@ -85,7 +85,7 @@ L'installation active l'extension **Blendwerk** dans Blender. Pour savoir si ell
 
 ![[Blendwerk-Manuel_Blender.svg]]
 
-Si l'onglet manque, cherchez **Blendwerk** sous **Édition**, **Préférences**, **Add-ons** (en anglais **Edit**, **Preferences**) et cochez la case. Vous pouvez aussi y désactiver séparément la synchronisation à l'enregistrement, les images d'aperçu et la sauvegarde.
+Si l'onglet manque, cherchez **Blendwerk** sous **Édition**, **Préférences**, **Add-ons** (en anglais **Edit**, **Preferences**) et cochez la case. Les autres réglages et le rôle des boutons de l'onglet sont décrits sous [[#L'onglet Blendwerk dans Blender]].
 
 Si vous avez plusieurs versions de Blender, l'extension est active uniquement dans celle que vous avez choisie. Pour une autre version, relancez l'installation et choisissez cette version.
 
@@ -215,14 +215,67 @@ Si une pièce ou un assemblage convient mieux à un autre projet, faites un clic
 
 Pour la lancer à la main : onglet **Blendwerk**, **Synchroniser maintenant**. Le résultat se trouve dans [[Abgleich]].
 
+## L'onglet Blendwerk dans Blender
+
+Touche `N`, onglet **Blendwerk**. En haut figurent le numéro, la révision et la désignation de la pièce sélectionnée. Un bouton n'apparaît que s'il a quelque chose à faire.
+
+| Bouton | Effet |
+|---|---|
+| **Attribuer un numéro de pièce** | Demande le projet, le type, la désignation, la révision et l'assemblage, voir [[#Nouvelle pièce depuis Blender]] |
+| **Ajouter comme emplacement supplémentaire de …** | Transforme des objets identiques en emplacements de la même pièce, voir [[#Utiliser plusieurs fois la même pièce]] |
+| **En faire une pièce à part** | Sépare une copie de son original |
+| **Reprendre la révision** | Inscrit la nouvelle révision d'Obsidian, voir [[#Nouvelle révision]] |
+| **Appliquer**, **Ignorer** | Accepter ou oublier une nouvelle position venue d'Obsidian, voir [[#Changer une position dans Obsidian]] |
+| **Renommer les objets** | Reprend d'Obsidian les noms des emplacements, voir [[#Nommer les emplacements]] |
+| **Reprendre les numéros** | Inscrit les nouveaux numéros après un déplacement, voir [[#Déplacer vers un autre projet]] |
+| **Récupérer le projet** | Seulement dans les fichiers d'un projet archivé, voir [[#Archiver un projet]] |
+| **Ouvrir l'original**, **Mettre à jour** | Seulement dans l'assemblage complet, voir [[#Assemblage complet dans Blender]] |
+| **Synchroniser maintenant** | La même synchronisation que lors de l'enregistrement |
+
+Ce qu'un bouton reprend d'Obsidian dans le fichier s'annule avec `Ctrl+Z`. Vous enregistrez ensuite à la main.
+
+Dans Blender, sous **Édition**, **Préférences**, **Add-ons**, **Blendwerk**, se trouvent ces réglages :
+
+| Réglage | Effet |
+|---|---|
+| **Synchroniser après l'enregistrement** | Désactivé, la synchronisation ne se fait plus qu'avec le bouton |
+| **Sauvegarder après l'enregistrement (commit et push avec Git)** | La sauvegarde de chaque version |
+| **Recalculer les images d'aperçu** | Les images dans les notes |
+| **Dossier des scripts**, **Python** | Laissez vide pour garder ce que l'installation a défini |
+
+## Assemblage complet dans Blender
+
+Choisissez l'assemblage dans l'arborescence et cliquez sur **Ouvrir dans Blender**. Si ses pièces se trouvent dans plusieurs fichiers Blender, Blendwerk les réunit dans une vue commune, chaque pièce à sa position de montage et avec ses matières. Si tout se trouve dans un seul fichier, c'est lui qui s'ouvre.
+
+- **Modifier quelque chose :** la vue commune sert à regarder, les modifications se font dans l'original. Cliquez sur la pièce, puis sur **Ouvrir l'original** dans l'onglet **Blendwerk**. Elle y est déjà sélectionnée.
+- **Reprendre la modification :** **Mettre à jour** recompose la vue à partir des fichiers enregistrés. Ce que vous n'avez déplacé qu'ici revient en place. Le prochain **Ouvrir dans Blender** le fait de lui-même.
+- **Votre propre version :** vous pouvez ajouter des lumières et une caméra, calculer une image et enregistrer. Avant de recomposer la vue, Blendwerk conserve votre version avec la date dans son nom.
+- **Un seul fichier :** clic droit sur l'assemblage, **Ouvrir un seul fichier Blender …**, ou clic droit sur la pièce elle-même.
+
 ## Nouvelle révision
 
-La révision se trouve à deux endroits, et vous modifiez les deux à la main :
+Blendwerk garde l'histoire d'une pièce de deux façons :
 
-1. Dans la note de la pièce, le champ `revision`.
-2. Dans Blender, sur l'objet, sous **Propriétés de l'objet**, **Propriétés personnalisées**, le champ `revision`.
+| | Version sauvegardée | Révision |
+|---|---|---|
+| **Créée** | à chaque enregistrement dans Blender, d'elle-même | quand vous le décidez |
+| **Utilité** | revenir en arrière et comparer | un état qui porte un nom, par exemple avant une impression |
+| **S'appelle** | date et heure | `v1`, `v2` et ainsi de suite |
+| **Visible dans** | journal des modifications, comparaison en 3D | note, arborescence, nomenclature, plan |
 
-Les fichiers exportés portent la révision dans leur nom, par exemple `Boitier_v5.stl`. Si elle manque, [[Abgleich]] le signale.
+Pour créer une nouvelle révision :
+
+1. Faites un clic droit sur la pièce ou l'assemblage dans l'arborescence et choisissez **Nouvelle révision …**.
+2. La fenêtre propose la suivante, `v2` devient `v3`. Inscrivez sous **Raison** ce qui a changé.
+3. **Monté dans** énumère les assemblages avec cette pièce. Si la case est cochée, la nouvelle révision s'y applique tout de suite. Sinon l'ancienne reste inscrite.
+4. Cliquez sur **Appliquer**. La note contient maintenant, sous **Révisions**, une ligne avec la date et la raison.
+5. Dans Blender, le bouton **Reprendre la révision** attend dans l'onglet **Blendwerk**. Cliquez dessus et enregistrez.
+
+L'inverse est possible aussi : dans Blender, augmentez le champ `revision` de l'objet sous **Propriétés de l'objet**, **Propriétés personnalisées**, puis enregistrez. La note et les emplacements suivent.
+
+- Les états figés gardent la révision de l'époque.
+- Si Blender et Obsidian indiquent des révisions différentes, [[Abgleich]] les signale. Blendwerk ne modifie aucune des deux.
+- Les fichiers exportés portent la révision dans leur nom, par exemple `Boitier_v5.stl`. Si elle manque, [[Abgleich]] le signale.
 
 ## Renommer une pièce
 
@@ -244,7 +297,7 @@ En haut, vous choisissez l'assemblage et le niveau (1), les boutons se trouvent 
 |---|---|
 | **Niveau** | Jusqu'à quel niveau l'arbre est déplié |
 | **Ajouter une pièce** | Ajouter une pièce ou un sous-ensemble avec quantité et unité |
-| **Ouvrir dans Blender** | Ouvrir le fichier Blender de l'assemblage choisi |
+| **Ouvrir dans Blender** | Voir l'assemblage choisi dans Blender, voir [[#Assemblage complet dans Blender]] |
 | **Vue 3D** | Tout l'assemblage en 3D. Chaque ligne de l'arbre reçoit alors une case pour l'afficher ou la masquer |
 | **Nomenclature** | PDF et CSV |
 
@@ -271,10 +324,12 @@ Une pièce avec le statut **à décider** est notée, mais pas encore retenue. E
 
 | Entrée | Effet |
 |---|---|
-| **Ouvrir dans Blender** | Ouvre le fichier Blender avec la pièce sélectionnée. Si le fichier est déjà ouvert, le Blender en cours est utilisé. Pour un assemblage composé de plusieurs fichiers, une fenêtre demande lequel ouvrir. |
+| **Ouvrir dans Blender** | Pour une pièce, son fichier Blender s'ouvre avec la pièce sélectionnée. Un assemblage s'ouvre en entier, voir [[#Assemblage complet dans Blender]]. Si le fichier est déjà ouvert, le Blender en cours est utilisé |
+| **Ouvrir un seul fichier Blender …** | Seulement pour les assemblages composés de plusieurs fichiers. Une fenêtre demande lequel |
 | **Ouvrir le dossier du projet** | Affiche le dossier du projet dans l'Explorateur |
 | **Sauvegarder aussi sur GitHub** | Crée après coup la copie privée sur GitHub. Visible seulement tant que la sauvegarde se trouve uniquement sur l'ordinateur |
-| **Modifier les propriétés** | Statut, matière et, pour les pièces du commerce, fabricant, fournisseur et prix. Pour un emplacement : nom, quantité, statut, remarque, position et rotation. |
+| **Modifier les propriétés** | Indications sur la pièce et sur l'emplacement, voir [[#Modifier les propriétés]] |
+| **Nouvelle révision …** | Noter la révision suivante avec sa raison, voir [[#Nouvelle révision]] |
 | **Déplacer vers un autre projet** | Un nouveau numéro dans un autre projet, voir [[#Déplacer vers un autre projet]] |
 | **Masquer en 3D**, **Afficher en 3D** | Seulement tant que la vue 3D de cet assemblage est ouverte. Vaut pour toutes les lignes sélectionnées |
 | **Comparer les versions (3D)** | Voir les formes antérieures de la pièce, voir [[#Comparer les versions d'une pièce en 3D]] |
@@ -282,6 +337,24 @@ Une pièce avec le statut **à décider** est notée, mais pas encore retenue. E
 | **Copier le numéro de pièce**, **Copier la désignation** ou les deux | Place le texte dans le presse-papiers |
 
 Si une pièce est utilisée plusieurs fois, dépliez d'abord **emplacements**, puis faites un clic droit sur la ligne voulue.
+
+### Modifier les propriétés
+
+Ce qui est inscrit sur la pièce vaut partout où elle est utilisée. Ce qui est inscrit sur l'emplacement ne vaut que là.
+
+| Champ | Appartient à | Signification |
+|---|---|---|
+| **Nom** | Emplacement | Un nom propre à cet endroit, voir [[#Nommer les emplacements]] |
+| **Quantité**, **Unité** | Emplacement | pce, mm, cm, m, g ou ml. Avec une position inscrite, un emplacement vaut pour une seule pièce |
+| **Statut** | Emplacement | **actif** : montée, **à décider** : notée et comptée à part, **supprimé** : retirée et comptée nulle part |
+| **Remarque** | Emplacement | Texte libre |
+| **Position**, **Rotation** | Emplacement | En mm et en degrés, voir [[#Changer une position dans Obsidian]] |
+| **Statut** | Pièce, assemblage | Texte libre, par exemple « en cours » ou « actuel » |
+| **Matière** | Pièce | À choisir parmi les **Matières** des paramètres. Blendwerk en déduit le poids et le prix de la matière |
+| **Fabricant**, **Fournisseur**, **Référence** | Pièce du commerce | Indications pour la commande |
+| **Prix**, **Prix par** | Pièce du commerce | Par pièce ou par mètre |
+
+La quantité, l'unité, le statut, la remarque et la position de montage peuvent aussi être inscrits dès **Ajouter une pièce**.
 
 ### Sélectionner et retirer des pièces
 
@@ -322,6 +395,13 @@ La liste des pièces de la vue 3D est l'arborescence dans la barre latérale. El
 
 Si l'arbre est fermé, **Plus**, **Afficher l'arborescence** le fait revenir. Les axes en bas à droite tournent la vue.
 
+| Souris dans la vue | Effet |
+|---|---|
+| Glisser avec le bouton gauche | Tourner |
+| Molette | Se rapprocher et s'éloigner |
+| Glisser avec le bouton droit | Déplacer la vue |
+| Clic sur une pièce | La sélectionner |
+
 | Bouton | Effet |
 |---|---|
 | **Sélection seule** | Afficher uniquement les pièces sélectionnées |
@@ -331,14 +411,32 @@ Si l'arbre est fermé, **Plus**, **Afficher l'arborescence** le fait revenir. Le
 | **Plan** | Plan en PDF |
 | **Régénérer** | Aller rechercher les modèles dans Blender |
 | **Plus**, **Couleurs réelles** | Les matières de Blender au lieu d'une couleur par pièce. Un clic traverse alors le verre jusqu'à la pièce située derrière |
-| **Plus**, **Vérifier les collisions** | Chevauchements et plus petits jeux des pièces visibles |
-| **Plus**, **Ajouter un marqueur** | Un texte à un endroit du modèle |
+| **Plus**, **Vérifier les collisions** | Chevauchements et plus petits jeux des pièces visibles, voir [[#Vérifier les collisions]] |
+| **Plus**, **Ajouter un marqueur** | Un texte à un endroit du modèle, voir [[#Marqueurs et vues enregistrées]] |
 | **Plus**, **Enregistrer la vue** | Placer l'image avec ses marqueurs dans une note |
 
 > [!important] Après des modifications dans Blender
 > La vue 3D montre les modèles tels qu'ils ont été générés la dernière fois. S'ils ne correspondent plus aux notes ou aux fichiers Blender, un message apparaît en haut. Cliquez d'abord sur **Régénérer**, puis vérifiez ou dessinez.
 
 **Couleurs réelles** montre les couleurs, les images, les attributs de couleur et la transparence. Des motifs calculés, comme le bruit, il ne reste que la couleur moyenne, et les pièces sans matière gardent leur couleur de pièce. Les points de couleur de l'arborescence disparaissent pendant ce temps. Blendwerk retient votre choix.
+
+### Vérifier les collisions
+
+**Plus**, **Vérifier les collisions** compare toutes les pièces visibles dans leur position de montage. Une liste apparaît en bas, un clic sur une ligne montre l'endroit sur le modèle :
+
+- **Rouge :** les pièces se chevauchent. La ligne indique la profondeur.
+- **Orange :** des faces se touchent exactement.
+- **Jaune :** le plus petit jeu entre deux pièces.
+
+**Afficher les jeux jusqu'à (mm)** fixe la distance à partir de laquelle une paire figure dans la liste. Les grands assemblages demandent un peu de temps : masquez d'abord ce qui n'est pas à vérifier. **Annuler** arrête la vérification et montre ce qui a été trouvé jusque-là.
+
+### Marqueurs et vues enregistrées
+
+1. Cliquez sur **Plus**, **Ajouter un marqueur**, puis sur un endroit du modèle, et saisissez le texte, par exemple « paroi trop mince ici ». Placez les autres marqueurs de la même façon.
+2. Cliquez sur **Terminer l'ajout de marqueurs** dans la barre.
+3. Choisissez **Plus**, **Enregistrer la vue**. L'image va dans la note de la pièce ou de l'assemblage, sous **Vues**, avec ses marqueurs, un **Titre** et, si vous le souhaitez, un **Commentaire**.
+
+Les marqueurs restent tant que la vue est ouverte. Enregistrez d'abord ce que vous voulez garder. **Plus**, **Effacer les marqueurs** les supprime tous.
 
 ## Ajouter des cotes
 
@@ -369,6 +467,21 @@ Les cotes sont enregistrées avec la pièce. Si la pièce change à cet endroit,
 
 ![[Blendwerk-Manuel_Dreitafel.png|420]]
 
+Une fenêtre pose ces questions avant de créer le plan :
+
+| Choix | Signification |
+|---|---|
+| **Type de plan** | Plan en trois vues ou image de la vue 3D. Si le curseur **Éclaté** est sur 0, l'image devient un plan d'ensemble |
+| **Objet du plan** | Tout l'assemblage ou une seule pièce |
+| **Vue de face** | Le côté affiché comme vue principale en haut à gauche |
+| **Arêtes cachées** | Les dessiner en traits interrompus |
+| **Coupe A-A** | Vue de face ou de côté en coupe. **Position de la coupe** déplace le plan de coupe |
+| **Cotes personnelles** | Inscrire les cotes créées avec **Ajouter une cote** |
+| **Feuille** | A4 portrait ou A3 paysage |
+| **Style** | Dessin au trait ou en couleur par pièce |
+
+Les choix de **Objet du plan** à **Cotes personnelles** n'existent que pour le plan en trois vues.
+
 > [!note] Même jour, même fichier
 > Un deuxième plan du même type le même jour remplace le premier. Pour garder les deux, renommez d'abord le premier.
 
@@ -387,7 +500,7 @@ La mise en page suit les normes allemandes DIN, mais elle n'a pas été vérifi�
 
 **Plus**, **Figer un état** note quelles pièces font partie de l'assemblage et dans quelle révision, par exemple avant une impression. Avec les cases, vous incluez des pièces à décider ou vous en laissez de côté. C'est ainsi que naissent les variantes d'un même assemblage.
 
-**Comparer les états** montre les différences et place un fichier Excel à côté :
+**Plus**, **Comparer les états** demande **A (ancien)** et **B (nouveau)**. B peut aussi être l'**état actuel**, c'est-à-dire l'assemblage tel qu'il est maintenant. Le résultat montre les différences, avec un fichier Excel à côté :
 
 - **Vert :** nouveau
 - **Jaune :** modifié
@@ -399,9 +512,9 @@ Faites un clic droit sur une pièce dans l'arborescence et choisissez **Comparer
 
 Les versions viennent de la sauvegarde du projet : chaque enregistrement dans Blender compte, mais seules les versions dont la forme a changé figurent dans la liste. Un simple déplacement ou une rotation ne donne pas de nouvelle version. La première fois, Blendwerk lit tous les fichiers sauvegardés, ce qui peut prendre une minute. Ensuite, c'est rapide.
 
-- **Côte à côte**, **Superposées** avec un curseur de fondu ou **Écart de B par rapport à A**. Dans l'écart, B est plus petit que A là où c'est bleu et plus grand là où c'est rouge.
-- **Coupe** selon X, Y ou Z. Les surfaces de coupe sont hachurées, vous voyez ainsi l'épaisseur des parois et la matière pleine. En superposition, le gris est commun aux deux, l'orange se trouve seulement dans A et le bleu seulement dans B. Si un modèle n'est pas fermé, la coupe y reste ouverte et une indication apparaît en bas à gauche.
-- **Mesurer** et **Marqueur** comme dans la vue 3D, aussi sur la surface de coupe.
+- **Côte à côte**, **Superposées** avec un curseur de fondu ou **Écart de B par rapport à A**. Dans l'écart, B est plus petit que A là où c'est bleu et plus grand là où c'est rouge. **Échelle ± mm** fixe l'écart à partir duquel la couleur est pleine, vide signifie automatique.
+- **Coupe** selon X, Y ou Z. Le curseur déplace la coupe, **inverser** montre l'autre moitié. Les surfaces de coupe sont hachurées, vous voyez ainsi l'épaisseur des parois et la matière pleine. En superposition, le gris est commun aux deux, l'orange se trouve seulement dans A et le bleu seulement dans B. Si un modèle n'est pas fermé, la coupe y reste ouverte et une indication apparaît en bas à gauche.
+- **Mesurer** et **Marqueur** comme dans la vue 3D, aussi sur la surface de coupe. **Enregistrer la vue** place l'image dans la note de la pièce, **Plus**, **Effacer les marqueurs** enlève les marqueurs.
 - Si l'origine de la pièce a bougé entre les versions, Blendwerk place B sur A. La ligne du bas indique de combien.
 - Sous les versions, les deux listes contiennent aussi les fichiers STL et GLB des dossiers de projet. Vous comparez ainsi, par exemple, la version actuelle avec ce que vous avez imprimé. Blendwerk ne déplace aucun fichier. **Plus**, **Rechercher à nouveau les fichiers** trouve les nouveaux.
 
@@ -427,7 +540,44 @@ Les versions viennent de la sauvegarde du projet : chaque enregistrement dans B
 | Un message dit que les scripts Blendwerk manquent | Relancez l'installation |
 | L'onglet **Blendwerk** manque dans Blender | Voir [[#Relier Blender]] |
 | **nouvelle position** ne disparaît pas | Pas encore appliquée dans Blender, ou pas enregistrée ensuite |
+| Une pièce ne se modifie pas dans l'assemblage complet dans Blender | C'est voulu. Cliquez sur la pièce, onglet **Blendwerk**, **Ouvrir l'original** |
+| **Reprendre la révision** ne disparaît pas | Pas encore cliqué dans Blender, ou pas enregistré ensuite |
 | Un nouveau bouton manque après une mise à jour | Rechargez Obsidian avec `Ctrl+R` |
+
+## Paramètres
+
+La roue dentée en haut à droite de l'arborescence les ouvre. Ou dans Obsidian sous **Paramètres**, **Blendwerk**.
+
+| Paramètre | Effet |
+|---|---|
+| **Sprache / Language** | Pour Obsidian, Blender, les nomenclatures et les plans |
+| **Manuel** | **Ouvrir** ou **En PDF** pour l'imprimer |
+| **Installation** | **Vérifier** montre si Blender, Python et la sauvegarde sont prêts |
+| **Matières** | Nom, masse volumique et prix par kilogramme. **Modifier** les change et les complète |
+| **Autres dossiers de recherche** | Dossiers supplémentaires avec des fichiers STL et GLB pour la comparaison en 3D, un chemin par ligne |
+| **Dossier des scripts**, **Python** | Inscrits par l'installation. Vider le champ rétablit cette valeur |
+
+## Touches et commandes
+
+| Touche | Où | Effet |
+|---|---|---|
+| `Ctrl` et clic | Arborescence | Sélectionner d'autres pièces |
+| `Maj` et clic | Arborescence | Sélectionner toutes les pièces entre les deux |
+| Double-clic | Arborescence | Ouvrir la note |
+| `Ctrl+C` | Arborescence | Copier le numéro de pièce et la désignation |
+| `Suppr` | Arborescence | Retirer de l'assemblage, après confirmation |
+| `N` | Blender | Barre latérale avec l'onglet **Blendwerk** |
+| `Ctrl+P` | Obsidian | Toutes les commandes. Tapez `Blendwerk` pour voir celles de Blendwerk |
+
+Avec `Ctrl+P`, vous accédez aussi sans l'arborescence à :
+
+- **Ouvrir le manuel**, **Manuel en PDF**, **Vérifier l'installation**
+- **Ajouter un projet**, **Créer une pièce (pièce du commerce)**, **Arborescence de l'assemblage**
+- **Comparer les révisions** et, dans une note avec des liens vers des fichiers STL ou GLB, **Comparer les révisions de cette note**
+- quand la note d'un assemblage est ouverte : **Afficher l'assemblage en 3D**, **Créer la nomenclature de l'assemblage**, **Figer un état de l'assemblage**, **Comparer les états de l'assemblage**
+- quand la note d'une pièce est ouverte : **Comparer les versions de cette pièce (3D)**
+
+Vous attribuez vos propres raccourcis dans Obsidian sous **Paramètres**, **Raccourcis clavier**.
 
 ## Où se trouve quoi
 
@@ -435,6 +585,7 @@ Les versions viennent de la sauvegarde du projet : chaque enregistrement dans B
 |---|---|
 | Notes, PDF, modèles 3D | Obsidian, `Projekte/PLM` |
 | Scripts et paramètres | Le dossier est indiqué dans les paramètres d'Obsidian sous **Blendwerk**, en général `%USERPROFILE%\Blendwerk\werkzeuge`. Les paramètres se trouvent dans `plm_config.json`. |
+| Assemblages complets pour Blender | `%USERPROFILE%\Blendwerk\baugruppen`. Peut être supprimé, Blendwerk les recompose. Les versions que vous avez enregistrées s'y trouvent aussi. |
 | Sauvegarde sur l'ordinateur | Dossier `repos` à côté des scripts. Ne le supprimez pas en faisant du rangement, toutes les anciennes versions s'y trouvent. |
 | Sauvegarde sur Internet | GitHub, un dépôt privé `plm-…` par projet |
 

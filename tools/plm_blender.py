@@ -1,8 +1,9 @@
 """PLM-33/34: Verbindung von Obsidian zu Blender. Ausgabe ist immer eine JSON-Zeile.
 
   python plm_blender.py --oeffnen KI-DS-0001 [--objekt Griff.001]   Blender-Datei des Teils öffnen und das Teil auswählen
-  python plm_blender.py --oeffnen KI-CI-0001 [--datei <Pfad>]         ebenso für eine Baugruppe, bei mehreren Dateien kommt erst die Auswahl zurück
+  python plm_blender.py --oeffnen KI-CI-0001 [--datei <Pfad>]         ebenso für eine Baugruppe. Besteht sie aus mehreren Dateien, geht sie als Ganzes auf (PLM-63)
   python plm_blender.py --dateien KI-CI-0001                          nur nachsehen: Blender-Dateien einer Baugruppe
+  python plm_blender.py --ganz KI-CI-0001                             die Datei mit der ganzen Baugruppe neu bauen
   python plm_blender.py --melden KI-DS-0001                           offenem Blender sagen, dass eine neue Lage wartet
   python plm_blender.py --wuensche <datei.blend>                      wartende Lagen, Namen und Nummern für diese Datei (fragt die Erweiterung ab)
   python plm_blender.py --verwerfen AQ-LO-0009                        wartende Lage aus der LO-Notiz entfernen
@@ -199,19 +200,33 @@ def dateien(nr):
     return [{"blend": p, "teile": [], "namen": []} for p in sorted(gefunden, key=lambda p: (p.count(os.sep), p.lower()))]
 
 
+def ganz(nr, neu=False):
+    """PLM-63: Eine Datei, in der alle Teile der Baugruppe zusammen stehen. Baut plm_glb.py, weil es Struktur und Lagen schon kennt."""
+    r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "plm_glb.py"), nr, "--ganz"] + (["--neu"] if neu else []), cwd=HERE, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"fehler": (r.stderr or r.stdout).strip()[-300:]}
+
+
 def oeffnen(nr, objekt, datei=None):
-    fm = next((fm for _, fm in notizen() if str(fm.get("teilenummer")) == nr), {})
+    fm = next((fm for _, fm in notizen() if str(fm.get("teilenummer")) == nr), {}); alles = {}
     if ist_baugruppe(fm):
         wahl = [d for d in dateien(nr) if not datei or gleich(d["blend"], datei)]
         if len(wahl) > 1:
-            return {"dateien": [{"blend": d["blend"], "teile": d["teile"]} for d in wahl]}
+            alles = ganz(nr)
+            if alles.get("fehler"):
+                return alles
+            wahl = [{"blend": alles["blend"], "namen": []}]
         blend, namen = (wahl[0]["blend"], wahl[0]["namen"]) if wahl else (None, [])
     else:
         blend, namen = blend_von(nr, str(fm.get("blender") or "")), namen_von(nr)
     if not blend:
         return {"fehler": tr("Zu %s ist keine Blender-Datei bekannt oder sie ist nicht erreichbar.") % nr}
     # Baugruppe ohne bekannte Objekte: nur öffnen, nichts auswählen
-    was = dict(art="waehle" if namen or not ist_baugruppe(fm) else "wuensche", nummer=nr, objekt=objekt or "", namen=namen)
+    was = dict(art="ganz" if alles else "waehle" if namen or not ist_baugruppe(fm) else "wuensche", nummer=nr, objekt=objekt or "", namen=namen, neu=bool(alles.get("neu")))
+    mehr = {k: alles[k] for k in ("fehlt", "aufgehoben") if alles.get(k)}
     pids = offene(blend)
     if not pids:
         pid = ohne_erweiterung(blend)
@@ -220,21 +235,27 @@ def oeffnen(nr, objekt, datei=None):
             return {"fehler": tr("%s ist schon offen, aber die Blender-Erweiterung meldet sich nicht. Bitte speichern und Blender einmal neu starten.") % os.path.basename(blend)}
         if not os.path.exists(cfg.get("blender") or ""):
             return {"fehler": tr("Blender nicht gefunden: %s") % cfg.get("blender")}
-        auftrag(starten(blend), blend, **was)
-        return {"ergebnis": "neu", "datei": os.path.basename(blend)}
+        auftrag(starten(blend), blend, **dict(was, neu=False))
+        return dict(mehr, ergebnis="neu", datei=os.path.basename(blend))
     p = auftrag(pids[0], blend, **was); nach_vorn(pids[0])
     for _ in range(60):
         if not os.path.exists(p):
-            return {"ergebnis": "offen", "datei": os.path.basename(blend)}
+            return dict(mehr, ergebnis="offen", datei=os.path.basename(blend))
         time.sleep(0.1)
     if not weg(p):
-        return {"ergebnis": "offen", "datei": os.path.basename(blend)}
+        return dict(mehr, ergebnis="offen", datei=os.path.basename(blend))
     return {"fehler": tr("%s ist in Blender offen, Blender antwortet aber gerade nicht. Rechnet es noch?") % os.path.basename(blend)}
 
 
 def wuensche(blend):
-    """Was in Obsidian geändert ist und in Blender noch nicht: Lagen (PLM-34), Namen der Einbaustellen (PLM-52) und Nummern umgezogener Teile (PLM-56)."""
-    root = os.path.join(cfg["vault"], cfg["note_dir"]); aus = {"wuensche": [], "namen": [], "nummern": cfg.get("umgezogen", {})}; teile = None
+    """Was in Obsidian geändert ist und in Blender noch nicht: Lagen (PLM-34), Namen der Einbaustellen (PLM-52), Nummern umgezogener Teile (PLM-56)
+    und Revisionen (PLM-64, {Nummer: [in Blender beim letzten Abgleich, neu]})."""
+    root = os.path.join(cfg["vault"], cfg["note_dir"]); aus = {"wuensche": [], "namen": [], "nummern": cfg.get("umgezogen", {}), "revisionen": {}}; teile = None
+    hier = {nr: s.get("rev") for nr, s in lies(os.path.join(HERE, "plm_stand.json")).items() if s.get("blend") and gleich(s["blend"], blend)}
+    for _, fm in notizen() if hier else ():
+        nr, rev = str(fm.get("teilenummer") or ""), str(fm.get("revision") or "").strip()
+        if rev and nr in hier and rev != str(hier[nr] or ""):
+            aus["revisionen"][nr] = [hier[nr], rev]
     for lo in plm_lo.alle_los(root):
         w = plm_lo.wunsch(lo); name = str(lo.get("name") or "").strip()
         if plm_lo.sauber(name) == plm_lo.sauber(lo.get("objekt")):
@@ -255,7 +276,7 @@ def wuensche(blend):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    for a in ("--oeffnen", "--objekt", "--datei", "--dateien", "--melden", "--wuensche", "--verwerfen"):
+    for a in ("--oeffnen", "--objekt", "--datei", "--dateien", "--ganz", "--melden", "--wuensche", "--verwerfen"):
         ap.add_argument(a)
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -263,6 +284,8 @@ if __name__ == "__main__":
         aus = oeffnen(a.oeffnen, a.objekt, a.datei)
     elif a.dateien:
         aus = {"dateien": dateien(a.dateien)}
+    elif a.ganz:
+        aus = ganz(a.ganz, True)
     elif a.melden:
         b = blend_von(a.melden); aus = {"offen": melde(b) if b else 0}
     elif a.wuensche:
@@ -274,5 +297,5 @@ if __name__ == "__main__":
                 n += plm_lo.loesche(lo, plm_lo.WUNSCH)
         aus = {"verworfen": n}
     else:
-        aus = {"fehler": "--oeffnen, --dateien, --melden, --wuensche oder --verwerfen"}
+        aus = {"fehler": "--oeffnen, --dateien, --ganz, --melden, --wuensche oder --verwerfen"}
     print(json.dumps(aus, ensure_ascii=False))

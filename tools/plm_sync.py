@@ -243,6 +243,14 @@ for job in jobs:
                 diffs.append(tr("Volumen %s → %s cm³") % (num(alt["volumen"]), num(neu["volumen"])))
             if alt.get("dreiecke") is not None and alt["dreiecke"] != neu["dreiecke"] and not diffs:
                 diffs.append(tr("Netz geändert (%s → %s Dreiecke)") % (alt["dreiecke"], neu["dreiecke"]))
+            notiz_rev = str(plm_lo.kopf(note).get("revision") or "").strip()  # PLM-64
+            if neu["rev"] and notiz_rev and str(neu["rev"]) != notiz_rev:
+                if alt.get("rev") is not None and str(alt["rev"]) == notiz_rev:  # nur in Blender geändert: Notiz und Einbaustellen ziehen nach
+                    import plm_revision
+                    plm_revision.setze(note, str(neu["rev"]), "", plm_revision.eingebaut(los, os.path.basename(note)[:-3]), os.path.basename(blend))
+                    report.append(tr("- `%s` Revision %s aus Blender übernommen") % (key, neu["rev"]))
+                else:
+                    report.append(tr("- `%s` Revision weicht ab: Blender %s, Obsidian %s. In Blender im Reiter Blendwerk übernehmen.") % (key, neu["rev"], notiz_rev))
             offen = alt.get("offen", [])
             if diffs:
                 offen = offen + ["; ".join(diffs)]
