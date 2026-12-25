@@ -11,6 +11,7 @@ import csv, datetime, json, os, re, sys
 from plm_sprache import tr, KOMMA, anzeige
 import yaml
 import plm_lo
+from plm_name import dateiname
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
@@ -134,7 +135,7 @@ def aufloesen(name, faktor, prefix, ebene, pfad, im_kauf=False):
 aufloesen(ci["_name"], 1.0, "", 1, {ci["_name"]})
 fmt = lambda v: "" if v is None else (("%g" % v).replace(".", KOMMA))
 heute = datetime.date.today()
-basis = "%s_%s_%s" % (ci.get("teilenummer", ci["_name"]), ci.get("revision", ""), heute.isoformat())
+basis = dateiname("%s_%s_%s" % (ci.get("teilenummer", ci["_name"]), ci.get("revision", ""), heute.isoformat()))
 os.makedirs(ziel, exist_ok=True)
 
 if "--json" in sys.argv:  # für plm_zeichnung.py: nur die aufgelösten Positionen
@@ -142,7 +143,11 @@ if "--json" in sys.argv:  # für plm_zeichnung.py: nur die aufgelösten Position
     sys.exit(0)
 # CSV für Excel: UTF-8 mit BOM, Semikolon, Dezimalkomma
 csv_pfad = os.path.join(ziel, basis + ".csv")
-with open(csv_pfad, "w", encoding="utf-8-sig", newline="") as fh:
+try:
+    fh = open(csv_pfad, "w", encoding="utf-8-sig", newline="")
+except PermissionError:
+    sys.exit(plm_lo.geoeffnet(csv_pfad))
+with fh:
     w = csv.writer(fh, delimiter=";")
     w.writerow([tr("Pos"), tr("Ebene"), tr("Menge"), tr("Gesamtmenge"), tr("Einheit"), tr("Teilenummer"), tr("Benennung"), tr("Art"), tr("Material/Hersteller"), tr("Revision"), tr("Status"), tr("Gewicht g"), tr("Preis EUR"), tr("Hinweis")])
     for z in zeilen:

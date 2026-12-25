@@ -20,11 +20,6 @@ S, E = "<!-- plm-log:start -->", "<!-- plm-log:end -->"
 _suche = {}
 
 
-def frontmatter(text):
-    m = re.match(r"---\r?\n(.*?)\r?\n---", text, re.S)
-    return m.group(1) if m else ""
-
-
 def projekt_fuer(pfad):
     p = os.path.normcase(os.path.abspath(pfad))
     for pr in cfg.get("projekte", {}).values():
@@ -34,24 +29,24 @@ def projekt_fuer(pfad):
     return None, None
 
 
-def blend_fuer(key, fm_text):
+def blend_fuer(key, feld):
+    """Blender-Datei eines Teils. Gibt es den Namen in mehreren Projekten, gilt die Datei aus dem eigenen."""
     for job in cfg.get("jobs", []):
         if any(i["key"] == key for i in job["items"]):
             return job["blend"]
-    m = re.search(r"^blender:\s*([^,\n]+?\.blend)", fm_text, re.M)
-    if not m:
+    name = plm_lo.blend_name(feld)
+    if not name:
         return None
-    name = os.path.basename(m.group(1).strip().strip('"'))
     if plm_blender.zuletzt_in(key, name):
         return plm_blender.zuletzt_in(key, name)
-    if name not in _suche:
+    eigen = plm_lo.kuerzel(key)
+    if (name, eigen) not in _suche:
         treffer = []
-        for pr in cfg.get("projekte", {}).values():
+        for kz, pr in cfg.get("projekte", {}).items():
             if pr.get("ordner"):
-                treffer += glob.glob(os.path.join(pr["ordner"], "**", name), recursive=True)
-        treffer.sort(key=lambda p: ("archiv" in p.lower(), len(p)))
-        _suche[name] = treffer[0] if treffer else None
-    return _suche[name]
+                treffer += [(kz != eigen, "archiv" in p.lower(), len(p), p) for p in glob.glob(os.path.join(glob.escape(pr["ordner"]), "**", glob.escape(name)), recursive=True)]
+        _suche[name, eigen] = min(treffer)[3] if treffer else None
+    return _suche[name, eigen]
 
 
 def eintraege(key, blend):
@@ -60,7 +55,7 @@ def eintraege(key, blend):
         return []
     rel = os.path.relpath(blend, ordner).replace("\\", "/")
     r = subprocess.run(["git", "--git-dir=" + gd, "--work-tree=" + ordner, "log", "--date=format:%d.%m.%Y %H:%M",
-                        "--pretty=format:%x1e%h%x1f%ad%x1f%s%x1f%b", "--", rel], capture_output=True, text=True, encoding="utf-8")
+                        "--pretty=format:%x1e%h%x1f%ad%x1f%s%x1f%b", "--", rel], capture_output=True, text=True, encoding="utf-8", errors="replace")
     aus = []; nummern = plm_lo.nummern_von(cfg, key)  # vor einem Umzug trugen die Einträge die frühere Nummer
     for rec in r.stdout.split("\x1e")[1:]:
         h, d, s, b = (rec.split("\x1f", 3) + ["", "", "", ""])[:4]
@@ -81,15 +76,16 @@ def zelle(t):
 
 
 def schreibe(note, key=None):
-    t = open(note, encoding="utf-8").read()
-    fm = frontmatter(t)
-    key = key or (re.search(r"^teilenummer:\s*(\S+)", fm, re.M) or [None, None])[1]
-    blend = blend_fuer(key, fm) if key else None
+    with open(note, encoding="utf-8") as fh:
+        t = fh.read()
+    fm = plm_lo.kopf(note)
+    key = key or str(fm.get("teilenummer") or "")
+    blend = blend_fuer(key, str(fm.get("blender") or "")) if key else None
     if not blend:
         return False
     rows = eintraege(key, blend)
     alt = {}
-    if S in t:
+    if S in t and E in t:
         for z in t[t.index(S):t.index(E)].splitlines():
             m = re.match(r"\|(.*)\|\s*`([0-9a-f]{6,})`\s*\|\s*$", z)
             if m:
@@ -111,7 +107,8 @@ def schreibe(note, key=None):
         marker = abschnitt(t, "Abgleich mit Blender", "Verwendet in")
         t2 = t.replace(marker, sek + marker, 1) if marker else t.rstrip() + "\n" + sek
     if t2 != t:
-        open(note, "w", encoding="utf-8", newline="").write(t2)
+        with open(note, "w", encoding="utf-8", newline="") as fh:
+            fh.write(t2)
     return t2 != t
 
 
@@ -122,10 +119,9 @@ def alle_notizen():
         for f in fs:
             if f.endswith(".md"):
                 p = os.path.join(dp, f)
-                fm = frontmatter(open(p, encoding="utf-8").read())
-                m = re.search(r"^teilenummer:\s*(\S+)", fm, re.M)
-                if m and "plm-ds" in fm:
-                    yield m.group(1), p
+                fm = plm_lo.kopf(p); tags = fm.get("tags") or []
+                if fm.get("teilenummer") and "plm-ds" in (tags if isinstance(tags, list) else [tags]):
+                    yield str(fm["teilenummer"]), p
 
 
 if __name__ == "__main__":

@@ -6,12 +6,61 @@ name = eigener Name der Einbaustelle (PLM-52), z. B. „Scheibe links“. Ohne i
 LOs mit status "entfallen" zählen nirgends mehr mit. Der Abgleich setzt ihn, wenn die Kopie in Blender gelöscht wurde, und merkt sich
 den alten Stand in status_vorher. Ohne status_vorher ist die Einbaustelle mit Absicht entfernt: Das Objekt darf in Blender bleiben.
 """
-import datetime, json, math, os, re
+import datetime, json, math, os, re, time
 from plm_sprache import tr, KOMMA
 import yaml
 
 LAGE, DREH = ("lage_x", "lage_y", "lage_z"), ("dreh_x", "dreh_y", "dreh_z")
 WUNSCH = ("wunsch_x", "wunsch_y", "wunsch_z", "wunsch_dreh_x", "wunsch_dreh_y", "wunsch_dreh_z")  # PLM-34: wartet in Blender auf „Übernehmen“
+
+
+# --- Dateien ---
+def lies_json(pfad):
+    """Inhalt einer JSON-Datei als {}. Leer, wenn sie fehlt oder unlesbar ist."""
+    try:
+        with open(pfad, encoding="utf-8-sig") as fh:
+            aus = json.load(fh)
+        return aus if isinstance(aus, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def schreibe_json(pfad, daten, einzug=2):
+    """Erst daneben schreiben, dann tauschen: Ein Abbruch hinterlässt nie eine halbe Datei. Liest gerade jemand mit, kurz warten."""
+    neu = "%s.%d.neu" % (pfad, os.getpid())
+    with open(neu, "w", encoding="utf-8") as fh:
+        json.dump(daten, fh, ensure_ascii=False, indent=einzug)
+    for versuch in range(20):
+        try:
+            os.replace(neu, pfad); return
+        except PermissionError:
+            if versuch == 19:
+                os.remove(neu); raise
+            time.sleep(0.1)
+
+
+def yaml_wert(v):
+    """Text als Wert fürs Frontmatter. In Anführungszeichen nur, wenn YAML ihn sonst anders lesen würde (Doppelpunkt, #, „no“, 1.0)."""
+    v = re.sub(r"\s+", " ", str(v)).strip()
+    try:
+        float(v); gleich = False
+    except ValueError:
+        try:
+            gleich = yaml.safe_load("k: " + v) == {"k": v}
+        except yaml.YAMLError:
+            gleich = False
+    return v if gleich else json.dumps(v, ensure_ascii=False)
+
+
+def geoeffnet(pfad):
+    """Meldung, wenn sich eine Datei nicht schreiben lässt, weil zum Beispiel Excel sie offen hat."""
+    return tr("%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.") % os.path.basename(pfad)
+
+
+def blend_name(feld):
+    """Dateiname aus dem Feld blender: „Kiste.blend, Objekt Griff“. Auch Dateinamen dürfen ein Komma enthalten."""
+    m = re.match(r"\s*(.+?\.blend)\s*(?:,|$)", str(feld or ""), re.I)
+    return os.path.basename(m.group(1).replace("\\", "/")) if m else ""
 
 
 def kuerzel(nummer):
@@ -31,14 +80,17 @@ def heimat(cfg, pfad):
     return next((k for k, pr in cfg.get("projekte", {}).items() if p and pr.get("ordner") and p.startswith(os.path.normcase(os.path.abspath(pr["ordner"])) + os.sep)), "")
 
 
+NUMMER = r"""^teilenummer:[ \t]*["']?([^\s"'#]+)"""  # Zeile im Frontmatter, bleibt ohne Eintrag in der Zeile
+
+
 def vergeben(root, cfg):
     """Alle Teilenummern im PLM-Ordner, auch in Vorlagen und Verknüpfungen nicht doppelt. Die früheren umgezogener Teile bleiben belegt."""
     nums = set(cfg.get("umgezogen", {}))
     for dp, _, fs in os.walk(root):
         for f in fs:
             if f.endswith(".md"):
-                with open(os.path.join(dp, f), encoding="utf-8") as fh:
-                    nums.update(re.findall(r"^teilenummer:\s*(\S+)\s*$", fh.read().split("\n---", 1)[0], re.M))
+                with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                    nums.update(re.findall(NUMMER, fh.read().split("\n---", 1)[0], re.M))
     return nums
 
 
@@ -129,11 +181,14 @@ def link(v):
 
 
 def kopf(pfad):
-    m = re.match(r"---\r?\n(.*?)\r?\n---", open(pfad, encoding="utf-8").read(), re.S)
+    """Eigenschaften einer Notiz, {} ohne oder mit unlesbarem Kopf."""
+    with open(pfad, encoding="utf-8-sig", errors="replace") as fh:
+        m = re.match(r"---\r?\n(.*?)\r?\n---", fh.read(), re.S)
     try:
-        return (yaml.safe_load(m.group(1)) if m else {}) or {}
-    except yaml.YAMLError:
+        aus = yaml.safe_load(m.group(1)) if m else {}
+    except (yaml.YAMLError, ValueError):  # ValueError: unmögliches Datum
         return {}
+    return aus if isinstance(aus, dict) else {}
 
 
 def alle_los(root):
@@ -166,7 +221,8 @@ def naechste(los, projekt):
 
 def setze(lo, werte):
     """Felder in der Notiz und im Datensatz setzen, nichts anderes anfassen. Schreibt nur bei Änderung."""
-    t = open(lo["_pfad"], encoding="utf-8", newline="").read()
+    with open(lo["_pfad"], encoding="utf-8", newline="") as fh:
+        t = fh.read()
     m = re.match(r"---\r?\n(.*?)\r?\n---", t, re.S)
     if not m:
         return False
@@ -184,7 +240,8 @@ def setze(lo, werte):
 
 def loesche(lo, felder):
     """Felder aus der Notiz und dem Datensatz entfernen."""
-    t = open(lo["_pfad"], encoding="utf-8", newline="").read()
+    with open(lo["_pfad"], encoding="utf-8", newline="") as fh:
+        t = fh.read()
     m = re.match(r"---\r?\n(.*?\r?\n)---", t, re.S)
     if not m:
         return False

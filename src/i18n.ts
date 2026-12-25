@@ -14,7 +14,7 @@ const WOERTER: Record<string, Record<string, string>> = { en, fr, nl };
 
 /** Eine Einstellung für Plugin, Skripte und Blender-Erweiterung */
 export const ORT = path.join(os.homedir(), "Blendwerk", "ort.json");
-const lesen = (): Record<string, unknown> => { try { return JSON.parse(fs.readFileSync(ORT, "utf-8")) as Record<string, unknown>; } catch { return {}; } };
+const lesen = (): Record<string, unknown> => { try { return JSON.parse(fs.readFileSync(ORT, "utf-8").replace(/^\uFEFF/, "")) as Record<string, unknown>; } catch { return {}; } };
 
 export const sprache: string = (() => {
   const s = (lesen().sprache as string | undefined) ?? "";
@@ -27,7 +27,7 @@ export const grund = sprache.slice(0, 2);
 
 export function spracheSetzen(s: string) {
   fs.mkdirSync(path.dirname(ORT), { recursive: true });
-  fs.writeFileSync(ORT, JSON.stringify({ ...lesen(), sprache: s }, null, 2), "utf-8");
+  fs.writeFileSync(ORT + ".neu", JSON.stringify({ ...lesen(), sprache: s }, null, 2), "utf-8"); fs.renameSync(ORT + ".neu", ORT);
 }
 
 export function tr(text: string, ...werte: unknown[]): string {

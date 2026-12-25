@@ -10,7 +10,8 @@
 
 Quelle für Revision und Benennung ist die DS-Notiz (Frontmatter teilenummer/revision, Titel = Dateiname).
 """
-import json, os, re, subprocess, sys, tempfile
+import json, os, subprocess, sys, tempfile
+import plm_lo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "plm_config.json"), encoding="utf-8"))
@@ -29,11 +30,9 @@ def ds_notes():
             if not f.endswith(".md"):
                 continue
             p = os.path.join(dp, f)
-            head = open(p, encoding="utf-8").read().split("\n---", 1)[0]
-            m = re.search(r"^teilenummer:\s*(\S+)\s*$", head, re.M)
-            r = re.search(r"^revision:\s*(\S+)\s*$", head, re.M)
-            if m and "plm-ds" in head:
-                found[m.group(1)] = {"revision": r.group(1) if r else None, "benennung": f[:-3]}
+            fm = plm_lo.kopf(p); tags = fm.get("tags") or []
+            if fm.get("teilenummer") and "plm-ds" in (tags if isinstance(tags, list) else [tags]):
+                found[str(fm["teilenummer"])] = {"revision": str(fm.get("revision") or "") or None, "benennung": f[:-3]}
     return found
 
 

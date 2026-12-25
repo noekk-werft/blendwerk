@@ -90,7 +90,7 @@ export class AnsichtSpeichern extends Modal {
     const m = fm(this.app, this.ziel);
     const ordner = normalizePath("Projekte/PLM/Vorschau/Ansichten");
     if (!(await this.app.vault.adapter.exists(ordner))) await this.app.vault.createFolder(ordner);
-    const name = `${text(m.teilenummer) || this.ziel.basename}_${text(m.revision)}_${stempel}.png`.replace(/[\\/:*?"<>|]/g, "-");
+    const name = `${text(m.teilenummer) || this.ziel.basename}_${text(m.revision)}_${stempel}.png`.replace(/[\\/:*?"<>|#^[\]]/g, "-");
     await this.app.vault.createBinary(`${ordner}/${name}`, bytes.buffer);
     const datum = jetzt.toLocaleString(LOKAL, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     const teile = [`### ${this.titel.trim() || tr("Ansicht")} (${datum})`, "", `![[${name}|640]]`];
@@ -104,7 +104,7 @@ export class AnsichtSpeichern extends Modal {
         return t.slice(0, pos).replace(/\s*$/, "\n\n") + block + (naechste < 0 ? "" : "\n" + t.slice(pos));
       }
       const sek = `\n## ${tr("Ansichten")}\n\n` + block;
-      for (const marker of ["Änderungsprotokoll", "Abgleich mit Blender", "Verwendet in"].flatMap(inAllen).map((u) => "\n## " + u)) if (t.includes(marker)) return t.replace(marker, sek + marker);
+      for (const marker of ["Änderungsprotokoll", "Abgleich mit Blender", "Verwendet in"].flatMap(inAllen).map((u) => "\n## " + u)) if (t.includes(marker)) return t.replace(marker, () => sek + marker);  // als Funktion, sonst liest replace ein $ im Kommentar als Platzhalter
       return t.replace(/\s*$/, "\n") + sek;
     });
     new Notice(tr("Ansicht in „{0}“ übernommen.", this.ziel.basename));

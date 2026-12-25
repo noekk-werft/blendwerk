@@ -6,7 +6,7 @@ schreibt je DS-Notiz einen abgegrenzten Block <!-- plm-auto:start --> ... <!-- p
 Fehlt eine Notiz, wird sie NICHT angelegt, sondern im Bericht als 'neu erkannt' gemeldet.
 Löscht nichts.
 """
-import json, os, re, shutil, subprocess, sys, datetime, tempfile
+import json, os, re, shutil, subprocess, sys, datetime, tempfile, time
 from plm_sprache import tr, KOMMA, TAUSENDER, abschnitt
 
 import plm_lo, plm_name
@@ -23,18 +23,26 @@ jetzt = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
 report = []
 # PLM-20: letzter gemessener Stand je Teil und noch nicht eingecheckte Änderungen (nur hier, nicht in den Notizen)
 STAND = os.path.join(HERE, "plm_stand.json")
-stand = json.load(open(STAND, encoding="utf-8")) if os.path.exists(STAND) else {}
+stand = plm_lo.lies_json(STAND)
 bearbeitet = []  # (Teilenummer, Notiz, Blender-Datei) für das Änderungsprotokoll
+gemessen = set()  # Teilenummern, deren Stand dieser Lauf fortschreibt
+
+def stand_schreiben():
+    """Nur die Teile dieses Laufs eintragen: Ein Umzug kann die Datei seit dem Start geändert haben."""
+    um = plm_lo.lies_json(os.path.join(HERE, "plm_config.json")).get("umgezogen", {}); neu = plm_lo.lies_json(STAND)
+    neu.update((um.get(k, k), stand[k]) for k in gemessen)
+    plm_lo.schreibe_json(STAND, neu, 1)
+
 
 def find_note(key):
-    for root, _, files in os.walk(note_dir):
+    for root, ds, files in os.walk(note_dir):
+        ds[:] = [d for d in ds if d not in ("Backlog", "Baselines", "Stücklisten", "Export", "templates", "Zeichnungen", "Vorschau")]
         for f in files:
-            if f.endswith(".md") and "templates" not in root:
+            if f.endswith(".md"):
                 p = os.path.join(root, f)
-                with open(p, encoding="utf-8") as fh:
-                    head = fh.read(600)
-                if re.search(r"^teilenummer:\s*%s\s*$" % re.escape(key), head, re.M):
-                    return p
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    if key in re.findall(plm_lo.NUMMER, fh.read().split("\n---", 1)[0], re.M):
+                        return p
     return None
 
 de = lambda v: "–" if v is None else ("%.1f" % v).replace(".", KOMMA)
@@ -72,7 +80,8 @@ def gewicht_text(info):
     if vol is None:
         return "–"
     if rho is None:
-        return tr("Material unbekannt (Feld material in der Notiz, Dichte in plm_config.json)")
+        m = info.get("_material")
+        return tr("Dichte von %s fehlt noch: in den Einstellungen von Obsidian unter Blendwerk, „Materialien“") % m if m else tr("Werkstoff fehlt noch: im Strukturbaum Rechtsklick auf das Teil, „Eigenschaften ändern“")
     info["_masse_g"] = round(vol * rho, 1)
     return tr("%s g (%s, %s g/cm³; gedruckt weniger, je nach Füllung)") % (de(info["_masse_g"]), mat, str(rho).replace(".", KOMMA))
 
@@ -88,7 +97,7 @@ def set_fm(path, werte):
         if v is None:
             continue
         line = "%s: %s" % (k, v)
-        fm = re.sub(r"^%s:.*$" % k, line, fm, flags=re.M) if re.search(r"^%s:" % k, fm, re.M) else fm + "\n" + line
+        fm = re.sub(r"^%s:.*$" % k, lambda _: line, fm, flags=re.M) if re.search(r"^%s:" % k, fm, re.M) else fm + "\n" + line
     t2 = t[:m.start(1)] + fm + t[m.end(1):]
     if t2 != t:
         with open(path, "w", encoding="utf-8", newline="") as fh:
@@ -98,7 +107,7 @@ def set_fm(path, werte):
 def block(key, info, blend, mtime):
     if not info.get("gefunden"):
         return tr("%s\n**Abgleich %s:** in `%s` nicht gefunden (Objektname geändert?).\n%s") % (S, jetzt, os.path.basename(blend), E)
-    b, br, h = info["masse_mm"]
+    b, br, h = (("%g" % v).replace(".", KOMMA) for v in info["masse_mm"])
     props = info.get("eigenschaften") or {}
     lines = [S, tr("**Abgleich mit Blender (%s)** – automatisch, nicht von Hand ändern.") % jetzt, "",
              tr("| Messwert | Wert |"), "|---|---|",
@@ -132,7 +141,43 @@ def apply(path, new_block):
 if "--lock" in sys.argv:  # Sperrvermerk des Blender-Add-ons: beim Beenden entfernen, auch nach Fehlern
     import atexit
     _lock = sys.argv[sys.argv.index("--lock") + 1]
-    atexit.register(lambda: os.path.exists(_lock) and os.remove(_lock))
+    _wartet = _lock + ".wartet"  # hier trägt die Erweiterung ein, was während eines Laufs gespeichert wird
+
+    def _hole():
+        """Wartende Dateien, jede einmal. Der Vermerk ist danach weg."""
+        for _ in range(40):
+            if not os.path.exists(_wartet):
+                return []
+            try:
+                os.replace(_wartet, _wartet + ".da"); break
+            except OSError:  # Blender schreibt gerade hinein
+                time.sleep(0.05)
+        else:
+            return []
+        with open(_wartet + ".da", encoding="utf-8") as fh:
+            zeilen = list(dict.fromkeys(z.strip() for z in fh if z.strip()))
+        os.remove(_wartet + ".da")
+        return zeilen
+
+    def _fertig():
+        """Sperrvermerk entfernen oder, wenn inzwischen gespeichert wurde, gleich den nächsten Lauf starten."""
+        rest = _hole()
+        if not rest:
+            if os.path.exists(_lock):
+                os.remove(_lock)
+            rest = _hole()  # genau dazwischen gespeichert
+        if not rest:
+            return
+        with open(_lock, "w", encoding="utf-8") as fh:
+            fh.write(rest[0])
+        if rest[1:]:
+            with open(_wartet, "a", encoding="utf-8") as fh:
+                fh.write("".join(z + "\n" for z in rest[1:]))
+        args = list(sys.argv); args[args.index("--blend") + 1] = rest[0]
+        with open(_lock + ".log", "a", encoding="utf-8") as log:
+            subprocess.Popen([sys.executable] + args, cwd=HERE, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    atexit.register(_fertig)
 
 only = None
 if "--blend" in sys.argv:  # vom Blender-Add-on beim Speichern: nur diese Datei abgleichen
@@ -153,31 +198,36 @@ for job in jobs:
     json.dump({"out": out, "thumbdir": os.path.join(tmp, "t"), "tag": "blend", "thumbs": thumbs_on, "discover": True, "bekannt": plm_lo.bekannt(los, nummer_von),
                "items": [{k: v for k, v in i.items() if k in ("key", "object", "collection")} for i in job["items"]]},
               open(jf, "w", encoding="utf-8"))
-    r = subprocess.run([cfg["blender"], "-b", blend, "--factory-startup", "-P", os.path.join(HERE, "blender_probe.py"), "--", jf],
-                       capture_output=True, text=True, timeout=900)
+    try:
+        r = subprocess.run([cfg["blender"], "-b", blend, "--factory-startup", "-P", os.path.join(HERE, "blender_probe.py"), "--", jf],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        aus = r.stderr or r.stdout
+    except (OSError, subprocess.TimeoutExpired) as ex:
+        aus = str(ex)
     if not os.path.exists(out):
-        report.append(tr("- Blender-Lauf für `%s` fehlgeschlagen: %s") % (os.path.basename(blend), (r.stderr or r.stdout)[-300:].replace("\n", " ")))
-        continue
+        report.append(tr("- Blender-Lauf für `%s` fehlgeschlagen: %s") % (os.path.basename(blend), aus[-300:].replace("\n", " ")))
+        shutil.rmtree(tmp, ignore_errors=True); continue
     res = json.load(open(out, encoding="utf-8"))
     for key, info in res["items"].items():
-        if info.get("vorschau") and os.path.exists(info["vorschau"]):
-            dst = os.path.join(img_dir, os.path.basename(info["vorschau"]))
-            shutil.copyfile(info["vorschau"], dst)
-            info["vorschau"] = dst
         note = find_note(key)
         if not note:
             report.append(tr("- **Neu erkannt, keine Notiz:** `%s` (%s)") % (key, os.path.basename(blend))); continue
         if key not in {i["key"] for i in job["items"]}:  # nur an der Teilenummer erkannt: gehört das Teil zu dieser Datei?
-            m = re.search(r"^blender:\s*(.*)$", open(note, encoding="utf-8").read().split("\n---", 1)[0], re.M)
-            if m and m.group(1).strip() and os.path.basename(blend).lower() not in m.group(1).lower():
+            feld = str(plm_lo.kopf(note).get("blender") or "").strip()
+            if feld and os.path.basename(blend).lower() not in feld.lower():
                 report.append(tr("- `%s` steht auch in `%s`, die Notiz nennt `%s`. Nicht überschrieben (Kopie?).")
-                              % (key, os.path.basename(blend), m.group(1).strip())); continue
-        mm = re.search(r"^material:[ \t]*(.*)$", open(note, encoding="utf-8").read().split("\n---", 1)[0], re.M)
+                              % (key, os.path.basename(blend), feld)); continue
+        if info.get("vorschau") and os.path.exists(info["vorschau"]):  # erst hier: das Bild einer Kopie darf das des Teils nicht ersetzen
+            dst = os.path.join(img_dir, os.path.basename(info["vorschau"]))
+            shutil.copyfile(info["vorschau"], dst)
+            info["vorschau"] = dst
+        material = str(plm_lo.kopf(note).get("material") or "").strip()
         if info.get("gefunden"):  # PLM-49
+            gemessen.add(key)
             note, was = plm_name.abgleichen(note, info.get("benennungen") or [], stand.setdefault(key, {}), note_dir, vault)
             if was:
                 report.append("- `%s` %s" % (key, was)); los[:] = plm_lo.alle_los(note_dir)
-        info["_material"] = mm.group(1).strip() if mm else ""
+        info["_material"] = material
         changed = apply(note, block(key, info, blend, res["blend_mtime"]))
         if info.get("gefunden"):  # PLM-20: was hat sich seit dem letzten Abgleich geändert?
             num = lambda v: ("%g" % v).replace(".", KOMMA)
@@ -238,9 +288,9 @@ for dp, _, fs in os.walk(note_dir):
         continue
     for f in fs:
         if f.endswith(".md"):
-            head = open(os.path.join(dp, f), encoding="utf-8").read().split("\n---", 1)[0]
-            for n in re.findall(r"^teilenummer:\s*(\S+)\s*$", head, re.M):
-                seen.setdefault(n, []).append(f[:-3])
+            with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
+                for n in re.findall(plm_lo.NUMMER, fh.read().split("\n---", 1)[0], re.M):
+                    seen.setdefault(n, []).append(f[:-3])
 dups = ["`%s`: %s" % (n, ", ".join("[[%s]]" % x for x in v)) for n, v in sorted(seen.items()) if len(v) > 1]
 
 with open(os.path.join(note_dir, "Abgleich.md"), "w", encoding="utf-8", newline="") as fh:
@@ -249,7 +299,7 @@ with open(os.path.join(note_dir, "Abgleich.md"), "w", encoding="utf-8", newline=
                 "\n".join("- " + b for b in bad) if bad else tr("Keine. Alle Exporte und Bilder tragen eine Revision."),
                 "\n".join("- " + d for d in dups) if dups else tr("Keine.")))
 print("\n".join(report)); print("Ohne Revision:", bad)
-json.dump(stand, open(STAND, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+stand_schreiben()
 
 # Nach dem Speichern in Blender (--commit): die gespeicherte Datei im Git ihres Projekts einchecken und pushen
 if only and "--commit" in sys.argv:
@@ -265,9 +315,8 @@ if only and "--commit" in sys.argv:
             print("Git: keine Änderung an", rel); break
         # PLM-20: je geändertem Teil eine Zeile und ein Trailer „PLM-Teil: <Nummer> <Revision>“ für das Protokoll
         teile = [(k, n) for k, n, b in bearbeitet if os.path.normcase(os.path.abspath(b)) == os.path.normcase(os.path.abspath(blend)) and stand.get(k, {}).get("offen")]
-        def rev_der_notiz(n):
-            m = re.search(r"^revision:\s*(\S+)", open(n, encoding="utf-8").read().split("\n---", 1)[0], re.M)
-            return m.group(1) if m else "?"
+        def rev_der_notiz(n):  # ein Wort, so liest es das Protokoll wieder
+            return re.sub(r"\s+", "_", str(plm_lo.kopf(n).get("revision") or "").strip()) or "?"
         msg = tr("Blender gespeichert: %s") % rel
         if teile:
             msg += "\n\n" + "\n".join("%s %s: %s" % (k, rev_der_notiz(n), " / ".join(stand[k]["offen"])) for k, n in teile)
@@ -276,7 +325,7 @@ if only and "--commit" in sys.argv:
         if r.returncode == 0:
             for k, n in teile:
                 stand[k]["offen"] = []
-            json.dump(stand, open(STAND, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            stand_schreiben()
         print("Git:", "eingecheckt" if r.returncode == 0 else "Commit fehlgeschlagen " + (r.stderr or "")[-200:], rel)
         if r.returncode == 0 and subprocess.run(["git", "--git-dir=" + gd, "remote"], capture_output=True, text=True).stdout.strip():  # sonst nur lokal
             r = subprocess.run(["git", "--git-dir=" + gd, "push", "-q"], capture_output=True, text=True)

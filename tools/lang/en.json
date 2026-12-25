@@ -15,7 +15,8 @@
 "Abgleich mit Blender": "Sync with Blender",
 "Verwendet in": "Used in",
 "Änderungsprotokoll": "Change log",
-"Material unbekannt (Feld material in der Notiz, Dichte in plm_config.json)": "Material unknown (field material in the note, density in plm_config.json)",
+"Werkstoff fehlt noch: im Strukturbaum Rechtsklick auf das Teil, „Eigenschaften ändern“": "Material still missing: in the structure tree, right-click the part, “Change properties”",
+"Dichte von %s fehlt noch: in den Einstellungen von Obsidian unter Blendwerk, „Materialien“": "Density of %s still missing: in the Obsidian settings under Blendwerk, “Materials”",
 "%s g (%s, %s g/cm³; gedruckt weniger, je nach Füllung)": "%s g (%s, %s g/cm³; less when printed, depending on infill)",
 "%s\n**Abgleich %s:** in `%s` nicht gefunden (Objektname geändert?).\n%s": "%s\n**Sync %s:** not found in `%s` (object renamed?).\n%s",
 "**Abgleich mit Blender (%s)** – automatisch, nicht von Hand ändern.": "**Sync with Blender (%s)** – automatic, do not edit by hand.",
@@ -145,11 +146,8 @@
 "Aus dem Git-Log von `%s`, neueste oben. Die Spalte **Grund** von Hand füllen, sie bleibt beim nächsten Abgleich erhalten.": "From the Git log of `%s`, newest first. Fill in the **Reason** column by hand, it is kept on the next sync.",
 "| – | – | Noch keine Commits zu dieser Datei. | | |": "| – | – | No commits for this file yet. | | |",
 "Datei geändert: ": "File changed: ",
-"Kürzel: 2 bis 4 Buchstaben": "Short code: 2 to 4 letters",
 "Unbekanntes Projekt %r, eingetragen: %s": "Unknown project %r, registered: %s",
 "--felder ist kein gültiges JSON": "--felder is not valid JSON",
-"--name fehlt": "--name is missing",
-"Kürzel %s ist schon vergeben": "Short code %s is already taken",
 "Erster Stand": "First version",
 "Das Kürzel braucht 2 bis 4 Buchstaben ohne Umlaute.": "The short code needs 2 to 4 letters, A to Z only.",
 "Bitte einen Namen eintragen.": "Please enter a name.",
@@ -251,5 +249,6 @@
 "Teil nicht gefunden: %s": "Part not found: %s",
 "Das gehört schon zu %s.": "This already belongs to %s.",
 "Mit dieser Teilenummer geht das nicht: %s": "This does not work with this part number: %s",
-"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Nothing was changed because a file could not be written: %s"
+"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Nothing was changed because a file could not be written: %s",
+"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s is open in another program right now. Please close it there and try again."
 }

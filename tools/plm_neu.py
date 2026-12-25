@@ -6,11 +6,12 @@
   python plm_neu.py --projekt KI --name "Deckel" --baugruppe KI-CI-0001   Teil gleich in die Baugruppe einhängen (LO)
   python plm_neu.py --projekte                              eingetragene Projekte als JSON
   python plm_neu.py --baugruppen                            alle Baugruppen als JSON {Nummer: Name}
-  python plm_neu.py --neues-projekt XY --projektname "Regal" --ordner "G:\\...\\Regal" [--tag regal]
 
+Neue Projekte legt plm_projekt.py an.
 Ausgabe immer als eine JSON-Zeile (für das Blender-Add-on). Überschreibt nie eine bestehende Notiz.
 """
 import argparse, json, os, re, sys, datetime
+from urllib.parse import quote
 import plm_lo
 from plm_name import dateiname
 from plm_sprache import tr
@@ -53,7 +54,6 @@ ap.add_argument("--blend", default=""); ap.add_argument("--objekt", default="")
 ap.add_argument("--felder", default="", help="JSON mit weiteren Feldern fürs Frontmatter")
 ap.add_argument("--naechste", action="store_true"); ap.add_argument("--projekte", action="store_true")
 ap.add_argument("--baugruppe", default=""); ap.add_argument("--baugruppen", action="store_true")
-ap.add_argument("--neues-projekt"); ap.add_argument("--projektname"); ap.add_argument("--ordner"); ap.add_argument("--tag")
 a = ap.parse_args()
 projekte = cfg.get("projekte", {})
 
@@ -61,17 +61,6 @@ if a.projekte:
     out(projekte)
 if a.baugruppen:
     out(baugruppen())
-
-if a.neues_projekt:
-    k = a.neues_projekt.upper()
-    if not re.fullmatch(r"[A-Z]{2,4}", k):
-        out({"fehler": tr("Kürzel: 2 bis 4 Buchstaben")}, 1)
-    if k in projekte or k == "NK":
-        out({"fehler": tr("Kürzel %s ist schon vergeben") % k}, 1)
-    projekte[k] = {"name": a.projektname or k, "tag": a.tag or (a.projektname or k).lower(), "ordner": a.ordner or ""}
-    cfg["projekte"] = projekte
-    json.dump(cfg, open(CFG, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    out({"projekt": k, **projekte[k]})
 
 if not a.projekt or a.projekt not in projekte:
     out({"fehler": tr("Unbekanntes Projekt %r, eingetragen: %s") % (a.projekt, ", ".join(projekte))}, 1)
@@ -82,8 +71,8 @@ except ValueError:
 nummer = plm_lo.naechste_nummer(plm_lo.vergeben(scan_root, cfg), a.projekt, a.art)
 if a.naechste:
     out({"teilenummer": nummer})
-if not a.name:
-    out({"fehler": tr("--name fehlt")}, 1)
+if not re.search(r"\w", dateiname(a.name or "")):
+    out({"fehler": tr("Bitte einen Namen eintragen.")}, 1)
 
 ziel = baugruppen().get(a.baugruppe) if a.baugruppe else None
 if a.baugruppe and not ziel:
@@ -94,27 +83,27 @@ pfad = os.path.join(teile, dateiname(a.name) + ".md")
 for dp, _, fs in os.walk(scan_root):  # Verknüpfungen nennen den Namen, er muss über alle Projekte eindeutig sein
     for f in fs:
         if f.lower() == os.path.basename(pfad).lower():
-            nr = re.search(r"^teilenummer:\s*(\S+)\s*$", open(os.path.join(dp, f), encoding="utf-8").read().split("\n---", 1)[0], re.M)
+            nr = plm_lo.kopf(os.path.join(dp, f)).get("teilenummer")
             out({"fehler": tr("Den Namen „%s“ gibt es schon (%s). Bitte einen anderen wählen, zum Beispiel mit dem Namen der Baugruppe davor.")
-                 % (f[:-3], nr.group(1) if nr else os.path.relpath(os.path.join(dp, f), scan_root))}, 1)
+                 % (f[:-3], nr if nr else os.path.relpath(os.path.join(dp, f), scan_root))}, 1)
 vorlage = os.path.join(vault, cfg.get("vorlagen", {}).get(a.art, ""))
 text = open(vorlage, encoding="utf-8").read() if os.path.isfile(vorlage) else "---\ntags: [plm-%s]\n---\n\n# Name (%s)\n" % (a.art.lower(), a.art)
 _, fm, body = text.split("---", 2)
 p = projekte[a.projekt]
 fm = setze(fm, "tags", "[plm-%s, %s]" % (a.art.lower(), p["tag"]))
 fm = setze(fm, "teilenummer", nummer)
-fm = setze(fm, "revision", a.revision)
-fm = setze(fm, "projekt", p["name"])
+fm = setze(fm, "revision", plm_lo.yaml_wert(a.revision))
+fm = setze(fm, "projekt", plm_lo.yaml_wert(p["name"]))
 if a.blend:
-    fm = setze(fm, "blender", os.path.basename(a.blend) + (tr(", Objekt %s") % a.objekt if a.objekt else ""))
+    fm = setze(fm, "blender", plm_lo.yaml_wert(os.path.basename(a.blend) + (tr(", Objekt %s") % a.objekt if a.objekt else "")))
 for k, v in felder.items():
     if re.fullmatch(r"[a-z_]+", k) and k not in ("tags", "teilenummer", "revision", "projekt"):
-        v = str(v).replace("\n", " ").strip()
-        fm = setze(fm, k, v if re.fullmatch(r"[A-Za-zÄÖÜäöüß][\w ()/.-]*|\d+,\d+", v) else json.dumps(v, ensure_ascii=False))
+        fm = setze(fm, k, plm_lo.yaml_wert(v))
 fm = setze(fm, "angelegt", datetime.date.today().isoformat())
-body = re.sub(r"^# .*$", "# %s (%s)" % (a.name, a.art), body, count=1, flags=re.M)
+body = re.sub(r"^# .*$", lambda _: "# %s (%s)" % (a.name, a.art), body, count=1, flags=re.M)
 if a.blend:
-    url = "file:///" + a.blend.replace("\\", "/").replace(" ", "%20")
+    url = a.blend.replace("\\", "/")  # Klammern, # und % brächen den Verweis ab
+    url = "file:///" + (quote(url, safe="/:") if re.search(r"[()#%]", url) else url.replace(" ", "%20"))
     body = re.sub(r"^(Quelle|Source): .*$", lambda m: m.group(1) + ": [%s](%s)" % (os.path.basename(a.blend), url), body, count=1, flags=re.M)
 if not a.blend:  # kein Modell, also auch keine Quelle
     body = re.sub(r"^(Quelle|Source): .*\n\n?", "", body, count=1, flags=re.M)
@@ -131,7 +120,5 @@ if ziel:
         res["hinweis"] = tr("Nicht eingehängt: %s") % ex
 if p.get("archiviert"):  # wer hier noch Teile anlegt, ist mit dem Projekt nicht fertig
     neu = json.load(open(CFG, encoding="utf-8")); neu["projekte"][a.projekt].pop("archiviert", None)
-    with open(CFG + ".neu", "w", encoding="utf-8") as fh:
-        json.dump(neu, fh, ensure_ascii=False, indent=2)
-    os.replace(CFG + ".neu", CFG); res["wieder_aktiv"] = p["name"]
+    plm_lo.schreibe_json(CFG, neu); res["wieder_aktiv"] = p["name"]
 out(res)

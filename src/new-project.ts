@@ -170,7 +170,7 @@ export class NewProjectModal extends Modal {
     const alt = bg ? this.app.vault.getMarkdownFiles().find((f) => f.basename.toLowerCase() === bg.toLowerCase() && text(fm(this.app, f).teilenummer)) : undefined;
     if (alt) { new Notice(tr("Den Namen „{0}“ gibt es schon ({1}). Bitte der Baugruppe einen anderen Namen geben.", alt.basename, text(fm(this.app, alt).teilenummer)), 8000); this.bgFeld.focus(); return; }
     this.laeuft = true; this.knopf.disabled = true; this.knopf.setText(tr("Wird angelegt …"));
-    const args = ["--kuerzel", this.kuerzel, "--name", this.name.trim(), "--ordner", this.ordner];
+    const args = ["--kuerzel", this.kuerzel, "--name=" + this.name.trim(), "--ordner", this.ordner];
     if (bg) args.push("--baugruppe", bg);
     if (this.sichern && !this.befund?.git) { args.push("--sichern"); if (this.github) args.push("--github"); for (const o of this.ohne) args.push("--ohne", o); }
     const r = await rufProjekt<Angelegt>(this.s, args);

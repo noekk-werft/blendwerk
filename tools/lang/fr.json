@@ -15,7 +15,8 @@
 "Abgleich mit Blender": "Synchronisation avec Blender",
 "Verwendet in": "Utilisé dans",
 "Änderungsprotokoll": "Journal des modifications",
-"Material unbekannt (Feld material in der Notiz, Dichte in plm_config.json)": "Matière inconnue (champ material dans la note, masse volumique dans plm_config.json)",
+"Werkstoff fehlt noch: im Strukturbaum Rechtsklick auf das Teil, „Eigenschaften ändern“": "Matière encore manquante : dans l'arborescence, clic droit sur la pièce, « Modifier les propriétés »",
+"Dichte von %s fehlt noch: in den Einstellungen von Obsidian unter Blendwerk, „Materialien“": "Masse volumique de %s encore manquante : dans les paramètres d'Obsidian sous Blendwerk, « Matières »",
 "%s g (%s, %s g/cm³; gedruckt weniger, je nach Füllung)": "%s g (%s, %s g/cm³ ; moins à l'impression, selon le remplissage)",
 "%s\n**Abgleich %s:** in `%s` nicht gefunden (Objektname geändert?).\n%s": "%s\n**Synchronisation %s :** introuvable dans `%s` (objet renommé ?).\n%s",
 "**Abgleich mit Blender (%s)** – automatisch, nicht von Hand ändern.": "**Synchronisation avec Blender (%s)** – automatique, ne pas modifier à la main.",
@@ -145,11 +146,8 @@
 "Aus dem Git-Log von `%s`, neueste oben. Die Spalte **Grund** von Hand füllen, sie bleibt beim nächsten Abgleich erhalten.": "Extrait du journal Git de `%s`, le plus récent en haut. Remplissez la colonne **Raison** à la main, elle est conservée à la prochaine synchronisation.",
 "| – | – | Noch keine Commits zu dieser Datei. | | |": "| – | – | Pas encore de commit pour ce fichier. | | |",
 "Datei geändert: ": "Fichier modifié : ",
-"Kürzel: 2 bis 4 Buchstaben": "Code : 2 à 4 lettres",
 "Unbekanntes Projekt %r, eingetragen: %s": "Projet inconnu %r, enregistré : %s",
 "--felder ist kein gültiges JSON": "--felder n'est pas un JSON valide",
-"--name fehlt": "--name manque",
-"Kürzel %s ist schon vergeben": "Le code %s est déjà pris",
 "Erster Stand": "Première version",
 "Das Kürzel braucht 2 bis 4 Buchstaben ohne Umlaute.": "Le code doit comporter 2 à 4 lettres, de A à Z uniquement.",
 "Bitte einen Namen eintragen.": "Veuillez saisir un nom.",
@@ -251,5 +249,6 @@
 "Teil nicht gefunden: %s": "Pièce introuvable : %s",
 "Das gehört schon zu %s.": "Cela appartient déjà à %s.",
 "Mit dieser Teilenummer geht das nicht: %s": "Impossible avec ce numéro de pièce : %s",
-"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Rien n'a été modifié, car un fichier n'a pas pu être écrit : %s"
+"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Rien n'a été modifié, car un fichier n'a pas pu être écrit : %s",
+"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s est actuellement ouvert dans un autre programme. Veuillez l’y fermer et réessayer."
 }

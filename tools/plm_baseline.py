@@ -40,6 +40,9 @@ def link(v):
 
 
 def liste(s):
+    """Namen mit Komma getrennt, oder als JSON-Liste: So schickt sie Obsidian, denn auch Namen dürfen ein Komma enthalten."""
+    if (s or "").startswith("["):
+        return set(json.loads(s))
     return {x.strip() for x in (s or "").split(",") if x.strip()}
 
 
@@ -117,7 +120,7 @@ projektname = lambda kz: "%s (%s)" % (cfg["projekte"][kz].get("name", kz), kz)
 
 
 def git(gd, wt, *args):
-    r = subprocess.run(["git", "--git-dir=" + gd] + (["--work-tree=" + wt] if wt else []) + list(args), capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run(["git", "--git-dir=" + gd] + (["--work-tree=" + wt] if wt else []) + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
 
@@ -141,7 +144,10 @@ def einfrieren(a):
         if not (gd and os.path.isdir(gd)):
             warn.append(vor + tr("Dieses Projekt hat keine Git-Sicherung, eingefroren ist deshalb nur diese Liste, nicht die Blender-Datei."))
             return "", ""
-        _, commit, _ = git(gd, wt, "rev-parse", "HEAD")
+        c, commit, _ = git(gd, wt, "rev-parse", "--verify", "-q", "HEAD")
+        if c:  # Speicher ohne ersten Stand
+            warn.append(vor + tr("Dieses Projekt hat keine Git-Sicherung, eingefroren ist deshalb nur diese Liste, nicht die Blender-Datei."))
+            return "", ""
         _, dirty, _ = git(gd, wt, "status", "--porcelain")
         if dirty:
             warn.append(vor + tr("Im Projektordner gibt es nicht eingecheckte Änderungen (%d Dateien). Der Git-Stand unten ist der letzte Commit, nicht der Ordnerinhalt.") % len(dirty.splitlines()))
@@ -149,7 +155,7 @@ def einfrieren(a):
         c, _, err = git(gd, None, "tag", "-a", tag, "-m", "Baseline %s" % titel, commit)
         if c:
             warn.append(vor + tr("Git-Tag nicht gesetzt: %s") % err); tag = ""
-        elif not a.ohne_push:
+        elif not a.ohne_push and git(gd, None, "remote")[1]:  # ohne GitHub liegt die Sicherung nur hier, das ist so gewollt
             c, _, err = git(gd, None, "push", "-q", "origin", tag)
             if c:
                 warn.append(vor + tr("Tag nicht gepusht: %s") % err[-200:])
@@ -271,7 +277,10 @@ def vergleich(a):
         for col, w in zip("ABCDEF", (11, 14, 26, 26, 26, 50)):
             ws.column_dimensions[col].width = w
         xlsx = os.path.join(ziel, re.sub(r'[\\/:*?"<>|#^\[\]]', "-", tr("Vergleich %s zu %s") % (A["titel"], B["titel"])) + ".xlsx")
-        wb.save(xlsx)
+        try:
+            wb.save(xlsx)
+        except PermissionError:
+            sys.exit(plm_lo.geoeffnet(xlsx))
         zeilen += [tr("Als Excel: [[%s]]") % os.path.basename(xlsx), ""]
         print("Excel:", xlsx)
     except ImportError:
@@ -293,7 +302,7 @@ def vergleich(a):
     with open(pfad, "w", encoding="utf-8", newline="") as fh:
         fh.write("---\ntags: [plm-baseline-vergleich]\n---\n\n" + "\n".join(zeilen))
     print("Vergleich:", pfad)
-    print(tr("Neu %d, entfallen %d, geändert %d") % (len(neu), len(weg), len(anders)))
+    print("Ergebnis:", tr("Neu %d, entfallen %d, geändert %d") % (len(neu), len(weg), len(anders)))
 
 
 ap = argparse.ArgumentParser()

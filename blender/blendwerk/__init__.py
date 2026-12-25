@@ -30,7 +30,7 @@ def werkzeuge():
     """(Ordner der Skripte, Python): eigene Einstellung, sonst der Eintrag der Installation (plm_einrichten.py)"""
     p, ort = prefs(), {}
     try:
-        with open(os.path.join(os.path.expanduser("~"), "Blendwerk", "ort.json"), encoding="utf-8") as fh:
+        with open(os.path.join(os.path.expanduser("~"), "Blendwerk", "ort.json"), encoding="utf-8-sig") as fh:
             ort = json.load(fh)
     except (OSError, ValueError):
         pass
@@ -49,7 +49,9 @@ def start_sync(blend):
     if not os.path.exists(script):
         print("PLM: plm_sync.py nicht gefunden:", script); return tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")
     if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 600:
-        print("PLM: Abgleich läuft noch, übersprungen"); return tr("Abgleich läuft noch")
+        with open(LOCK + ".wartet", "a", encoding="utf-8") as fh:  # plm_sync.py holt die Datei am Ende seines Laufs nach
+            fh.write(blend + "\n")
+        print("PLM: Abgleich läuft noch, danach folgt", blend); return tr("Der Abgleich läuft noch, diese Datei kommt gleich danach dran")
     with open(LOCK, "w", encoding="utf-8") as fh:
         fh.write(blend)
     # plm_sync.py entfernt den Sperrvermerk selbst (--lock); kein Fenster, Blender wartet nicht
@@ -58,10 +60,13 @@ def start_sync(blend):
         | getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)
     log = open(LOCK + ".log", "w", encoding="utf-8")
     try:
-        subprocess.Popen(args, cwd=tools, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=flags, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
-    except OSError:  # Ausbrechen aus dem Job nicht erlaubt: ohne diese Option starten
-        subprocess.Popen(args, cwd=tools, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"),
-                         creationflags=flags & ~getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
+        for f in (flags, flags & ~getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0)):  # Ausbrechen aus dem Job kann verboten sein, dann ohne
+            try:
+                subprocess.Popen(args, cwd=tools, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=f, env=dict(os.environ, PYTHONIOENCODING="utf-8")); break
+            except OSError as e:
+                grund = e
+        else:  # Python fehlt: der Sperrvermerk darf die nächsten Versuche nicht aufhalten
+            os.remove(LOCK); print("PLM: Python startet nicht:", py, grund); return tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")
     finally:
         log.close()
     print("PLM: Abgleich gestartet für", blend)
@@ -100,9 +105,12 @@ def run_neu(*args, skript="plm_neu.py"):
     tools, py = werkzeuge()
     if not os.path.exists(os.path.join(tools, skript)):
         return {"fehler": tr("Blendwerk-Skripte nicht gefunden, bitte Blendwerk installieren")}
-    r = subprocess.run([py, os.path.join(tools, skript), *args], cwd=tools,
-                       capture_output=True, text=True, encoding="utf-8", timeout=60,
-                       env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        r = subprocess.run([py, os.path.join(tools, skript), *args], cwd=tools,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+                           env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired) as e:  # Python fehlt oder antwortet nicht
+        return {"fehler": str(e)[-300:]}
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
@@ -119,14 +127,14 @@ def lade_listen():
     """Projekte und Baugruppen einmal je Fenster holen, nicht bei jedem Neuzeichnen."""
     _PROJEKTE.clear(); _BAUGRUPPEN.clear(); _ORDNER.clear(); _AUSWAHL.clear(); _ARCHIV.clear()
     res, cis = run_neu("--projekte"), run_neu("--baugruppen")
-    res = res if "fehler" not in res else {}
+    grund = res.get("fehler"); res = {} if grund else res
     _ORDNER.update({k: v.get("ordner") or "" for k, v in res.items()}); _ARCHIV.update({k: v.get("name", k) for k, v in res.items() if v.get("archiviert")})
     hier = projekt_der_datei(bpy.data.filepath)
     _PROJEKTE.extend((k, "%s (%s)" % (v.get("name", k), k), "") for k, v in res.items() if k not in _ARCHIV or k == hier)
     if "fehler" not in cis:
         _BAUGRUPPEN.update(cis)
     if not _PROJEKTE:
-        _PROJEKTE.append(("", tr("Noch kein Projekt, bitte in Obsidian anlegen"), ""))
+        _PROJEKTE.append((LOSE, grund or tr("Noch kein Projekt, bitte in Obsidian anlegen"), ""))
 
 
 def projekt_items(self, context):
@@ -208,6 +216,8 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
     def invoke(self, context, event):
         self.benennung = context.active_object.name.replace("_", " ")
         lade_listen()
+        if _PROJEKTE[0][0] == LOSE:
+            self.report({"ERROR"}, _PROJEKTE[0][1]); return {"CANCELLED"}
         gleiche, anders = gleich.sortiere(context.active_object, context.selected_objects) if context.mode == "OBJECT" else ([], [])
         ref = gleich.bekannt(context.active_object) if context.mode == "OBJECT" else None
         _WAHL[:] = len(gleiche), [o.name for o in anders], ref["teilenummer"] if ref else ""
@@ -242,8 +252,8 @@ class PLM_OT_nummer_vergeben(bpy.types.Operator):
             self.report({"INFO"}, tr("%s: %d neue Einbaustellen. Beim Speichern folgt der Abgleich.") % (ref["teilenummer"], n))
             return {"FINISHED"}
         ziel = self.baugruppe if self.art == "DS" and self.baugruppe not in ("", LOSE) else ""
-        res = run_neu("--projekt", self.projekt, "--art", self.art, "--name", self.benennung.strip(),
-                      "--revision", self.revision.strip() or "v1", "--blend", bpy.data.filepath, "--objekt", o.name, *(("--baugruppe", ziel) if ziel else ()))
+        res = run_neu("--projekt", self.projekt, "--art", self.art, "--name=" + self.benennung.strip(),
+                      "--revision=" + (self.revision.strip() or "v1"), "--blend", bpy.data.filepath, "--objekt=" + o.name, *(("--baugruppe", ziel) if ziel else ()))
         if "fehler" in res:
             self.report({"ERROR"}, res["fehler"]); return {"CANCELLED"}
         o["teilenummer"], o["revision"], o["benennung"] = res["teilenummer"], res["revision"], res["benennung"]

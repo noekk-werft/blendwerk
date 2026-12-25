@@ -39,7 +39,7 @@ export class AssemblyView extends ItemView {
   controls!: OrbitControls; teile = new Map<string, THREE.Object3D>();
   sichtbar = new Map<string, boolean>(); auswahl: string | null = null; /** alles Gewählte, aus dem Strukturbaum können es mehrere sein */ gewaehlt = new Set<string>(); wege = new Map<string, string>(); sicht: Sicht | null = null; stand = new Map<string, Sicht["teile"][number]>(); frame = 0; ro?: ResizeObserver;
   kompass = new Kompass(); raster: THREE.GridHelper | null = null;
-  koll!: HTMLElement; bisMm = 2; marke: THREE.Object3D | null = null;
+  koll!: HTMLElement; kollLauf = 0; bisMm = 2; marke: THREE.Object3D | null = null;
   marken = new Marken(0.001); markieren = false; markBtn!: HTMLButtonElement;
   explosion = 0; explArt: ExplosionsArt = "stecken"; explRegler!: HTMLInputElement;
   masse = new Masse(this.app); massBtn!: HTMLButtonElement; massFeld!: HTMLElement; massHinweis = "";
@@ -234,7 +234,7 @@ export class AssemblyView extends ItemView {
       } }).open();
   }
 
-  async onClose() { if (this.sicht && sicht3d() === this.sicht) meldeSicht(null, true); window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.raum?.dispose(); this.renderer?.dispose(); }
+  async onClose() { if (this.sicht && sicht3d() === this.sicht) meldeSicht(null, true); window.cancelAnimationFrame(this.frame); this.ro?.disconnect(); this.raum?.dispose(); this.renderer?.dispose(); this.renderer?.forceContextLoss(); }
 
   groesse() {
     const w = this.bild.clientWidth, h = this.bild.clientHeight;
@@ -284,9 +284,11 @@ export class AssemblyView extends ItemView {
   async zeige(ci: TFile, frisch = false) {
     this.ci = ci; const meinLauf = ++this.lauf;
     const json = this.ordner(ci) + "/baugruppe.json";
-    if (!(await this.app.vault.adapter.exists(json))) { this.leeren(); await this.erzeugen(); return; }
+    const da = await this.app.vault.adapter.exists(json), inhalt = da ? await this.app.vault.adapter.read(json) : "";
+    if (meinLauf !== this.lauf) return;  // inzwischen eine andere Baugruppe gewählt
+    if (!da) { this.leeren(); await this.erzeugen(); return; }
     this.meldung("");
-    this.daten = JSON.parse(await this.app.vault.adapter.read(json)) as typeof this.daten;
+    this.daten = JSON.parse(inhalt) as typeof this.daten;
     if (!frisch && !this.daten!.knoten.length && this.soll(ci).namen.length) { await this.erzeugen(); return; }  // leer angelegt, inzwischen hängen Teile darin
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
     this.raeumen();
@@ -386,10 +388,16 @@ export class AssemblyView extends ItemView {
     if (this.explosion) { this.explosion = 0; this.explRegler.value = "0"; this.explodieren(); new Notice(tr("Explosion zurückgesetzt, geprüft wird in Einbaulage.")); }
     const teile = [...this.teile].filter(([, g]) => g.visible).map(([pos, obj]) => ({ pos, obj }));
     if (teile.length < 2) { new Notice(tr("Mindestens zwei sichtbare Teile nötig.")); return; }
-    this.koll.show(); this.koll.empty(); this.koll.setText(tr("Prüfe {0} Teile …", teile.length));
-    window.setTimeout(() => {
+    this.koll.show(); this.koll.empty(); const nr = ++this.kollLauf, laufend = () => nr === this.kollLauf && this.koll.isShown() && meinLauf === this.lauf;
+    const meinLauf = this.lauf, stand = this.koll.createSpan({ text: tr("Prüfe {0} Teile …", teile.length) }); let halt = false, luft = 0;
+    this.koll.createEl("a", { text: tr("Abbrechen"), cls: "plm-assy-koll-zu" }).onclick = () => (halt = true);
+    window.setTimeout(() => void (async () => {
       const t0 = performance.now();
-      const res = pruefe(teile, this.bisMm);
+      const res = await pruefe(teile, this.bisMm, async (i, von) => {
+        if (performance.now() - luft > 100) { stand.setText(tr("Prüfe Paar {0} von {1} …", i, von)); await new Promise((ok) => window.setTimeout(ok, 0)); luft = performance.now(); }
+        return !halt && laufend();
+      });
+      if (!laufend()) return;
       const f = (v: number) => v.toFixed(2).replace(".", KOMMA);
       this.koll.empty();
       const kopf = this.koll.createDiv("plm-assy-koll-kopf");
@@ -397,7 +405,8 @@ export class AssemblyView extends ItemView {
       kopf.createEl("a", { text: tr("schließen"), cls: "plm-assy-koll-zu" }).onclick = () => { this.koll.hide(); this.setzeMarke(null); this.waehle(null); };
       const zeile = this.koll.createEl("label", { cls: "plm-assy-koll-bis", text: tr("Abstände zeigen bis (mm)") + " " }), bis = zeile.createEl("input", { type: "number", cls: "plm-nav-scale", attr: { min: "0", step: "0.5", value: String(this.bisMm) } });
       bis.onchange = () => { this.bisMm = Math.max(0, parseFloat(bis.value) || 0); this.setzeMarke(null); this.waehle(null); this.kollision(); };
-      if (!res.length) this.koll.createDiv({ text: tr("Keine Überschneidung, kein Abstand unter {0} mm.", f(this.bisMm)) });
+      if (halt) this.koll.createDiv({ text: tr("Abgebrochen, geprüft ist nur ein Teil der Paare.") });
+      else if (!res.length) this.koll.createDiv({ text: tr("Keine Überschneidung, kein Abstand unter {0} mm.", f(this.bisMm)) });
       for (const p of res) {
         const row = this.koll.createDiv("plm-assy-koll-row " + (p.art === "Abstand" ? "is-abstand" : p.art === "Berührung" ? "is-kontakt" : "is-kollision"));
         const was = p.art === "Überschneidung" ? tr("Überschneidung, bis {0} mm tief", f(p.tiefe ?? 0)) : p.art === "Einschluss" ? tr("liegt ganz im anderen Teil") : p.art === "Berührung" ? tr("Flächen liegen aufeinander (Spiel 0)") : tr("Abstand {0} mm", f(p.mm));
@@ -405,7 +414,7 @@ export class AssemblyView extends ItemView {
         row.onclick = () => { this.koll.querySelectorAll(".is-selected").forEach((e) => e.removeClass("is-selected")); row.addClass("is-selected"); this.zeigePaar(p); };
       }
       this.koll.createDiv({ cls: "plm-tree-foot", text: tr("Klick auf eine Zeile zeigt die Stelle: rot = Schnittlinien, orange = Flächen liegen aufeinander, gelb = kleinster Abstand.") });
-    }, 30);
+    })(), 30);
   }
 
   setzeMarke(m: THREE.Object3D | null) {
@@ -467,8 +476,9 @@ export class AssemblyView extends ItemView {
         ok();
       }));
     this.exportiert = false;
+    if (this.ci !== ci) { if (this.daten) this.pruefeStand(); else await this.zeige(this.ci); return; }  // inzwischen eine andere Baugruppe gewählt
     if (await this.app.vault.adapter.exists(this.ordner(ci) + "/baugruppe.json")) await this.zeige(ci, true);
-    else if (this.ci === ci) this.meldung(tr("Von {0} gibt es noch keine 3D-Ansicht. Oben auf „Neu erzeugen“ klicken.", ci.basename));
+    else this.meldung(tr("Von {0} gibt es noch keine 3D-Ansicht. Oben auf „Neu erzeugen“ klicken.", ci.basename));
   }
 }
 

@@ -23,7 +23,7 @@ class DateiWahl extends FuzzySuggestModal<Datei> {
 /** PLM-33/40: Blender-Datei des Teils oder der Baugruppe öffnen, die Teile sind dort ausgewählt. Ist sie schon offen, wird das laufende Blender benutzt. */
 export function inBlenderOeffnen(app: App, s: BomSettings, name: string, nummer: string, objekt = "", datei = "") {
   const busy = new Notice(tr("„{0}“ wird in Blender geöffnet …", name), 0);
-  starte(s, "plm_blender.py", ["--oeffnen", nummer, ...(objekt ? ["--objekt", objekt] : []), ...(datei ? ["--datei", datei] : [])], 60, (err, stdout, stderr) => {
+  starte(s, "plm_blender.py", ["--oeffnen", nummer, ...(objekt ? ["--objekt=" + objekt] : []), ...(datei ? ["--datei", datei] : [])], 60, (err, stdout, stderr) => {
     busy.hide();
     let r: { ergebnis?: string; datei?: string; dateien?: Datei[]; fehler?: string };
     try { r = json(stdout.trim().split("\n").pop()!); } catch { r = { fehler: skriptfehler(err, "", stderr, tr("keine Antwort")) }; }

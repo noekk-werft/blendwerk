@@ -12,6 +12,7 @@ import base64, datetime, json, math, os, sys
 from plm_sprache import tr, KOMMA, anzeige
 import plm_blatt as pb
 import plm_lo
+from plm_name import dateiname
 
 if len(sys.argv) < 2:
     sys.exit(__doc__)
@@ -134,9 +135,9 @@ def feld(fx, fb, name, t):
     return r + (pb.text(sx + fx + 1.5, sy + sh - 1.8, t, 2.5, max_b=fb - 3) if t else "")
 
 
-g = o.get("masse_g")
+g = plm_lo.zahl(o.get("masse_g"))
 svg.append(pb.rechteck(sx, sy, 180, sh, 0.7, "#fff") + feld(0, 25, tr("Maßstab"), job["massstab"]) + feld(25, 30, tr("Projektionsmethode 1"), "") + symbol(sx + 41, sy + 5.9, 3.6)
-           + feld(55, 50, tr("Werkstoff"), o.get("material") or "") + feld(105, 30, tr("Gewicht als Vollkörper"), ("%s g" % wert(float(g))) if g else "")
+           + feld(55, 50, tr("Werkstoff"), o.get("material") or "") + feld(105, 30, tr("Gewicht als Vollkörper"), ("%s g" % wert(g)) if g else "")
            + feld(135, 45, tr("Angaben"), tr("Maße in mm") if job.get("eigene") else tr("Außenmaße in mm")))
 
 art = tr("Teilezeichnung") if o.get("teil") else tr("Zusammenbauzeichnung")
@@ -146,4 +147,4 @@ doc = pb.dokument("%s %s" % (art, o["name"]), fmt, ["".join(svg)], {
     "revision": o.get("revision", ""), "art": art, "status": anzeige(o.get("status", "")), "datum": heute})
 ziel = os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Zeichnungen")
 os.makedirs(ziel, exist_ok=True)
-pb.pdf(doc, os.path.join(ziel, tr("%s_%s_Dreitafel_%s.pdf") % (o.get("nummer") or o["name"], o.get("revision", ""), heute)), "--html" in sys.argv)
+pb.pdf(doc, os.path.join(ziel, dateiname(tr("%s_%s_Dreitafel_%s.pdf") % (o.get("nummer") or o["name"], o.get("revision", ""), heute))), "--html" in sys.argv)

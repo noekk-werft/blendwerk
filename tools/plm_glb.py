@@ -93,7 +93,7 @@ def suche(datei, eigen):
     if (datei, eigen) not in cache:
         treffer = []
         for kz, o in ordner.items():
-            treffer += [(kz != eigen, "archiv" in p.lower(), len(p), p) for p in glob.glob(os.path.join(o, "**", glob.escape(datei)), recursive=True)]
+            treffer += [(kz != eigen, "archiv" in p.lower(), len(p), p) for p in glob.glob(os.path.join(glob.escape(o), "**", glob.escape(datei)), recursive=True)]
         cache[datei, eigen] = min(treffer)[3] if treffer else None
     return cache[datei, eigen]
 
@@ -106,9 +106,8 @@ for k in knoten:
         blend, it = quelle[k["nummer"]]
     else:
         n = notes.get(k["name"], {})
-        m = re.match(r"\s*([^,]+?\.blend)", str(n.get("blender") or ""))
-        datei = os.path.basename(m.group(1)) if m else ""
-        blend = (plm_blender.zuletzt_in(k["nummer"], datei) or suche(datei, plm_lo.kuerzel(k["nummer"]))) if m else None
+        datei = plm_lo.blend_name(n.get("blender"))
+        blend = (plm_blender.zuletzt_in(k["nummer"], datei) or suche(datei, plm_lo.kuerzel(k["nummer"]))) if datei else None
         it = {"key": k["nummer"]}
     if blend and os.path.exists(blend):
         auftraege.setdefault(blend, {})[k["nummer"]] = it
@@ -148,9 +147,8 @@ for k in knoten:
 for k in knoten:
     del k["_lo"], k["_eltern"]
 
-json.dump({"baugruppe": ci["_name"], "nummer": ci.get("teilenummer", ""), "revision": ci.get("revision", ""),
-           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "dateien": sorted(auftraege), "fehler": fehler, "farben": 1, "knoten": knoten},
-          open(os.path.join(ziel, "baugruppe.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+plm_lo.schreibe_json(os.path.join(ziel, "baugruppe.json"), {"baugruppe": ci["_name"], "nummer": ci.get("teilenummer", ""), "revision": ci.get("revision", ""),
+           "erzeugt": datetime.datetime.now().isoformat(timespec="seconds"), "einheit": "m", "dateien": sorted(auftraege), "fehler": fehler, "farben": 1, "knoten": knoten})
 ohne = [k["name"] for k in knoten if not k["baugruppe"] and not k["glb"]]
 print(tr("Teile mit 3D-Modell: %d, ohne: %d%s") % (len(gefunden), len(ohne), (" (" + ", ".join(ohne) + ")") if ohne else ""))
 if fehler:

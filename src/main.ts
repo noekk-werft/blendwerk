@@ -72,7 +72,7 @@ class CompareView extends ItemView {
   selA!: HTMLSelectElement; selB!: HTMLSelectElement; clipAxis: "" | "x" | "y" | "z" = ""; clipPos = 0.5; clipFlip = false; clipPlane = new THREE.Plane(); clipWrap!: HTMLElement;
   measuring = false; measurePts: THREE.Vector3[] = []; sceneM = new THREE.Scene(); measureBox!: HTMLElement; measureBtn!: HTMLButtonElement;
   objA?: THREE.Object3D; objB?: THREE.Object3D; overA?: THREE.Object3D; overB?: THREE.Object3D;
-  info!: HTMLElement; stage!: HTMLElement; raf = 0; files: string[] = [];
+  info!: HTMLElement; stage!: HTMLElement; raf = 0; ro?: ResizeObserver; files: string[] = [];
   /** Schnittflächen je Szene und die Körper dazu; berechnet wird erst, wenn wirklich geschnitten wird */
   flaechen = { side: [new Schnittflaechen(this.sceneA, [FARBE.A]), new Schnittflaechen(this.sceneB, [FARBE.B])], overlay: new Schnittflaechen(this.sceneO, [FARBE.A, FARBE.B]), deviation: new Schnittflaechen(this.sceneD, [GRAU]) };
   koerper: { A?: Koerper; B?: Koerper } = {}; koerperStand = "";
@@ -173,7 +173,7 @@ class CompareView extends ItemView {
       this.updateDeviation();
     };
     this.blendWrap.hide();
-    new ResizeObserver(() => this.resize()).observe(this.stage);
+    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.stage);
     this.resize();
     const loop = () => { this.raf = window.requestAnimationFrame(loop); this.draw(); };
     loop();
@@ -378,7 +378,7 @@ class CompareView extends ItemView {
     if (!name) return null;
     const kandidaten = this.app.vault.getMarkdownFiles().filter((f) => !/(^|\/)(Baselines|Stücklisten|templates)\//.test(f.path)
       && tags(this.app, f).includes("plm-ds"));
-    return kandidaten.find((f) => norm(f.basename) === name) ?? kandidaten.find((f) => name.startsWith(norm(f.basename))) ?? null;
+    return kandidaten.map((f) => ({ f, n: norm(f.basename) })).filter((x) => x.n && name.startsWith(x.n)).sort((a, b) => b.n.length - a.n.length)[0]?.f ?? null;  // der längste passende Name
   }
 
   ansichtSpeichern() {
@@ -515,7 +515,7 @@ class CompareView extends ItemView {
     }
   }
 
-  async onClose() { window.cancelAnimationFrame(this.raf); this.renderer?.dispose(); }
+  async onClose() { window.cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.renderer?.dispose(); this.renderer?.forceContextLoss(); }
 }
 
 export default class PlmNavigator extends Plugin {
@@ -590,7 +590,7 @@ export default class PlmNavigator extends Plugin {
   async open(): Promise<CompareView> {
     let leaf = this.app.workspace.getLeavesOfType(VIEW)[0];
     if (!leaf) { leaf = this.app.workspace.getLeaf("tab"); await leaf.setViewState({ type: VIEW, active: true }); }
-    void this.app.workspace.revealLeaf(leaf);
+    await this.app.workspace.revealLeaf(leaf);  // lädt den Reiter erst, wenn er seit dem Start von Obsidian noch nicht zu sehen war
     return leaf.view as CompareView;
   }
 }

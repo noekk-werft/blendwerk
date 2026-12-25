@@ -15,7 +15,8 @@
 "Abgleich mit Blender": "Synchronisatie met Blender",
 "Verwendet in": "Gebruikt in",
 "Änderungsprotokoll": "Wijzigingslog",
-"Material unbekannt (Feld material in der Notiz, Dichte in plm_config.json)": "Materiaal onbekend (veld material in de notitie, dichtheid in plm_config.json)",
+"Werkstoff fehlt noch: im Strukturbaum Rechtsklick auf das Teil, „Eigenschaften ändern“": "Materiaal ontbreekt nog: in de structuurboom rechtsklikken op het onderdeel, “Eigenschappen wijzigen”",
+"Dichte von %s fehlt noch: in den Einstellungen von Obsidian unter Blendwerk, „Materialien“": "Dichtheid van %s ontbreekt nog: in de instellingen van Obsidian onder Blendwerk, “Materialen”",
 "%s g (%s, %s g/cm³; gedruckt weniger, je nach Füllung)": "%s g (%s, %s g/cm³; geprint minder, afhankelijk van de vulling)",
 "%s\n**Abgleich %s:** in `%s` nicht gefunden (Objektname geändert?).\n%s": "%s\n**Synchronisatie %s:** niet gevonden in `%s` (objectnaam gewijzigd?).\n%s",
 "**Abgleich mit Blender (%s)** – automatisch, nicht von Hand ändern.": "**Synchronisatie met Blender (%s)** – automatisch, niet met de hand wijzigen.",
@@ -145,11 +146,8 @@
 "Aus dem Git-Log von `%s`, neueste oben. Die Spalte **Grund** von Hand füllen, sie bleibt beim nächsten Abgleich erhalten.": "Uit het Git-log van `%s`, nieuwste bovenaan. Vul de kolom **Reden** zelf in, ze blijft bij de volgende synchronisatie behouden.",
 "| – | – | Noch keine Commits zu dieser Datei. | | |": "| – | – | Nog geen commits voor dit bestand. | | |",
 "Datei geändert: ": "Bestand gewijzigd: ",
-"Kürzel: 2 bis 4 Buchstaben": "Code: 2 tot 4 letters",
 "Unbekanntes Projekt %r, eingetragen: %s": "Onbekend project %r, ingevoerd: %s",
 "--felder ist kein gültiges JSON": "--felder is geen geldige JSON",
-"--name fehlt": "--name ontbreekt",
-"Kürzel %s ist schon vergeben": "Code %s is al in gebruik",
 "Erster Stand": "Eerste versie",
 "Das Kürzel braucht 2 bis 4 Buchstaben ohne Umlaute.": "De code heeft 2 tot 4 letters nodig, alleen A tot Z.",
 "Bitte einen Namen eintragen.": "Vul een naam in.",
@@ -251,5 +249,6 @@
 "Teil nicht gefunden: %s": "Onderdeel niet gevonden: %s",
 "Das gehört schon zu %s.": "Dit hoort al bij %s.",
 "Mit dieser Teilenummer geht das nicht: %s": "Met dit onderdeelnummer kan dat niet: %s",
-"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Er is niets gewijzigd, want een bestand kon niet geschreven worden: %s"
+"Es wurde nichts geändert, denn eine Datei ließ sich nicht schreiben: %s": "Er is niets gewijzigd, want een bestand kon niet geschreven worden: %s",
+"%s ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen.": "%s is nu in een ander programma geopend. Sluit het daar en probeer het nog eens."
 }

@@ -1,4 +1,4 @@
-import { ItemView, Menu, Notice, setIcon, TFile, WorkspaceLeaf, App } from "obsidian";
+import { debounce, ItemView, Menu, Notice, setIcon, TFile, WorkspaceLeaf, App } from "obsidian";
 import { lagetext, loNotizen, stellenname, WUNSCH, zahl as zahlOderNull } from "./lo";
 import { BomSettings } from "./bom";
 import { inBlenderOeffnen, PropertiesModal } from "./properties";
@@ -71,8 +71,9 @@ export class TreeView extends ItemView {
     };
     this.register(beiAuswahl((ci, wege, von) => { if (von !== "baum" && ci === this.ci?.path) this.zeigeAuswahl(wege); }));
     this.register(beiSicht((neu) => { if (neu) this.render(); else this.hakenStand(); }));
-    this.registerEvent(this.app.metadataCache.on("resolved", () => this.render()));
-    this.registerEvent(this.app.metadataCache.on("changed", () => this.render()));
+    const spaeter = debounce(() => this.render(), 150);  // ein Abgleich ändert viele Notizen kurz nacheinander
+    this.registerEvent(this.app.metadataCache.on("resolved", spaeter)); this.registerEvent(this.app.metadataCache.on("changed", spaeter));
+    this.register(() => spaeter.cancel());
     this.fromActive();
   }
 
@@ -125,6 +126,7 @@ export class TreeView extends ItemView {
 
   render() {
     if (!this.body) return;
+    if (this.ci) { const f = this.app.vault.getAbstractFileByPath(this.ci.path); if (f !== this.ci) this.ci = f instanceof TFile ? f : null; }  // gelöscht oder neu angelegt
     this.load();
     const archiv = archivierte(this.s?.tools), kz = (f: TFile) => text(this.fm(f).teilenummer).split("-")[0];
     const cis = this.app.vault.getMarkdownFiles().filter((f) => this.tags(f).includes("plm-ci") && !/(^|\/)templates\//.test(f.path) && (archivAnzeige.an || f === this.ci || !archiv.has(kz(f)))).sort((a, b) => a.basename.localeCompare(b.basename));
@@ -134,7 +136,11 @@ export class TreeView extends ItemView {
     if (this.ci) this.sel.value = this.ci.path;
     const oben = this.body.scrollTop; this.body.empty(); this.kopf.empty(); this.alleBox = undefined; this.zeilen = [];
     if (this.gezeigt !== (this.ci?.path ?? "")) { this.gezeigt = this.ci?.path ?? ""; this.auswahl.clear(); this.klapp.clear(); this.alles = null; this.anker = ""; }
-    if (!this.ci) { this.body.setText(archiv.size ? tr("Alle Baugruppen gehören zu archivierten Projekten. Unter „Mehr“ lassen sie sich zeigen und zurückholen.") : tr("Keine Baugruppe (Tag plm-ci) gefunden.")); return; }
+    if (!this.ci) {
+      this.body.setText(archiv.size ? tr("Alle Baugruppen gehören zu archivierten Projekten. Unter „Mehr“ lassen sie sich zeigen und zurückholen.") : tr("Noch keine Baugruppe da. Ein neues Projekt bringt gleich eine mit."));
+      if (!archiv.size) this.body.createDiv().createEl("button", { cls: "mod-cta", text: tr("Neues Projekt") }).onclick = () => this.onProject?.();
+      return;
+    }
     const m = this.fm(this.ci);
     const tree = this.build(this.ci, this.ci.basename, 1, "Stück", new Set());
     this.kopfzeile(this.ci, tree);

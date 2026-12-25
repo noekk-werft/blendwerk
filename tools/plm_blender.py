@@ -47,8 +47,8 @@ def blend_von(nr, feld=""):
     for j in cfg.get("jobs", []):
         if any(i.get("key") == nr for i in j["items"]) and os.path.exists(j["blend"]):
             return j["blend"]
-    name = os.path.basename(feld.split(",")[0].strip().replace("\\", "/")); eigen = plm_lo.kuerzel(nr)
-    if name.lower().endswith(".blend"):  # das eigene Projekt zuerst, ein umgezogenes Teil liegt noch im früheren
+    name = plm_lo.blend_name(feld); eigen = plm_lo.kuerzel(nr)
+    if name:  # das eigene Projekt zuerst, ein umgezogenes Teil liegt noch im früheren
         for _, p in sorted(cfg.get("projekte", {}).items(), key=lambda kp: kp[0] != eigen):
             for dp, ds, fs in os.walk(p.get("ordner") or ""):
                 ds[:] = [d for d in ds if not d.startswith(".")]
@@ -61,6 +61,13 @@ def zuletzt_in(nr, name):
     """Datei aus dem letzten Abgleich, wenn sie noch so heißt wie in der Notiz. Gleiche Namen gibt es in mehreren Projekten."""
     p = (lies(os.path.join(HERE, "plm_stand.json")).get(nr) or {}).get("blend")
     return p if p and os.path.basename(p) == name and os.path.exists(p) else None
+
+
+def weg(p):
+    try:
+        os.remove(p); return True
+    except OSError:  # Blender hat den Auftrag gerade selbst abgeholt
+        return False
 
 
 def lebt(pid):
@@ -82,7 +89,7 @@ def offene(blend):
             if lebt(int(name)):
                 aus.append((os.path.getmtime(p), int(name)))
             else:  # Blender ist abgestürzt oder der Rechner war aus
-                os.remove(p)
+                weg(p)
     return [pid for _, pid in sorted(aus, reverse=True)]
 
 
@@ -180,7 +187,7 @@ def dateien(nr):
             k = os.path.normcase(os.path.abspath(b))
             d = aus.setdefault(k, {"blend": b, "teile": [], "namen": []})
             rang[k] = min(rang.get(k, (True, True, 99)), (plm_lo.kuerzel(n) != plm_lo.kuerzel(nr), offen, ebene))
-            objekt = re.search(r", (?:Objekt|object) (.+)$", feld)
+            objekt = re.search(r", (?:Objekt|object|objet) (.+)$", feld)
             for liste, werte in ((d["teile"], [ds]), (d["namen"], [l.get("objekt"), objekt and objekt.group(1).strip()] + namen_von(n))):
                 liste.extend(w for w in dict.fromkeys(werte) if w and w not in liste)
     start = next((name for name, fm in alle.items() if str(fm["teilenummer"]) == nr), None)
@@ -220,7 +227,8 @@ def oeffnen(nr, objekt, datei=None):
         if not os.path.exists(p):
             return {"ergebnis": "offen", "datei": os.path.basename(blend)}
         time.sleep(0.1)
-    os.remove(p)
+    if not weg(p):
+        return {"ergebnis": "offen", "datei": os.path.basename(blend)}
     return {"fehler": tr("%s ist in Blender offen, Blender antwortet aber gerade nicht. Rechnet es noch?") % os.path.basename(blend)}
 
 

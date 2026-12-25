@@ -13,6 +13,7 @@ Ausgabe ist eine JSON-Zeile. Geht nach dem Eintragen etwas schief, bleibt das Pr
 """
 import argparse, datetime, json, os, re, subprocess, sys
 from urllib.parse import quote
+import plm_lo
 from plm_sprache import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -116,11 +117,13 @@ def sichern(ordner, sl, ohne):
     """Git-Speicher anlegen und ersten Stand einchecken. Liefert (git_dir oder None, Hinweise)."""
     if ruf("git", "lfs", "version")[0]:
         return None, [tr("Sicherung nicht eingerichtet: Git oder Git LFS ist nicht installiert.")]
-    if ruf("git", "-C", ordner, "rev-parse", "--git-dir")[0] == 0:
-        return None, [tr("Sicherung nicht eingerichtet: Der Ordner gehört schon zu einem Git-Speicher.")]
     gd = os.path.join(os.path.abspath(cfg.get("repos_dir") or os.path.join(HERE, "..", "repos")), sl + ".git")
-    if os.path.exists(gd):
-        return None, [tr("Sicherung nicht eingerichtet: %s gibt es schon.") % gd]
+    rc, da, _ = ruf("git", "-C", ordner, "rev-parse", "--absolute-git-dir")
+    if rc == 0 and norm(da) != norm(gd):
+        return None, [tr("Sicherung nicht eingerichtet: Der Ordner gehört schon zu einem Git-Speicher.")]
+    if rc and os.path.exists(gd):  # nur ein abgebrochener Versuch ohne Speicherstand darf weitergehen
+        if ruf("git", "--git-dir", gd, "rev-parse", "--git-dir")[0] or not ruf("git", "--git-dir", gd, "rev-parse", "--verify", "-q", "HEAD")[0]:
+            return None, [tr("Sicherung nicht eingerichtet: %s gibt es schon.") % gd]
     os.makedirs(os.path.dirname(gd), exist_ok=True)
     rc, _, err = ruf("git", "init", "-q", "-b", "main", "--separate-git-dir", gd, ordner)
     if rc:
@@ -141,6 +144,8 @@ def sichern(ordner, sl, ohne):
     rc, _, err = ruf(*g, "add", "-A", timeout=900)
     if not rc:
         rc, _, err = ruf(*g, "commit", "-q", "-m", tr("Erster Stand"), timeout=300)
+        if rc and not ruf(*g, "diff", "--cached", "--quiet")[0]:  # nach einem Abbruch liegt der Stand schon in der Sicherung
+            rc = ruf(*g, "rev-parse", "--verify", "-q", "HEAD")[0]
     if rc:
         return gd, [tr("Erster Stand nicht eingecheckt: ") + err[-200:]]
     return gd, []
@@ -157,12 +162,6 @@ def ordner_pruefen(ordner, projekte, selbst=None):
                                                 (norm(p["ordner"]) + os.sep).startswith(norm(ordner) + os.sep)):
             out({"fehler": tr("Der Ordner überschneidet sich mit dem Projekt %s.") % p.get("name")}, 1)
     return ordner
-
-
-def schreibe(pfad, daten, einzug):
-    with open(pfad + ".neu", "w", encoding="utf-8") as fh:
-        json.dump(daten, fh, ensure_ascii=False, indent=einzug)
-    os.replace(pfad + ".neu", pfad)
 
 
 def ungesichert(p):
@@ -197,7 +196,7 @@ def archiv(k, wann, trotzdem=False):
     neu["projekte"][k].pop("archiviert", None)
     if wann:
         neu["projekte"][k]["archiviert"] = wann
-    schreibe(CFG, neu, 2)
+    plm_lo.schreibe_json(CFG, neu)
     out({"projekt": k, "name": p.get("name", k), "archiviert": wann})
 
 
@@ -244,12 +243,12 @@ def umziehen(k, ordner):
     nc = cfg.get("name_check") or {}
     if nc.get("folders"):
         nc["folders"] = [neu(o) if os.path.isabs(o) and drin(o) else o for o in nc["folders"]]
-    schreibe(CFG, cfg, 2)
+    plm_lo.schreibe_json(CFG, cfg)
     for s in stand.values():
         if isinstance(s, dict) and s.get("blend") and drin(s["blend"]):
             s["blend"] = neu(s["blend"])
     if stand:
-        schreibe(stand_pfad, stand, 1)
+        plm_lo.schreibe_json(stand_pfad, stand, 1)
 
     # Verweise in den Notizen: als Pfad, mit Schrägstrichen, mit %20 und ganz kodiert. Danach muss der Pfad zu Ende sein
     # oder weitergehen, damit „Regal“ nicht auch „Regal2“ trifft.
@@ -322,11 +321,13 @@ if a.sichern:
         eintrag["git_dir"] = gd
         if a.github and not hinweise:
             hub = zu_github(("git", "-C", ordner), slug(name))
-projekte[k] = eintrag
-schreibe(CFG, cfg, 2)
+with open(CFG, encoding="utf-8") as fh:  # die erste Sicherung dauert, inzwischen kann ein anderer Lauf geschrieben haben
+    neu = json.load(fh)
+neu.setdefault("projekte", {})[k] = eintrag
+plm_lo.schreibe_json(CFG, neu)
 res = {"projekt": k, **eintrag, "github": hub, "hinweise": hinweise}
 if a.baugruppe.strip():
-    _, o, err = ruf(sys.executable, os.path.join(HERE, "plm_neu.py"), "--projekt", k, "--art", "CI", "--name", a.baugruppe.strip())
+    _, o, err = ruf(sys.executable, os.path.join(HERE, "plm_neu.py"), "--projekt", k, "--art", "CI", "--name=" + a.baugruppe.strip())
     try:
         ci = json.loads(o.splitlines()[-1])
     except (ValueError, IndexError):

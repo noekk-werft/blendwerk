@@ -12,6 +12,7 @@ import base64, datetime, json, os, subprocess, sys, tempfile
 from plm_sprache import tr, KOMMA, anzeige
 import plm_blatt as pb
 import plm_lo
+from plm_name import dateiname
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if len(sys.argv) < 2:
@@ -157,4 +158,4 @@ doc = pb.dokument("%s %s" % (art, ci["_name"]), fmt, ["".join(svg) + tab] + extr
     "revision": ci.get("revision", ""), "art": art, "status": anzeige(ci.get("status", "")), "datum": heute})
 ziel = os.path.join(pb.cfg["vault"], pb.cfg["note_dir"], "Zeichnungen")
 os.makedirs(ziel, exist_ok=True)
-pb.pdf(doc, os.path.join(ziel, "%s_%s_%s_%s.pdf" % (ci.get("teilenummer", ci["_name"]), ci.get("revision", ""), art, heute)), "--html" in sys.argv)
+pb.pdf(doc, os.path.join(ziel, dateiname("%s_%s_%s_%s.pdf" % (ci.get("teilenummer", ci["_name"]), ci.get("revision", ""), art, heute))), "--html" in sys.argv)

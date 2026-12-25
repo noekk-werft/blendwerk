@@ -1,4 +1,4 @@
-import { App, Modal, Setting, normalizePath } from "obsidian";
+import { App, Modal, Notice, Setting, normalizePath } from "obsidian";
 import * as THREE from "three";
 import { anEinbau, aufsTeil, inLage, lageVon, nurVerschoben } from "./placement";
 import { alsRadius, Fang, Mass, Merkmale, P3, Rundung, fange, gueltig, kanteBei, kreismass, masstext, merkmale, wert, zahl } from "./snap";
@@ -39,7 +39,14 @@ export class Masse {
     for (const nr of nummern) {
       if (this.daten.has(nr)) continue;
       let l: Mass[] = [];
-      if (await this.app.vault.adapter.exists(this.datei(nr))) l = json<{ masse?: Mass[] }>(await this.app.vault.adapter.read(this.datei(nr))).masse ?? [];
+      if (await this.app.vault.adapter.exists(this.datei(nr))) {
+        const roh = await this.app.vault.adapter.read(this.datei(nr));
+        try { l = json<{ masse?: Mass[] }>(roh).masse ?? []; }
+        catch {  // beim Abgleich mit einer Cloud beschädigt: aufheben, bevor das nächste Maß die Datei neu schreibt
+          const rest = this.datei(nr) + ".defekt"; await this.app.vault.adapter.write(rest, roh);
+          new Notice(tr("Die gespeicherten Maße von {0} sind nicht lesbar. Die Datei bleibt als {1} erhalten.", nr, rest), 10000);
+        }
+      }
       this.daten.set(nr, l);
     }
   }

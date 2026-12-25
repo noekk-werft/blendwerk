@@ -16,20 +16,24 @@ export interface Paar {
 
 const IDENT = new THREE.Matrix4();
 
-function weltBvh(o: THREE.Object3D): { geo: THREE.BufferGeometry; bvh: MeshBVH } | null {
-  if (o.userData.plmBvh) return o.userData.plmBvh as { geo: THREE.BufferGeometry; bvh: MeshBVH };
+/** Dreiecke eines Teils in Weltkoordinaten; punkte: seine Ecken, möglichst jede nur einmal */
+interface Huelle { geo: THREE.BufferGeometry; bvh: MeshBVH; punkte: THREE.BufferAttribute[]; lage: THREE.Matrix4 }
+
+function weltBvh(o: THREE.Object3D): Huelle | null {
   o.updateMatrixWorld(true);
-  const teile: THREE.BufferGeometry[] = [];
+  const da = o.userData.plmBvh as Huelle | undefined; if (da?.lage.equals(o.matrixWorld)) return da;
+  const teile: THREE.BufferGeometry[] = [], punkte: THREE.BufferAttribute[] = [];
   netze(o, (m) => {
     if (!m.geometry?.attributes?.position) return;
     const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
     const g = new THREE.BufferGeometry(); g.setAttribute("position", src.attributes.position.clone()); g.applyMatrix4(m.matrixWorld);
-    teile.push(g);
+    teile.push(g); punkte.push(new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 3), 3).copy(m.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(m.matrixWorld));
   });
   if (!teile.length) return null;
   const geo = teile.length === 1 ? teile[0] : mergeGeometries(teile);
   if (!geo) return null;
-  const r = { geo, bvh: new MeshBVH(geo) };
+  const bvh = new MeshBVH(geo); geo.boundsTree = bvh;  // sonst vergleicht die Abstandssuche jedes Dreieck mit jedem
+  const r = { geo, bvh, punkte, lage: o.matrixWorld.clone() };
   o.userData.plmBvh = r;
   return r;
 }
@@ -40,28 +44,33 @@ function innen(bvh: MeshBVH, p: THREE.Vector3) {
   return bvh.raycast(ray, THREE.DoubleSide).length % 2 === 1;
 }
 
-/** Größte Eindringtiefe: Punkte von B, die in A liegen (nur im Bereich der Schnittlinien), Abstand zur Oberfläche von A. */
-function tiefe(A: { geo: THREE.BufferGeometry; bvh: MeshBVH }, B: { geo: THREE.BufferGeometry; bvh: MeshBVH }, box: THREE.Box3) {
-  const pos = B.geo.attributes.position, p = new THREE.Vector3(), hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
-  let max = 0, n = 0;
-  for (let i = 0; i < pos.count && n < 200000; i++) {
-    p.fromBufferAttribute(pos, i);
-    if (!box.containsPoint(p)) continue;
-    n++;
+/** Größte Eindringtiefe: Punkte von B, die in A liegen (nur im Bereich der Schnittlinien), Abstand zur Oberfläche von A.
+ *  Bei sehr feinen Netzen gleichmäßig verteilt nur jeder n-te Punkt, erst wenn dabei nichts eindringt, auch die übrigen.
+ *  mitten: statt der Ecken die Mitten der Dreiecke. Zwei gleich breite Leisten schieben sich ineinander, ohne dass eine Ecke im Innern liegt. */
+function tiefe(A: Huelle, B: Huelle, box: THREE.Box3, mitten = false) {
+  const p = new THREE.Vector3(), hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 }, drin: number[] = [];
+  const nimm = () => { if (box.containsPoint(p)) drin.push(p.x, p.y, p.z); };
+  if (mitten) { const d = B.geo.attributes.position, q = new THREE.Vector3(); for (let i = 0; i + 2 < d.count; i += 3) { p.set(0, 0, 0); for (let e = 0; e < 3; e++) p.add(q.fromBufferAttribute(d, i + e)); p.divideScalar(3); nimm(); } }
+  else for (const pos of B.punkte) for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); nimm(); }
+  const anzahl = drin.length / 3, schritt = Math.max(1, Math.ceil(anzahl / GENUG)); let max = 0;
+  for (let von = 0; von < schritt && von * GENUG < 200000 && max < SPUERBAR; von++) for (let i = von; i < anzahl; i += schritt) {
+    p.fromArray(drin, i * 3);
     if (!A.bvh.closestPointToPoint(p, hit) || hit.distance <= max || hit.distance < 1e-6) continue;
     if (innen(A.bvh, p)) max = hit.distance;
   }
   return max;
 }
+const GENUG = 20000, SPUERBAR = 1e-5;  // Punkte je Durchgang, 0,01 mm in Metern
 
-export function pruefe(teile: { pos: string; obj: THREE.Object3D }[], bisMm: number, fortschritt?: (t: string) => void): Paar[] {
+/** weiter wird vor jedem Paar gefragt (Nummer, Anzahl) und kann Luft holen lassen, damit die Oberfläche nicht stehen bleibt. false bricht ab, das Ergebnis reicht dann bis dahin. */
+export async function pruefe(teile: { pos: string; obj: THREE.Object3D }[], bisMm: number, weiter?: (nr: number, von: number) => boolean | Promise<boolean>): Promise<Paar[]> {
   const grenze = bisMm / 1000, aus: Paar[] = [];
-  const boxen = teile.map((t) => new THREE.Box3().setFromObject(t.obj));
-  for (let i = 0; i < teile.length; i++) for (let j = i + 1; j < teile.length; j++) {
-    if (!boxen[i].clone().expandByScalar(grenze).intersectsBox(boxen[j])) continue;
+  const boxen = teile.map((t) => new THREE.Box3().setFromObject(t.obj)), nah: [number, number][] = [];
+  for (let i = 0; i < teile.length; i++) for (let j = i + 1; j < teile.length; j++) if (boxen[i].clone().expandByScalar(grenze).intersectsBox(boxen[j])) nah.push([i, j]);
+  for (const [nr, [i, j]] of nah.entries()) {
+    if (weiter && !(await weiter(nr + 1, nah.length))) break;
     const A = weltBvh(teile[i].obj), B = weltBvh(teile[j].obj);
     if (!A || !B) continue;
-    fortschritt?.(`${teile[i].pos} ↔ ${teile[j].pos}`);
     const linien: THREE.Vector3[] = [], kontakt: THREE.Vector3[] = []; const seg = new THREE.Line3(); let laenge = 0, flaechen = 0;
     const warn = console.warn; console.warn = () => {};  // three-mesh-bvh meldet jede plane Berührung einzeln
     try {
@@ -78,8 +87,9 @@ export function pruefe(teile: { pos: string; obj: THREE.Object3D }[], bisMm: num
     if (laenge > 1e-7) {
       // Schnittlinien gibt es auch, wenn Kanten nur auf einer Fläche aufsitzen: erst die Eindringtiefe entscheidet
       const box = new THREE.Box3().setFromPoints(linien).expandByScalar(Math.max(grenze, 0.005));
-      const t = Math.max(tiefe(A, B, box), tiefe(B, A, box)) * 1000;
-      if (t >= 0.01) { aus.push({ a: teile[i].pos, b: teile[j].pos, art: "Überschneidung", mm: laenge * 1000, tiefe: t, linien: linien.concat(kontakt) }); continue; }
+      let t = Math.max(tiefe(A, B, box), tiefe(B, A, box)) * 1000;
+      if (t < SPUERBAR * 1000) t = Math.max(tiefe(A, B, box, true), tiefe(B, A, box, true)) * 1000;
+      if (t >= SPUERBAR * 1000) { aus.push({ a: teile[i].pos, b: teile[j].pos, art: "Überschneidung", mm: laenge * 1000, tiefe: t, linien: linien.concat(kontakt) }); continue; }
     }
     if (flaechen || linien.length) { aus.push({ a: teile[i].pos, b: teile[j].pos, art: "Berührung", mm: 0, linien: kontakt.concat(linien) }); continue; }
     const pb = new THREE.Vector3().fromBufferAttribute(B.geo.attributes.position, 0), pa = new THREE.Vector3().fromBufferAttribute(A.geo.attributes.position, 0);

@@ -3,14 +3,14 @@
 ~/Blendwerk/offen/<pid>.json sagt, welche Datei hier offen ist, <pid>.auftrag.json ist ein Auftrag (tools/plm_blender.py).
 Eine neue Lage oder ein neuer Name ändert erst etwas, wenn „Übernehmen“ geklickt wird. Gespeichert wird nur von Hand.
 """
-import atexit, bpy, json, math, os, re, subprocess
+import atexit, bpy, json, math, os, re, subprocess, tempfile
 from mathutils import Euler, Matrix, Vector
 from .sprache import tr
 
 OFFEN = os.path.join(os.path.expanduser("~"), "Blendwerk", "offen")
 MELDUNG = os.path.join(OFFEN, "%d.json" % os.getpid())
 AUFTRAG = os.path.join(OFFEN, "%d.auftrag.json" % os.getpid())
-stand = {"blend": None, "wuensche": [], "namen": [], "nummern": {}, "lauf": None}
+stand = {"blend": None, "wuensche": [], "namen": [], "nummern": {}, "lauf": None, "aus": None}
 werkzeuge = None  # setzt __init__: liefert (Ordner der Skripte, Python)
 gleich = lambda a, b: bool(a and b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
@@ -23,17 +23,20 @@ def weg():
             pass
 
 
-def skript(*args):
+def skript(*args, aus=subprocess.PIPE):
     tools, py = werkzeuge()
     p = os.path.join(tools, "plm_blender.py")
     if not os.path.exists(p):
         return None
-    return subprocess.Popen([py, p, *args], cwd=tools, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+    return subprocess.Popen([py, p, *args], cwd=tools, stdin=subprocess.DEVNULL, stdout=aus, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                             env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def neu_lesen():
-    stand["lauf"] = skript("--wuensche", bpy.data.filepath) if bpy.data.filepath else None
+    """Antwort in eine Datei statt durch eine Leitung: In die passen nur ein paar tausend Zeichen, dann bliebe das Skript stehen."""
+    stand["lauf"], stand["aus"] = None, tempfile.TemporaryFile()
+    if bpy.data.filepath:
+        stand["lauf"] = skript("--wuensche", bpy.data.filepath, aus=stand["aus"])
     if not bpy.data.filepath:
         stand.update(wuensche=[], namen=[], nummern={})
 
@@ -130,7 +133,8 @@ def takt():
         lauf = stand["lauf"]
         if lauf and lauf.poll() is not None:
             stand["lauf"] = None
-            zeilen = lauf.stdout.read().strip().splitlines(); lauf.stdout.close()
+            with stand["aus"] as fh:
+                fh.seek(0); zeilen = fh.read().decode("utf-8", "replace").strip().splitlines()
             aus = json.loads(zeilen[-1]) if zeilen else {}
             stand.update(wuensche=aus.get("wuensche", []), namen=merke(aus.get("namen", [])), nummern=aus.get("nummern", {}))
             neu_zeichnen()
@@ -210,7 +214,7 @@ class PLM_OT_lage_verwerfen(bpy.types.Operator):
         try:
             if not lauf or not json.loads(lauf.communicate(timeout=30)[0].strip().splitlines()[-1]).get("verworfen"):
                 raise ValueError
-        except (ValueError, IndexError, subprocess.TimeoutExpired):
+        except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
             self.report({"ERROR"}, tr("keine Antwort")); return {"CANCELLED"}
         stand["wuensche"] = [w for w in stand["wuensche"] if w["lo"] != self.lo]
         return {"FINISHED"}
@@ -335,7 +339,7 @@ def an(finder):
 def aus():
     if bpy.app.timers.is_registered(takt):
         bpy.app.timers.unregister(takt)
-    stand.update(blend=None, wuensche=[], namen=[], nummern={}, lauf=None)
+    stand.update(blend=None, wuensche=[], namen=[], nummern={}, lauf=None, aus=None)
     weg()
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

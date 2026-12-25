@@ -124,9 +124,11 @@ def einrichten(a):
     ziel_p, stufe = os.path.join(od, "plugins", PLUGIN), lambda o: [int(x) for x in re.findall(r"\d+", lies(os.path.join(o, "manifest.json"), {}).get("version", "0"))]
     if stufe(ziel_p) <= stufe(os.path.join(a.paket, "plugin")):  # aus Obsidian kann schon eine neuere Fassung da sein
         shutil.copytree(os.path.join(a.paket, "plugin"), ziel_p, dirs_exist_ok=True)
-    liste = lies(os.path.join(od, "community-plugins.json"), [])
-    if PLUGIN not in liste:
-        schreib(os.path.join(od, "community-plugins.json"), liste + [PLUGIN])
+    lp = os.path.join(od, "community-plugins.json"); liste = lies(lp)
+    if liste is None and os.path.exists(lp):  # sonst wären danach alle anderen Plugins ausgeschaltet
+        return sag("FEHLER", tr("%s ist beschädigt. Bitte reparieren oder umbenennen, dann noch einmal starten.") % lp)
+    if PLUGIN not in (liste or []):
+        schreib(lp, (liste or []) + [PLUGIN])
     sag("OK", tr("Plugin „Blendwerk“ ist in Obsidian eingetragen"))
 
     # Blender

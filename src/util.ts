@@ -14,7 +14,7 @@ export const linkName = (v: unknown) => { const m = /\[\[([^\]|#]+)/.exec(text(v
 export const fm = (app: App, f: TFile): Record<string, unknown> => app.metadataCache.getFileCache(f)?.frontmatter ?? {};
 export const tags = (app: App, f: TFile): string[] => { const t = fm(app, f).tags; return (Array.isArray(t) ? (t as unknown[]) : [t]).filter(Boolean).map(String); };
 
-export const json = <T>(s: string) => JSON.parse(s) as T;
+export const json = <T>(s: string) => JSON.parse(s.replace(/^\uFEFF/, "")) as T;
 
 /** Letzte Zeichen dessen, was ein Skript zum Fehler gesagt hat */
 export const skriptfehler = (err: Error | null, stdout: string, stderr: string, sonst = "") => (stderr || stdout || err?.message || sonst).trim().slice(-300);

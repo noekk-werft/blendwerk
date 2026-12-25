@@ -22,6 +22,7 @@ export class NewPartModal extends Modal {
     const c = this.contentEl; c.createEl("h3", { text: tr("Neues Teil") });
     const projekte = await this.ruf<Record<string, { name?: string }>>(["--projekte"]), weg = versteckt(this.s.tools);
     if (projekte.fehler) { c.createEl("p", { cls: "mod-warning", text: tr("Projekte nicht lesbar: ") + projekte.fehler }); return; }
+    if (!Object.keys(projekte).length) { c.createEl("p", { text: tr("Jedes Teil gehört zu einem Projekt, und es gibt noch keins. Im Strukturbaum unter „Mehr“ auf „Neues Projekt“ klicken.") }); return; }
     const nr = this.ci ? String(this.app.metadataCache.getFileCache(this.ci)?.frontmatter?.teilenummer ?? "") : "", kuerzel = Object.keys(projekte).filter((k) => nr.startsWith(k + "-") || !weg.has(k));
     this.projekt = kuerzel.find((k) => nr.startsWith(k + "-")) ?? kuerzel[0] ?? "";
     this.formular(Object.fromEntries(kuerzel.map((k) => [k, projekte[k]])));
@@ -54,7 +55,7 @@ export class NewPartModal extends Modal {
     if (preis) this.felder.preis = preis.replace(".", ",");
     const werte: Record<string, string> = {};
     for (const k of erlaubt) { const v = (this.felder[k] ?? "").trim(); if (v) werte[k] = v; }
-    const r = await this.ruf<{ teilenummer: string; benennung: string; notiz: string; wieder_aktiv?: string }>(["--projekt", this.projekt, "--art", "DS", "--name", this.name.trim(), "--revision", this.revision.trim() || "v1", "--felder", JSON.stringify({ art: this.art, ...werte })]);
+    const r = await this.ruf<{ teilenummer: string; benennung: string; notiz: string; wieder_aktiv?: string }>(["--projekt", this.projekt, "--art", "DS", "--name=" + this.name.trim(), "--revision=" + (this.revision.trim() || "v1"), "--felder", JSON.stringify({ art: this.art, ...werte })]);
     this.laeuft = false;
     if (r.fehler) { new Notice(tr("Nicht angelegt: ") + r.fehler, 10000); return; }
     new Notice(tr("{0} {1} angelegt.", r.teilenummer, r.benennung) + (r.wieder_aktiv ? " " + tr("Das Projekt {0} ist damit wieder aktiv.", r.wieder_aktiv) : ""));

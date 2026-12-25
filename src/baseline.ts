@@ -53,9 +53,9 @@ export class FreezeModal extends Modal {
       if (!this.name.trim()) { new Notice(tr("Bitte einen Namen eingeben.")); return; }
       const mit = [...this.wahl].filter(([d, v]) => v && offenSet.has(d)).map(([d]) => d);
       const ohne = [...this.wahl].filter(([d, v]) => !v && !offenSet.has(d)).map(([d]) => d);
-      const args = ["einfrieren", (text(fm(this.app, this.ci).teilenummer) || this.ci.basename), "--name", this.name.trim()];
-      if (mit.length) args.push("--mit", mit.join(","));
-      if (ohne.length) args.push("--ohne", ohne.join(","));
+      const args = ["einfrieren", (text(fm(this.app, this.ci).teilenummer) || this.ci.basename), "--name=" + this.name.trim()];
+      if (mit.length) args.push("--mit", JSON.stringify(mit));
+      if (ohne.length) args.push("--ohne", JSON.stringify(ohne));
       this.close();
       run(this.app, this.s, args, tr("Stand wird eingefroren …"), (out) => {
         const p = /^Baseline:\s*(.+)$/m.exec(out)?.[1]?.trim();
@@ -87,7 +87,7 @@ export class CompareModal extends Modal {
       this.close();
       run(this.app, this.s, ["vergleich", this.a, this.b], tr("Stände werden verglichen …"), (out) => {
         const p = /^Vergleich:\s*(.+)$/m.exec(out)?.[1]?.trim(), x = /^Excel:\s*(.+)$/m.exec(out)?.[1]?.trim();
-        new Notice((/^Neu .*$/m.exec(out)?.[0] ?? tr("Vergleich fertig")) + (x ? tr(" · Excel liegt daneben") : ""), 6000);
+        new Notice((/^Ergebnis:\s*(.+)$/m.exec(out)?.[1]?.trim() ?? tr("Vergleich fertig")) + (x ? tr(" · Excel liegt daneben") : ""), 6000);
         if (p) void openAbs(this.app, p);
       });
     }));

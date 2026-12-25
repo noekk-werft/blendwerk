@@ -47,7 +47,19 @@ shutil.copytree(os.path.join(HERE, "..", "setup", "lang"), os.path.join(daten, "
 with open(os.path.join(daten, "Installieren.ps1"), "w", encoding="utf-8-sig", newline="\r\n") as fh:  # PowerShell 5.1 braucht die BOM für Umlaute
     fh.write(ps)
 with open(os.path.join(ordner, "Installieren.cmd"), "w", encoding="ascii", newline="\r\n") as fh:
-    fh.write('@echo off\nstart "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0daten\\Installieren.ps1"\n')
+    fh.write("""@echo off
+if exist "%~dp0daten\\Installieren.ps1" goto start
+echo.
+echo  Bitte die ZIP-Datei zuerst entpacken (Rechtsklick, Alle extrahieren) und dann Installieren.cmd im neuen Ordner starten.
+echo  Please extract the ZIP file first (right-click, Extract All), then start Installieren.cmd in the new folder.
+echo  Merci d'extraire d'abord le fichier ZIP (clic droit, Extraire tout), puis de lancer Installieren.cmd dans le nouveau dossier.
+echo  Pak eerst het ZIP-bestand uit (rechtsklik, Alles uitpakken) en start dan Installieren.cmd in de nieuwe map.
+echo.
+pause
+exit /b 1
+:start
+start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0daten\\Installieren.ps1"
+""")
 for sprache, name in HANDBUCH.items():
     quelle = next(o for o in (ziel.replace(os.sep + "vault" + os.sep, os.sep + "vault_" + sprache + os.sep), ziel) if os.path.exists(os.path.join(o, "Blendwerk-%s.md" % name)))
     if subprocess.run([sys.executable, os.path.join(HERE, "plm_handbuch.py"), "--ordner", quelle, "--ziel", os.path.join(ordner, name + ".pdf")], env=dict(os.environ, BLENDWERK_SPRACHE=sprache)).returncode:
