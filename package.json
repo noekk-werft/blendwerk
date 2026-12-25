@@ -1,6 +1,6 @@
 {
   "name": "blendwerk",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Parts, assemblies and drawings for Blender projects",
   "private": true,
   "scripts": {

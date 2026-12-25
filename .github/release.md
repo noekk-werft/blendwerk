@@ -1,21 +1,23 @@
-Blendwerk in French and Dutch.
+Whole assemblies in Blender, new revisions with a right-click, and a thorough clean-up.
 
-- **French and Dutch:** interface, drawings, parts lists, notes, Blender extension, installation window and handbook are now available in both languages, alongside English and German. For Belgium there is a variant of each that uses the local date format.
-- **Switching:** in Obsidian under Settings, Blendwerk, **Sprache / Language**. New installations follow the language of Windows. For the handbook and the note templates in the new language, run the installation again and choose the language at the top right. Notes you have changed yourself stay as they are.
-- **Smaller fixes:** some field names in dialogs stayed English in every language, and the wording of the e-mail draft for parts lists was wrong in English.
-
-The French and Dutch texts have not been checked by native speakers yet. If something sounds odd, please open an issue.
+- **Whole assembly in Blender:** an assembly made of several Blender files now opens as one common view, every part in its place. To change a part, select it and click **Open original** in the Blendwerk tab. The view itself is never the original, so nothing gets overwritten.
+- **New revision:** right-click a part, **New revision …**, enter the reason. Revision, date and reason go into the note and the places where the part is used. Blender takes them over at the click of a button.
+- **Collision check:** large assemblies take seconds instead of minutes, with progress and a cancel button. Parts of equal width that intersect are no longer reported as merely touching.
+- **More reliable:** a file saved twice in quick succession is synchronised both times, a copied Blender file no longer replaces the preview of the original, damaged files no longer stop the synchronisation, and names with commas, colons or brackets work everywhere.
+- **Clearer hints:** when an Excel or CSV file is still open, when the ZIP file has not been extracted yet, and when you start with an empty project tree.
+- **Handbook:** seven new sections in all four languages, covering the Blendwerk tab in Blender, properties, collision check, bookmarks, settings, keys and commands.
 
 **Installation and update:** download `Blendwerk.zip`, extract it and double-click **Installieren**. Restart Obsidian and Blender afterwards. Projects, settings and notes stay. The other files are for the Obsidian directory.
 
 ---
 
-Blendwerk auf Französisch und Niederländisch.
+Ganze Baugruppen in Blender, neue Revision per Rechtsklick und ein gründlicher Großputz.
 
-- **Französisch und Niederländisch:** Oberfläche, Zeichnungen, Stücklisten, Notizen, Blender-Erweiterung, Installationsfenster und Handbuch gibt es jetzt auch in diesen beiden Sprachen, neben Deutsch und Englisch. Für Belgien ist jeweils eine Variante mit dem dort üblichen Datum dabei.
-- **Umstellen:** in Obsidian unter Einstellungen, Blendwerk, **Sprache / Language**. Neue Installationen richten sich nach der Sprache von Windows. Für Handbuch und Notizvorlagen in der neuen Sprache die Installation noch einmal starten und die Sprache oben rechts wählen. Selbst geänderte Notizen bleiben, wie sie sind.
-- **Kleinere Korrekturen:** Einige Feldnamen in den Fenstern wurden nie übersetzt, und der E-Mail-Entwurf zur Stückliste war auf Englisch falsch formuliert.
-
-Die französischen und niederländischen Texte hat noch kein Muttersprachler geprüft. Klingt etwas seltsam, bitte ein Issue anlegen.
+- **Ganze Baugruppe in Blender:** Eine Baugruppe aus mehreren Blender-Dateien öffnet sich jetzt als eine gemeinsame Ansicht, jedes Teil an seinem Platz. Zum Ändern ein Teil anklicken und im Reiter Blendwerk **Original öffnen** wählen. Die Ansicht selbst ist nie das Original, es wird also nichts überschrieben.
+- **Neue Revision:** Rechtsklick auf ein Teil, **Neue Revision …**, Grund eintragen. Revision, Datum und Grund stehen danach in der Notiz und an den Einbaustellen. Blender übernimmt sie auf Knopfdruck.
+- **Kollision prüfen:** Große Baugruppen dauern Sekunden statt Minuten, mit Fortschritt und Abbrechen. Gleich breite Teile, die ineinanderstecken, gelten nicht mehr als bloße Berührung.
+- **Zuverlässiger:** Zweimal kurz hintereinander gespeicherte Dateien werden beide Male abgeglichen, eine kopierte Blender-Datei ersetzt das Vorschaubild des Originals nicht mehr, beschädigte Dateien halten den Abgleich nicht mehr auf, und Namen mit Komma, Doppelpunkt oder Klammern gehen überall.
+- **Verständlichere Hinweise:** wenn eine Excel- oder CSV-Datei noch geöffnet ist, wenn die ZIP-Datei noch nicht entpackt ist und wenn der Strukturbaum noch leer ist.
+- **Handbuch:** sieben neue Abschnitte in allen vier Sprachen, unter anderem zum Reiter Blendwerk in Blender, zu Eigenschaften, Kollision, Marken, Einstellungen, Tasten und Befehlen.
 
 **Installation und Aktualisierung:** `Blendwerk.zip` laden, entpacken und **Installieren** doppelklicken. Danach Obsidian und Blender neu starten. Projekte, Einstellungen und Notizen bleiben. Die übrigen Dateien braucht das Verzeichnis von Obsidian.
